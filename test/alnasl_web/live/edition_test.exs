@@ -222,7 +222,7 @@ defmodule AlnaslWeb.EditionTest do
     # Ten tournaments of forty pairings each; four real boards in two of
     # them, stored games in a third, and nothing at all in the other seven.
     defp ten_tournaments do
-      ts = for id <- 100..109, do: linked(id, name: "Open #{id}", boards: 40)
+      ts = grouped(for(id <- 100..109, do: {id, [name: "Open #{id}", boards: 40]}), "Festival")
       [a, b, c | quiet] = ts
 
       for {t, n, port} <- [{a, 1, "FAKE1"}, {a, 2, "FAKE2"}, {b, 5, "FAKE3"}, {b, 6, "FAKE4"}] do
@@ -298,7 +298,7 @@ defmodule AlnaslWeb.EditionTest do
     end
 
     test "nothing on the boards: one place to go, and the count", %{conn: conn} do
-      for id <- 100..101, do: linked(id, boards: 3)
+      grouped([{100, [boards: 3]}, {101, [boards: 3]}], "Festival")
       {:ok, view, _html} = live(conn, ~p"/")
       assert has_element?(view, "#live-empty")
       assert has_element?(view, "#live-empty-boards")
