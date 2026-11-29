@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.26.4] - 2026-11-29
+
+- [Fix] **The board is asked for its memory when there is something new in it.** Arkab 0.7.7: a mark a DGT board writes into its memory during ordinary play was read as a restart, so the whole memory was fetched again, and the bus said nothing else for about three seconds each time. In one 84-minute game that happened 25 times too many. A real restart, reconnect or silence still fetches it. This also corrects 0.26.3, which blamed the reading itself for writing the mark: it does not.
+
 ## [0.26.3] - 2026-11-29
 
 - [Fix] **The clock no longer lags ten seconds and then sprints.** Measured on a recording from a real hall: a DGT board wrote the mark the driver takes for "I restarted" after every reading of its own memory, so the memory was read again at the next move, 26 times in 84 minutes. Each time the box played that whole memory through the tracker again - half a second on a desktop, four to seven on a Pi 3 - found nothing new, and held the clock readings back meanwhile, to let them out in one burst of stale seconds. A memory read while the board was heard all along, with no guess in the game for it to confirm and the tracker following, is now kept and not replayed; the board debug log says "handed over its own memory again". The three seconds the bus itself spends reading that memory are the driver's to stop (Arkab), and stay for now.
