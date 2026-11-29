@@ -39,9 +39,9 @@ defmodule AlnaslWeb.BoardsLive do
       Alnasl.Bridges.subscribe()
     end
 
-    # The page is about one tournament at a time: the first one shown, until
+    # The page is about one tournament at a time: the one the boards play in, until
     # the arbiter picks another.
-    first = hd(Alnasl.Halls.active(socket.assigns.current_scope))
+    first = opening_tournament(socket.assigns.current_scope)
 
     {:ok,
      socket
@@ -61,6 +61,20 @@ defmodule AlnaslWeb.BoardsLive do
      )
      |> assign(add_form: add_form(%{}), order_form: to_form(%{"first" => "1"}, as: :order))
      |> load()}
+  end
+
+  # The tournament the hall's boards play in: the one with the most boards on
+  # a game, then the most boards at all. The first in the list is only first
+  # because it was added first, which says nothing about tonight.
+  defp opening_tournament(scope) do
+    snapshots = Alnasl.Halls.here(scope, Boards.snapshots())
+
+    scope
+    |> Alnasl.Halls.active()
+    |> Enum.max_by(fn t ->
+      mine = Enum.filter(snapshots, &(&1[:tournament_id] == t.id))
+      {Enum.count(mine, &(&1[:board_no] != nil)), length(mine)}
+    end)
   end
 
   defp add_form(params) do
