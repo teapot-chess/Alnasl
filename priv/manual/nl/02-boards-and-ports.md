@@ -101,7 +101,7 @@ De browser van het kastje zelf heeft de pincode nooit nodig, zolang je de site o
 
 De kolom "Beginstelling" vergelijkt wat op het bord staat met de beginstelling en zegt in woorden wat anders is ("zwarte dame en zwarte koning staan omgewisseld (d8, e8)"). Met een klok controleert ze of de klok antwoordt. Hoe de klok staat maakt niet uit: wat eerst loopt boven de beginstelling is de helft van wit, en een klok die tijdens de partij omgedraaid wordt, verraadt zich door zijn drukken (zie [Welke helft van de klok van wit is](04-following-games.md#clock-sides)). Er is niets in te stellen.
 
-"Klaar voor ronde N?" brengt dit per bord samen. Het zegt "Klaar", of somt op wat er mis is, bord per bord.
+"Klaar voor ronde N?" brengt dit per bord samen. Het zegt "Klaar", of somt op wat er mis is, bord per bord. De pagina Borden opent op het toernooi waarin je borden spelen; de lijst Toernooi bovenaan toont een ander.
 
 ## Tafels die in geen enkel toernooi spelen {#unlinked-tables}
 

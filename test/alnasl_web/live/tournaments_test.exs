@@ -52,6 +52,20 @@ defmodule AlnaslWeb.TournamentsTest do
     %{open: again(open), u12: again(u12), boards: Enum.map(boards, &Boards.get!(&1.id))}
   end
 
+  describe "Boards: which tournament it opens on" do
+    test "the one the boards play in, not the first in the list", %{conn: conn} do
+      %{open: open, u12: u12, boards: boards} = hall()
+      for board <- boards, do: {:ok, _} = Tables.set_table(board, nil)
+      [a | _] = boards
+      {:ok, _} = Tables.set_table(Boards.get!(a.id), 3)
+
+      {:ok, view, _html} = live(conn, ~p"/boards")
+
+      assert has_element?(view, "#boards-tournament option[selected][value='#{u12.id}']")
+      refute has_element?(view, "#boards-tournament option[selected][value='#{open.id}']")
+    end
+  end
+
   describe "Setup: tournaments" do
     test "a connect code is pasted once: its tournaments appear with what came with them", %{
       conn: conn

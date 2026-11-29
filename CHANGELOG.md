@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.25.5] - 2026-11-29
+
+- [Fix] **The Boards page opens on the tournament your boards play in.** It opened on whichever active tournament had been added first, and asked "Ready for round 4?" about one nobody in the room was playing, while the Round page quietly waited for round 3 of the right one. Both were correct, which helped no one. The tournament with the most boards on a game now wins; the dropdown still has the others.
+
 ## [0.25.4] - 2026-11-25
 
 - [Change] **The capture proxy is Elixir now.** `tools/serial_proxy.py` was the one Python file in a repo that has none, and it needed pyserial installed on a Windows PC that otherwise needed nothing. It is `mix alnasl.serial_proxy --app COM11 --board COM3 --out capture.log` instead, with the same options and the same log, so `mix alnasl.replay` and the old captures read it unchanged. The compiled `.pyc` that had been committed alongside it left with it.
