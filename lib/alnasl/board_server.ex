@@ -54,6 +54,22 @@ defmodule Alnasl.BoardServer do
   `:history_hold_ms` (25 s), or cannot be used, is the gap reconstructed the
   old way. Moves already guessed that the memory then agrees with lose
   their mark (`Alnasl.Games.confirm_guessed/2`).
+
+  ## A memory read while the board was heard all along
+
+  A memory is held up against the game to catch what happened while nobody
+  listened. Once one has been, and the board has not been gone or deaf
+  since and plays the same game (`memory_heard`), the tracker follows it
+  and no move is a guess for the memory to confirm, the next one can only
+  say what the box already saw: it is kept (for the clock-start catch-up)
+  but not replayed. The
+  replay is the tracker run over the board's whole memory: half a second on
+  a desktop, four to seven on a Pi 3, during which this process reads
+  nothing. 2026-11-29, a loop board in a real hall wrote the mark the
+  driver takes for "restarted" after every reading of its memory, so its
+  memory was read again at the next move, 26 times in 84 minutes; each
+  replay found nothing and held the clock readings back for that long, then
+  let them through in one burst.
   """
 
   use GenServer, restart: :transient
@@ -148,6 +164,10 @@ defmodule Alnasl.BoardServer do
       # begun on the box: the clock started over a game already under way
       # is caught up from it (see "A game the clock starts").
       memory: nil,
+      # The game a memory was replayed against, while the board has been
+      # heard without a hole since: the next memory says nothing new about
+      # it (see "A memory read while the board was heard all along").
+      memory_heard: nil,
       # The time (the session's) the clock was started or pressed over a
       # game with no move yet.
       begin_at: nil,
@@ -425,7 +445,12 @@ defmodule Alnasl.BoardServer do
   defp driver_event(state, :connected, _t) do
     Recorder.record(state.board.id, {:status, :connected})
     unless state.connected?, do: Log.add(:info, "board.connected", %{}, ref(state))
-    state = if state.connected?, do: state, else: wait_for_memory(state)
+
+    state =
+      if state.connected?,
+        do: state,
+        else: %{wait_for_memory(state) | memory_heard: nil}
+
     dirty(%{state | connected?: true, last_seen: DateTime.utc_now(:second)})
   end
 
@@ -441,7 +466,7 @@ defmodule Alnasl.BoardServer do
     session =
       state.session && %{state.session | tracker: Tracker.deaf(state.session.tracker)}
 
-    dirty(%{state | connected?: false, session: session})
+    dirty(%{state | connected?: false, session: session, memory_heard: nil})
   end
 
   defp driver_event(state, {:info, info}, _t) do
@@ -506,7 +531,8 @@ defmodule Alnasl.BoardServer do
 
     stats = state.stats |> Map.update!(:polls_missed, &(&1 + 1)) |> Map.put(:missed_run, run)
     if run == @deaf_after, do: dbg(state, :connection, "poll.deaf", %{run: run}, nil, :warn)
-    dirty(%{state | stats: stats, session: session})
+    heard = if run < @deaf_after, do: state.memory_heard
+    dirty(%{state | stats: stats, session: session, memory_heard: heard})
   end
 
   # Kept, not logged line by line: a loop answers sixty times a second. The
@@ -519,8 +545,17 @@ defmodule Alnasl.BoardServer do
   # The board's own memory. Whatever is wrong with it, this process goes on
   # and the game stays as it was.
   defp driver_event(state, {:history, events}, _t) when is_list(events) do
-    dbg(state, :connection, "history.received", %{count: length(events)})
-    %{state | memory: events} |> recover(events) |> release() |> livechess_result()
+    if heard_all_along?(state) do
+      dbg(state, :connection, "history.skipped", %{count: length(events)})
+      %{state | memory: events}
+    else
+      dbg(state, :connection, "history.received", %{count: length(events)})
+
+      %{state | memory: events, memory_heard: state.game && state.game.id}
+      |> recover(events)
+      |> release()
+      |> livechess_result()
+    end
   rescue
     error ->
       Log.add(:error, "board.history_failed", %{reason: Exception.message(error)}, ref(state))
@@ -640,6 +675,20 @@ defmodule Alnasl.BoardServer do
         if reason == :no_anchor, do: elem(from_capture(state, :memory), 1), else: state
     end
   end
+
+  # Nothing a memory could add: one was replayed against this game, the
+  # board has been heard since without a hole, nothing waits for a memory,
+  # the tracker follows the game, and no move in it is a guess or worked
+  # out from the squares for a memory to confirm.
+  defp heard_all_along?(%{memory_heard: id, game: %{id: id}, hold: nil, session: %{} = session})
+       when id != nil do
+    session.tracker.status == :live and not recovered_any?(session.tracker)
+  end
+
+  defp heard_all_along?(_state), do: false
+
+  defp recovered_any?(%{plies: plies}),
+    do: Enum.any?(plies, &(:recovered in &1.flags or :guessed in &1.flags))
 
   defp log_confirmed(_state, 0), do: :ok
 
@@ -2129,6 +2178,9 @@ defmodule Alnasl.BoardServer do
         :move,
         "move",
         %{
+          # The move's number in the list (from 1), for the page to find
+          # the line a move came from when someone steps back to it.
+          ply: index + 1,
           san: ply.san,
           from: is_integer(ply[:from]) && Position.square_name(ply.from),
           to: is_integer(ply[:to]) && Position.square_name(ply.to),

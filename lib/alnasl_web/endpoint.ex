@@ -58,6 +58,10 @@ defmodule AlnaslWeb.Endpoint do
   # port is already taken. See the plug.
   plug AlnaslWeb.Plugs.VersionHeader
 
+  # The kiosk watchdog's `curl` of `/`: answered in a line, before the request
+  # log and the router, instead of drawing a hall page for nobody. See the plug.
+  plug AlnaslWeb.Plugs.Probe
+
   plug Plug.RequestId
   # `/healthz` is polled every few seconds by a monitor and by the deploy;
   # a log that records each poll records little else (`log_level/1`).

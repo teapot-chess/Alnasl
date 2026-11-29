@@ -29,7 +29,9 @@ For whoever knows live boards and wants to see how Alnasl got where it is. Turn 
 - **Connection**: the driver, the board saying who it is, polls not answered, the board's memory.
 - **Sent**: what was queued, and what the results site, OpenPairings and Lichess answered for each update.
 
-Every line has the plain sentence first; **Technical detail** opens the FEN before and after a move, the piece placement of a reading and the last bytes the board sent. The chips at the top filter, **Copy** puts the whole list on the clipboard for a message to whoever maintains Alnasl. The lines of the arbiter's Log about the board are in it too.
+Every line has the plain sentence first; **Technical detail** opens the FEN before and after a move, the piece placement of a reading and the last bytes the board sent. The chips at the top filter, **Copy** puts the whole list on the clipboard for a message to whoever maintains Alnasl. The lines of the arbiter's Log about the board are in it too. The times are the hall's (see the time zone under Settings of the hall), on the page and in the copy alike.
+
+The line of the move now on the board is marked in orange, and the readings it was made of, below it, carry an orange bar. Step back through the moves with the arrows, or click a move, and the mark goes with it: the log scrolls, inside itself, to the lines that made that move. In the copy the marked line starts with `>`. A board heard all along whose memory is read again gets the line "The board handed over its own memory again"; that memory is kept but not played through a second time, because there is nothing in it the box did not see.
 
 Only people who may arbitrate in the hall see it; viewers and spectators never do. The lines are kept in memory, also while the setting is off, so turning it on in the middle of a mystery shows the mystery. A restart forgets them; the Log and the recordings are what stays.
 

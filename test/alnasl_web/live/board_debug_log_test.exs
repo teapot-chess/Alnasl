@@ -36,6 +36,19 @@ defmodule AlnaslWeb.BoardDebugLogTest do
       play_on("FAKE1", board.id, ~w(e4))
       eventually_html(view, &(&1 =~ "e4 recognised"))
 
+      # The move's line says which move it made, for the page to mark it in
+      # orange; the list says which move is on the board.
+      eventually_html(view, fn _ ->
+        has_element?(view, ~s(#debug-log-lines[data-ply="1"][data-looking="false"]))
+      end)
+
+      assert has_element?(view, ~s(#debug-log-lines li.debug-line[data-from="1"][data-to="1"]))
+
+      # Stepping back to the start: no move is current, and the list knows
+      # someone is looking back.
+      render_click(view, "goto", %{"ply" => "0"})
+      assert has_element?(view, ~s(#debug-log-lines[data-ply="0"][data-looking="true"]))
+
       # Results only: no moves.
       view |> element("#debug-cat-result") |> render_click()
       assert has_element?(view, "#debug-cat-result[aria-pressed=true]")

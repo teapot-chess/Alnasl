@@ -1537,8 +1537,16 @@ defmodule AlnaslWeb.RoundLive do
 
     <td class="row-clock">
       <%= if @tile.clock do %>
-        <.clock ms={@tile.clock.white_ms} running={@tile.clock.running == :white} />
-        <.clock ms={@tile.clock.black_ms} running={@tile.clock.running == :black} />
+        <.clock
+          id={"row-clock-#{@tile.dom}-white"}
+          ms={@tile.clock.white_ms}
+          running={@tile.clock.running == :white}
+        />
+        <.clock
+          id={"row-clock-#{@tile.dom}-black"}
+          ms={@tile.clock.black_ms}
+          running={@tile.clock.running == :black}
+        />
       <% else %>
         <span class="note">-</span>
       <% end %>
@@ -1689,6 +1697,7 @@ defmodule AlnaslWeb.RoundLive do
 
         <.clock
           :if={@tile.clock}
+          id={"tile-clock-#{@tile.dom}-black"}
           ms={@tile.clock.black_ms}
           running={@tile.clock.running == :black}
         />
@@ -1728,6 +1737,7 @@ defmodule AlnaslWeb.RoundLive do
 
         <.clock
           :if={@tile.clock}
+          id={"tile-clock-#{@tile.dom}-white"}
           ms={@tile.clock.white_ms}
           running={@tile.clock.running == :white}
         />

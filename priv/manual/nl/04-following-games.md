@@ -6,7 +6,7 @@ Waar je tijdens een ronde op moet letten, wat de tegels je vertellen, hoe je een
 
 Live is de voorpagina. Ze toont de zaal waar je bent (de zaalkiezer bovenaan de balk zegt welke): de toernooien die in deze zaal geplaatst zijn, en daarvan alleen de borden van deze zaal en de partijen die hier gespeeld zijn. Een toernooi dat in twee zalen gespeeld wordt, borden 1-8 hier en 9-16 in de bijzaal, toont hier borden 1-8 en daar 9-16. Met meer dan één toernooi hier toont een rij namen bovenaan er één apart; met één is er geen rij.
 
-Een tegel per bord: de spelers, de stelling waar Alnasl zeker van is, de klokken, de laatste zet, en de toestand als een vorm en een woord. Kleur draagt de betekenis nooit alleen.
+Een tegel per bord: de spelers, de stelling waar Alnasl zeker van is, de klokken, de laatste zet, en de toestand als een vorm en een woord. Kleur draagt de betekenis nooit alleen. De lopende klok telt in de browser zelf af, vanaf de tijd die het kastje het laatst las, op de klok van het kastje: een traag scherm of een druk kastje laat haar niet langer seconden achterlopen en dan inhalen. Een kastje dat langer dan een halve minuut stil valt, laat haar stilstaan.
 
 "Partij" en "Bord zoals het staat" bovenaan wisselen wat de tegels tekenen: de stelling van de partij, of wat elk bord nu leest, stuk voor stuk, met de velden waar die twee verschillen gemarkeerd. Het tweede is om in één oogopslag te zien welke borden klaarstaan, half klaarstaan, of iets heel anders tonen. De keuze wordt in deze browser bewaard.
 

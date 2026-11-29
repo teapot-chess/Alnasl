@@ -27,7 +27,10 @@ defmodule Alnasl.BoardHistory.Capture do
   The recovered line is trusted over the stored one: the stored row is the
   very thing that went wrong. Of the stored plies, those that are the same
   moves at the same place in the recovered line keep their times
-  (`plies/2`); the rest are marked `imported`, with no time.
+  (`plies/2`); the rest are marked `capture`, with no time: read back from
+  the box's own recording. (Until 0.26.3 they were marked `imported`, the
+  flag of a PGN attached by hand, and the page said "from PGN" about moves no
+  PGN ever held; `Alnasl.Games.plies/1` still reads those rows truthfully.)
   """
 
   alias Alnasl.{Chess, Paths, Position, Session, Settings}
@@ -68,7 +71,7 @@ defmodule Alnasl.BoardHistory.Capture do
   standard one) and `stored` (its plies as `Alnasl.Games` keeps them,
   decoded JSON). Where the stored plies are the same moves at the same
   place in the recovered line, they are kept as they were, times and all;
-  every other ply is `imported`, with no time.
+  every other ply is `capture`, with no time.
   """
   def plies(sans, game_start, stored) do
     keep = kept(sans, game_start, stored)
@@ -76,7 +79,7 @@ defmodule Alnasl.BoardHistory.Capture do
     sans
     |> Enum.with_index()
     |> Enum.map(fn {san, i} ->
-      Map.get(keep, i) || %{"san" => san, "flags" => ["imported"], "at" => nil, "clock" => nil}
+      Map.get(keep, i) || %{"san" => san, "flags" => ["capture"], "at" => nil, "clock" => nil}
     end)
   end
 

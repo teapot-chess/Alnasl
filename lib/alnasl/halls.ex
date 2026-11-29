@@ -54,21 +54,34 @@ defmodule Alnasl.Halls do
   (`Alnasl.Zone`). Kept only when the hall has none yet: the first browser
   to say sets it, later ones, in whatever zone, change nothing (the settings
   page does that, `set_zone/3`). A name the time zone database does not know,
-  or a browser that is not an owner of the hall, is ignored. Returns the zone
-  the hall has afterwards.
+  a placeless one (`UTC`, what a machine nobody set up reports:
+  `Alnasl.Zone.placeless?/1`), or a browser that is not an owner of the hall,
+  is ignored; and a hall that holds a placeless zone counts as having none,
+  so the box's own kiosk saying UTC first no longer decides it. Returns the
+  zone the hall has afterwards.
   """
-  def note_zone(%Scope{} = scope, %Hall{time_zone: nil} = hall, zone) do
-    if Scope.can?(scope, :owner, hall.id) and Alnasl.Zone.valid?(zone) do
-      # `is_nil` in the query keeps two browsers racing for the empty slot honest.
+  @placeless Alnasl.Zone.placeless()
+
+  def note_zone(%Scope{} = scope, %Hall{time_zone: stored} = hall, zone)
+      when is_nil(stored) or stored in @placeless do
+    if Scope.can?(scope, :owner, hall.id) and Alnasl.Zone.place(zone) != nil do
+      placeless = @placeless
+
+      # The condition in the query keeps two browsers racing for the empty
+      # slot honest. A placeless zone counts as empty: the box's own kiosk
+      # says UTC because the box was never told otherwise (`Alnasl.Zone`).
       {n, _} =
-        Repo.update_all(from(h in Hall, where: h.id == ^hall.id and is_nil(h.time_zone)),
+        Repo.update_all(
+          from(h in Hall,
+            where: h.id == ^hall.id and (is_nil(h.time_zone) or h.time_zone in ^placeless)
+          ),
           set: [time_zone: zone]
         )
 
       if n > 0, do: notify()
       zone(hall.id)
     else
-      nil
+      stored
     end
   end
 

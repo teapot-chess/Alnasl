@@ -95,7 +95,7 @@ defmodule Alnasl.CaptureRecoveryTest do
 
       assert Enum.all?(
                others,
-               &(&1["flags"] == ["imported"] and &1["at"] == nil and &1["clock"] == nil)
+               &(&1["flags"] == ["capture"] and &1["at"] == nil and &1["clock"] == nil)
              )
     end
 
@@ -108,13 +108,13 @@ defmodule Alnasl.CaptureRecoveryTest do
 
       plies = Capture.plies(sans, nil, stored)
       assert Enum.take(plies, 5) == stored
-      assert Enum.all?(Enum.drop(plies, 5), &(&1["flags"] == ["imported"]))
+      assert Enum.all?(Enum.drop(plies, 5), &(&1["flags"] == ["capture"]))
     end
 
     test "stored moves that are not in the line keep nothing" do
       sans = CaptureFixtures.game(20)
       stored = [%{"san" => "h4", "flags" => [], "at" => 9, "clock" => nil}]
-      assert Enum.all?(Capture.plies(sans, nil, stored), &(&1["flags"] == ["imported"]))
+      assert Enum.all?(Capture.plies(sans, nil, stored), &(&1["flags"] == ["capture"]))
     end
   end
 end

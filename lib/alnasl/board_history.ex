@@ -387,7 +387,7 @@ defmodule Alnasl.BoardHistory do
         _found_here ->
           %{
             san: ply.san,
-            flags: Enum.uniq([:memory | ply.flags -- [:arbiter, :imported]]),
+            flags: Enum.uniq([:memory | ply.flags -- [:arbiter, :imported, :capture]]),
             clock: clocks[i]
           }
       end

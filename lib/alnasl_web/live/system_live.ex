@@ -287,7 +287,7 @@ defmodule AlnaslWeb.SystemLive do
   defp check_word(other), do: other
 
   defp format_time(nil), do: ""
-  defp format_time(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M UTC")
+  defp format_time(%DateTime{} = dt), do: AlnaslWeb.Words.datetime(dt)
 
   defp format_size(bytes) when bytes >= 1_000_000, do: "#{Float.round(bytes / 1_000_000, 1)} MB"
   defp format_size(bytes), do: "#{max(div(bytes, 1_000), 1)} kB"

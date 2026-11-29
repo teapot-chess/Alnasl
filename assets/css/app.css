@@ -5784,6 +5784,23 @@ button.menu-item {
   overflow-wrap: anywhere;
 }
 
+/* The line the move on the board came from (`.DebugFocus`): orange, as a
+ * worked-out move is, with a bar and aria-current so colour is not the only
+ * sign; the readings it was made of keep the bar. */
+.debug-log li.debug-line.current {
+  background: var(--reconstructed-bg);
+  box-shadow: inset 4px 0 0 var(--reconstructed);
+  animation: none;
+}
+
+.debug-log li.debug-line.current .what {
+  font-weight: 650;
+}
+
+.debug-log li.debug-line.source {
+  box-shadow: inset 4px 0 0 var(--reconstructed);
+}
+
 @keyframes debug-in {
   from {
     background: var(--sunken);

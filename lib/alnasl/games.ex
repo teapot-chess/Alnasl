@@ -24,6 +24,7 @@ defmodule Alnasl.Games do
     "unseen" => :unseen,
     "arbiter" => :arbiter,
     "imported" => :imported,
+    "capture" => :capture,
     "memory" => :memory
   }
 
@@ -546,13 +547,19 @@ defmodule Alnasl.Games do
   The plies of a game: `[%{san, flags, at, clock, read, span}]`. `read` is
   what a rewritten move was first read as (`nil` for every other move).
   """
-  def plies(%Game{plies: json}) do
+  def plies(%Game{plies: json} = game) do
+    # `imported` is a PGN attached by hand. On a game that never had one, it
+    # is a line read back from the box's own recording, marked so before
+    # 0.26.3 (`Alnasl.BoardHistory.Capture`): said as what it is.
+    imported = if game.source == "pgn", do: :imported, else: :capture
+    flags = Map.put(@flags, "imported", imported)
+
     json
     |> Jason.decode!()
     |> Enum.map(fn ply ->
       %{
         san: ply["san"],
-        flags: for(flag <- ply["flags"] || [], is_map_key(@flags, flag), do: @flags[flag]),
+        flags: for(flag <- ply["flags"] || [], is_map_key(flags, flag), do: flags[flag]),
         at: ply["at"],
         read: ply["read"],
         span: ply["span"],

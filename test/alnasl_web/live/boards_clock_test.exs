@@ -43,4 +43,22 @@ defmodule AlnaslWeb.BoardsClockTest do
     {:ok, view, _html} = live(conn, ~p"/boards")
     refute has_element?(view, "#board-clock-#{board.id}")
   end
+
+  test "a running clock counts down in the browser from the box's time", %{conn: conn} do
+    board = still("running")
+    say(board, {:clock, %{white_ms: 5_400_000, black_ms: 5_390_000, running: :white}})
+
+    {:ok, view, _html} = live(conn, ~p"/boards")
+    white = "#board-clock-#{board.id}-white"
+    assert has_element?(view, ~s(#{white}[phx-hook][data-running="true"][data-ms="5400000"]))
+    assert has_element?(view, ~s(#{white}[data-at]))
+    # The side not running has no moment to count from.
+    refute has_element?(view, ~s(#board-clock-#{board.id}-black[data-at]))
+
+    # The box's clock, for the browser to tell its own apart from it.
+    before = System.os_time(:millisecond)
+    render_hook(view, "live_ping", %{})
+    assert_reply(view, %{now: now})
+    assert now >= before
+  end
 end
