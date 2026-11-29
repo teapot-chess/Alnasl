@@ -49,6 +49,7 @@ defmodule Alnasl.Takeover.Restore do
       written = write_games(games, tmap)
       boards = write_boards(Map.get(state, "boards", []), tmap)
       placements(Map.get(state, "placements", []), tmap)
+      keep_to_the_hall(tmap)
       settings(Map.get(state, "settings", %{}))
 
       for {_from, id} <- tmap, do: Tournaments.notify(id)
@@ -379,8 +380,25 @@ defmodule Alnasl.Takeover.Restore do
         hall_id: own,
         table_from: p["table_from"],
         table_to: p["table_to"],
-        first_board: p["first_board"] || 1
+        first_board: p["first_board"] || 1,
+        # What the hall played and what it had set aside, as it was.
+        set_aside_at: at(p["set_aside_at"]),
+        set_aside_note: p["set_aside_note"]
       })
+    end
+
+    :ok
+  end
+
+  # The hall taken over played one tournament or one group: a linked one
+  # this box played before it is set aside here, not played beside it.
+  defp keep_to_the_hall(tmap) do
+    own = Halls.own_id()
+    restored = for {_from, id} <- tmap, do: id
+    playing = Alnasl.HallPlay.playing(own)
+
+    if Enum.any?(playing, &(&1.id in restored)) do
+      for t <- playing, t.id not in restored, do: Alnasl.HallPlay.set_aside(t, own, "replaced")
     end
 
     :ok

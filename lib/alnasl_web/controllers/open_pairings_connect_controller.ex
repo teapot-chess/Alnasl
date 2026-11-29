@@ -144,7 +144,7 @@ defmodule AlnaslWeb.OpenPairingsConnectController do
       gettext("Connected: %{about}. %{count} tournament(s) in Alnasl now.",
         about: LinkWords.about(link),
         count: length(tournaments)
-      )
+      ) <> AlnaslWeb.HallPlayComponents.waiting_words(link)
     )
   end
 

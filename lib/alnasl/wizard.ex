@@ -201,7 +201,7 @@ defmodule Alnasl.Wizard do
         %{bridge: b, live?: Bridges.live(b.id) != nil, ever?: b.last_connected_at != nil}
       end
 
-    tournaments = Halls.here(scope, Tournaments.list())
+    tournaments = Halls.playing(scope, Tournaments.list())
     linked = Enum.filter(tournaments, &(Tournaments.linked?(&1) and not &1.gone))
 
     %{

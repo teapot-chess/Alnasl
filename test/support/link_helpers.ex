@@ -26,6 +26,20 @@ defmodule Alnasl.LinkHelpers do
     by_remote(id)
   end
 
+  @doc """
+  Tournaments on the fake pairing program in one group, and the group's
+  code added to the box: one hall plays one group (`Alnasl.HallPlay`), so
+  two tournaments meant for one hall come through one code. `entries` is
+  `[{id, opts}]`, `group` the group's name. Returns the box's rows, in that order.
+  """
+  def grouped(entries, group) do
+    for {id, opts} <- entries,
+        do: FakeOpenPairings.add_tournament(id, Keyword.put(opts, :group, group))
+
+    {:ok, _link, _found} = OpenPairings.add_code(FakeOpenPairings.group_code(group))
+    for {id, _opts} <- entries, do: by_remote(id)
+  end
+
   @doc "The box's row of the pairing program's tournament `id`."
   def by_remote(id), do: Repo.get_by(Tournament, remote_id: id)
 

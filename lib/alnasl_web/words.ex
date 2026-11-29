@@ -1358,6 +1358,37 @@ defmodule AlnaslWeb.Words do
         hall: d["hall"] || ""
       )
 
+  defp log("hall.waiting", d),
+    do:
+      gettext(
+        "%{name} arrived for %{hall}, which plays something else. It waits in Setup until someone says what the hall plays.",
+        name: d["tournaments"] || "",
+        hall: d["hall"] || ""
+      )
+
+  defp log("hall.replaced", d),
+    do:
+      gettext("%{hall} plays %{to} now. %{from} is set aside there, games and all.",
+        hall: d["hall"] || "",
+        to: d["to"] || "",
+        from: d["from"] || ""
+      )
+
+  defp log("hall.tidied", d),
+    do:
+      gettext(
+        "%{hall} played more than one tournament that had nothing to do with the others. It keeps %{kept}; %{aside} is set aside, games and all.",
+        hall: d["hall"] || "",
+        kept: d["kept"] || "",
+        aside: d["aside"] || ""
+      )
+
+  defp log("hall.tidy_failed", d),
+    do:
+      gettext("Could not check which tournament each hall plays: %{reason}",
+        reason: d["reason"]
+      )
+
   defp log("table.tournament", d),
     do: gettext("\"%{name}\" plays in %{tournament}.", name: d["name"], tournament: tournament(d))
 

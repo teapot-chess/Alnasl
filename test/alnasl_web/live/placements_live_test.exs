@@ -221,4 +221,51 @@ defmodule AlnaslWeb.PlacementsLiveTest do
     assert Placements.halls_of(Tournaments.get!(blitz.id)) == [b.id]
     assert Tournaments.tables(Tournaments.get!(open.id), a.id) == {1, 8}
   end
+
+  test "a hall that plays another tournament is asked first, and keeps what it had set aside",
+       ctx do
+    %{conn: conn, a: a, b: b, open: open, arbiter: arbiter} = ctx
+    # Two codes, two tournaments that have nothing to do with each other.
+    one =
+      Repo.insert!(%Alnasl.Tournaments.Link{
+        root: "http://op.test",
+        secret: "s1",
+        kind: "tournament",
+        hall_id: a.id
+      })
+
+    two =
+      Repo.insert!(%Alnasl.Tournaments.Link{
+        root: "http://op.test",
+        secret: "s2",
+        kind: "tournament",
+        hall_id: b.id
+      })
+
+    open = open |> Ecto.Changeset.change(link_id: one.id) |> Repo.update!()
+
+    blitz =
+      Repo.insert!(%Tournament{
+        kind: "linked",
+        name: "Blitz",
+        label: "Blitz",
+        hall_id: b.id,
+        link_id: two.id
+      })
+
+    {:ok, view, _html} = live(log_in(conn, arbiter, a), ~p"/setup/tournaments?open=#{open.id}")
+
+    view
+    |> form("#placement-add-#{open.id}", add: %{hall: "#{b.id}"})
+    |> render_submit()
+
+    # Asked; nothing moved.
+    assert has_element?(view, "#hall-pending")
+    assert Placements.in_hall(open, b.id) == nil
+
+    view |> element("#hall-pending-yes") |> render_click()
+    assert Placements.playing_in?(Tournaments.get!(open.id), b.id)
+    assert Placements.aside?(blitz, b.id)
+    refute has_element?(view, "#hall-pending")
+  end
 end

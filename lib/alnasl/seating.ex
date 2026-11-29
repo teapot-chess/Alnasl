@@ -55,7 +55,7 @@ defmodule Alnasl.Seating do
 
     Enum.filter(
       Tournaments.list(),
-      &(&1.kind == "linked" and not &1.gone and Placements.in_hall?(&1, own))
+      &(&1.kind == "linked" and not &1.gone and Placements.playing_in?(&1, own))
     )
   end
 
@@ -107,7 +107,8 @@ defmodule Alnasl.Seating do
     others =
       for t <- Tournaments.list(),
           t.id != tournament.id,
-          %{table_from: from, table_to: to} when from != nil <- [Placements.in_hall(t, hall_id)],
+          %{table_from: from, table_to: to, set_aside_at: nil} when from != nil <-
+            [Placements.in_hall(t, hall_id)],
           do: from..(to || from)
 
     start =
@@ -213,7 +214,7 @@ defmodule Alnasl.Seating do
     tournaments =
       Enum.filter(
         tournaments,
-        &(&1.kind == "linked" and not &1.gone and Placements.in_hall?(&1, own))
+        &(&1.kind == "linked" and not &1.gone and Placements.playing_in?(&1, own))
       )
 
     boards = own_boards()
