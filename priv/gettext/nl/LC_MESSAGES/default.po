@@ -11664,7 +11664,7 @@ msgstr "De partij begint vanuit de stelling op het bord, wit aan zet. De helft v
 #: lib/alnasl_web/words.ex:881
 #, elixir-autogen, elixir-format
 msgid "The pieces are not set up as the game starts. The box does not begin the game from them: put them right, or start from this position on the board page."
-msgstr "De stukken staan niet opgesteld zoals de partij begint. De box begint de partij niet vanuit deze stukken: zet ze goed, of start vanuit deze stelling op de pagina van het bord."
+msgstr "De stukken staan niet opgesteld zoals de partij begint. Het kastje begint de partij niet vanuit deze stukken: zet ze goed, of start vanuit deze stelling op de pagina van het bord."
 
 #: lib/alnasl_web/words.ex:886
 #, elixir-autogen, elixir-format
