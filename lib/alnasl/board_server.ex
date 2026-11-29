@@ -72,6 +72,7 @@ defmodule Alnasl.BoardServer do
     Recorder,
     Session,
     Settings,
+    StartCheck,
     Tournaments,
     Tracker
   }
@@ -154,6 +155,11 @@ defmodule Alnasl.BoardServer do
       # start time it waits for (`no_clock/1`); when the game started so.
       no_clock: %{on?: false, at: nil},
       started_without_clock: nil,
+      # The clock ran (or the game began without one) over a starting
+      # position set up wrong (`Alnasl.StartCheck`): nothing begins from the
+      # board until the pieces are put right or the arbiter says so. See
+      # "A starting position set up wrong".
+      mis_setup: false,
       # The captures were read for this game and this board, and gave
       # nothing (`from_capture/2`): `{game_id, board}`, so the same question
       # is not asked of the same files twice.
@@ -208,6 +214,11 @@ defmodule Alnasl.BoardServer do
        when is_integer(round) and is_integer(no) do
     pairing = Tournaments.board(tournament, round, no)
     game = Games.ensure(tournament, round, no, Games.pairing_attrs(pairing))
+    {game, repaired?} = Games.repair_start(game)
+
+    if repaired?,
+      do: Log.add(:warn, "game.start_repaired", %{}, ref(state))
+
     # The results site lists the board from now, not from its first move.
     if pairing, do: Outbox.announce(game)
 
@@ -229,16 +240,22 @@ defmodule Alnasl.BoardServer do
       "start FEN " <> (game.start_fen || Chess.start_fen())
     )
 
-    with_draft(%{
-      state
-      | game: game,
-        session: session,
-        warning: nil,
-        begin_at: nil,
-        started_without_clock: nil,
-        no_clock: no_clock(state.board),
-        capture_episode?: false
-    })
+    state =
+      with_draft(%{
+        state
+        | game: game,
+          session: session,
+          warning: nil,
+          begin_at: nil,
+          mis_setup: false,
+          started_without_clock: nil,
+          no_clock: no_clock(state.board),
+          capture_episode?: false
+      })
+
+    # Wherever the wrong start went (results site, OpenPairings, the PGN
+    # file), the normal one follows it.
+    if repaired?, do: enqueue(state, now(state), true), else: state
   end
 
   defp load_game(state) do
@@ -252,6 +269,7 @@ defmodule Alnasl.BoardServer do
         warning: nil,
         draft: nil,
         begin_at: nil,
+        mis_setup: false,
         started_without_clock: nil,
         no_clock: %{on?: false, at: nil}
     }
@@ -377,7 +395,7 @@ defmodule Alnasl.BoardServer do
     seen = if state.board.flipped, do: Position.rotate(board), else: board
     state = %{state | seen: seen}
     log_position(state, before, seen)
-    state |> feed(t, {:position, seen}) |> dirty()
+    state |> feed(t, {:position, seen}) |> watch_setup(t) |> dirty()
   end
 
   defp driver_event(state, {:clock, reading}, t) do
@@ -387,7 +405,12 @@ defmodule Alnasl.BoardServer do
     log_clock(state, before, reading, pressed?)
     started? = clock.running != :none and state.clock.running == :none
     state = %{state | clock: clock, info: Map.put(state.info, :clock, true)}
-    state |> feed(t, {:clock, reading}) |> note_begin(t, started? or pressed?) |> dirty()
+
+    state
+    |> feed(t, {:clock, reading})
+    |> watch_setup(t)
+    |> note_begin(t, started? or pressed?)
+    |> dirty()
   end
 
   # The clock was switched off or unplugged: no clock, so no clock check and
@@ -812,22 +835,41 @@ defmodule Alnasl.BoardServer do
         do: elem(from_capture(state, :clock_started), 1),
         else: state
 
-    if state.session.tracker.plies != [] do
-      Log.add(:info, "game.caught_up", %{count: length(state.session.tracker.plies)}, ref(state))
-      state
-    else
-      fen = Position.fen(state.seen, turn)
+    cond do
+      state.session.tracker.plies != [] ->
+        Log.add(
+          :info,
+          "game.caught_up",
+          %{count: length(state.session.tracker.plies)},
+          ref(state)
+        )
 
-      case Tracker.set_position(state.session.tracker, t, fen) do
-        {:ok, result} ->
-          {:ok, state} =
-            tracked(state, t, fn _tr -> result end, "game.from_board", %{fen: fen}, "box")
+        state
 
-          dirty(state)
+      # A king and queen swapped is not where anybody means to begin.
+      state.mis_setup or setup_mistake(state, :now) != nil ->
+        state |> mark_mis_setup() |> dirty()
 
-        {:error, _message} ->
-          state
-      end
+      true ->
+        start_from(state, t, turn)
+    end
+  end
+
+  # The side to move is the side whose half of the clock runs, as the
+  # session reads it: a guess about a game already under way, said in the
+  # log line with the FEN it made.
+  defp start_from(state, t, turn) do
+    fen = Position.fen(state.seen, turn)
+
+    case Tracker.set_position(state.session.tracker, t, fen) do
+      {:ok, result} ->
+        {:ok, state} =
+          tracked(state, t, fn _tr -> result end, "game.from_board", %{fen: fen}, "box")
+
+        dirty(state)
+
+      {:error, _message} ->
+        state
     end
   end
 
@@ -903,6 +945,92 @@ defmodule Alnasl.BoardServer do
     if mono - Map.get(no_clock, :asked, mono) >= @start_time_every_ms,
       do: %{state | no_clock: Map.put(no_clock(state.board), :asked, mono)},
       else: state
+  end
+
+  # --- a starting position set up wrong -------------------------------------------
+
+  # The hall, 2026-11-29: a board with Black's king and queen swapped, the
+  # clock started over it, and the game "began from the board" - with the
+  # swap as its starting position, saved, and "Ready" from then on. A
+  # setup mistake (`Alnasl.StartCheck`) is never a position the box begins
+  # from by itself: the board says "Wrong start position" until the pieces
+  # are put right, whatever the clock does meanwhile, and only the arbiter's
+  # "Start from this position" makes it the game's start.
+  #
+  # Once the clock has run over it (or the game began without a clock), it
+  # stays that way (`mis_setup`) for whatever the board shows next, a first
+  # move played over the swap included, until the starting position stands
+  # on the board. Then the game begins there and then: what the clock did in
+  # between is forgotten (`Session.fresh_start/1`).
+  #
+  # A piece or two lifted off the starting position and nothing else is a
+  # first move in the air as often as a pawn left out: it is a setup mistake
+  # for what is shown and for `mis_setup` only once it has stood that way as
+  # long as the tracker waits before an alarm (`settled`). Never for not
+  # beginning from the board, which waits for the pieces to stand still
+  # anyway (`:now`).
+  defp setup_mistake(state, mode \\ :settled)
+
+  defp setup_mistake(
+         %{session: %{tracker: %{plies: []} = tracker}, game: %{status: status}, seen: seen} =
+           state,
+         mode
+       )
+       when seen != nil and status != "finished" do
+    start = start_board(tracker)
+
+    hand? =
+      mode == :settled and Position.in_hand?(start, seen) and
+        now(state) - tracker.raw_since < tracker.opts.transient_ms
+
+    if not hand?, do: StartCheck.mistake(start, seen)
+  end
+
+  defp setup_mistake(_state, _mode), do: nil
+
+  defp mark_mis_setup(%{mis_setup: true} = state), do: state
+
+  defp mark_mis_setup(state) do
+    count = length(setup_mistake(state, :now) || [])
+    Log.add(:warn, "game.wrong_start", %{count: count}, ref(state))
+    %{state | mis_setup: true, begin_at: nil}
+  end
+
+  defp watch_setup(%{session: %{tracker: %{plies: []} = tracker} = session} = state, t) do
+    running? = session.clock.running in [:white, :black] or state.started_without_clock != nil
+
+    cond do
+      state.mis_setup and state.seen == start_board(tracker) -> put_right(state, t)
+      running? and setup_mistake(state) != nil -> mark_mis_setup(state)
+      true -> state
+    end
+  end
+
+  defp watch_setup(%{mis_setup: true} = state, _t), do: %{state | mis_setup: false}
+  defp watch_setup(state, _t), do: state
+
+  defp put_right(state, t) do
+    {session, events} = Session.fresh_start(state.session)
+    Log.add(:info, "game.start_put_right", %{}, ref(state))
+    apply_events(%{state | session: session, mis_setup: false, begin_at: nil}, events, t)
+  end
+
+  # What the board and Live show as wrong with the start: the setup mistake
+  # by name, or - once the clock ran over one - whatever the board shows
+  # that is not the start.
+  defp wrong_start(state) do
+    case setup_mistake(state) do
+      [_ | _] = findings ->
+        findings
+
+      _none ->
+        tracker = state.session.tracker
+        start = start_board(tracker)
+
+        if state.mis_setup and tracker.plies == [] and state.seen not in [nil, start],
+          do: Position.problems(start, state.seen),
+          else: []
+    end
   end
 
   # --- waiting for the memory ----------------------------------------------------
@@ -1142,6 +1270,7 @@ defmodule Alnasl.BoardServer do
         queued_at: nil,
         draft: nil,
         begin_at: nil,
+        mis_setup: false,
         started_without_clock: nil
     }
 
@@ -1627,8 +1756,35 @@ defmodule Alnasl.BoardServer do
 
   defp repair(state, :set_fen, fen, t) do
     case Tracker.set_position(state.session.tracker, t, fen) do
-      {:ok, result} -> tracked(state, t, fn _tr -> result end, "repair.set_fen", %{fen: fen})
-      {:error, message} -> {{:error, message}, state}
+      {:ok, result} ->
+        {:ok, state} = tracked(state, t, fn _tr -> result end, "repair.set_fen", %{fen: fen})
+        {:ok, chosen(state)}
+
+      {:error, message} ->
+        {{:error, message}, state}
+    end
+  end
+
+  # "Start from this position": the pieces as they stand, set up wrong or
+  # not, are where the game begins, because the arbiter says so. White to
+  # move - a position set up at the start of a game is White's to begin -
+  # and so the half of the clock that runs over it is White's, by the same
+  # rule as over the starting position (`Session.fresh_start/1`). For any
+  # other side to move there is "Set position" with a FEN.
+  defp repair(%{seen: nil} = state, :start_here, _args, _t), do: {{:error, :no_board}, state}
+
+  defp repair(state, :start_here, _args, t) do
+    fen = Position.fen(state.seen, :w)
+
+    case Tracker.set_position(state.session.tracker, t, fen) do
+      {:ok, result} ->
+        {:ok, state} = tracked(state, t, fn _tr -> result end, "repair.start_here", %{fen: fen})
+        state = chosen(state)
+        {session, events} = Session.fresh_start(state.session)
+        {:ok, apply_events(%{state | session: session}, events, t)}
+
+      {:error, message} ->
+        {{:error, message}, state}
     end
   end
 
@@ -1732,6 +1888,7 @@ defmodule Alnasl.BoardServer do
         queued_at: nil,
         draft: nil,
         begin_at: nil,
+        mis_setup: false,
         started_without_clock: nil
     }
 
@@ -1793,6 +1950,11 @@ defmodule Alnasl.BoardServer do
   end
 
   defp repair(state, _unknown, _args, _t), do: {{:error, :unknown}, state}
+
+  # The arbiter chose where this game starts: it is never "repaired" back
+  # (`Games.repair_start/1`), and nothing is wrong with it any more.
+  defp chosen(state),
+    do: %{state | game: Games.choose_start(state.game), mis_setup: false, begin_at: nil}
 
   defp draft_events(game, draft, plies) do
     own = Games.sans(game)
@@ -2070,9 +2232,14 @@ defmodule Alnasl.BoardServer do
     if tracker do
       game = state.game
       last = List.last(tracker.plies)
+      wrong = wrong_start(state)
 
       Map.merge(base, %{
-        status: ui_status(state, tracker),
+        status: ui_status(state, tracker, wrong),
+        # A starting position set up wrong, by name (`wrong_start/1`).
+        wrong_start: wrong,
+        # Does the game start from the standard starting position?
+        standard_start?: start_board(tracker) == Position.start(),
         detail: detail(state, tracker),
         fen: Tracker.fen(tracker),
         certain: Position.to_text(tracker.pos.board),
@@ -2127,16 +2294,20 @@ defmodule Alnasl.BoardServer do
         clock_check: if(Clock.present?(state.clock), do: :ok),
         clock_alarm: nil,
         draft: nil,
+        wrong_start: [],
         problems: if(state.seen, do: Position.problems(Position.start(), state.seen), else: [])
       })
     end
   end
 
   # The one word on the tile.
-  defp ui_status(state, tracker) do
+  defp ui_status(state, tracker, wrong) do
     cond do
       state.game.status == "finished" -> :finished
       not state.connected? -> :no_signal
+      # Before anything else the board may say: there is no game to follow
+      # on these pieces, clock running or not.
+      wrong != [] -> :wrong_start
       tracker.status == :out_of_sync -> :out_of_sync
       state.session.clock_alarm != nil -> :clock_alarm
       # The clock was there and is not any more: unplugged, switched off,

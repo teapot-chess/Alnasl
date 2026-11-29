@@ -55,6 +55,44 @@ defmodule AlnaslWeb.RoundAndGameTest do
       refute has_element?(view, "#tile-raw-2")
     end
 
+    test "a king and queen swapped under a running clock stays red, on Live and the board's page",
+         %{conn: conn} do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      {:ok, view, _html} = live(conn, ~p"/round/1")
+      eventually_html(view, fn _ -> has_element?(view, "#tile-2 [data-state=waiting_start]") end)
+
+      start = Alnasl.Position.start()
+      swapped = start |> put_elem(3, {:b, :k}) |> put_elem(4, {:b, :q})
+      set_pieces("FAKE1", swapped)
+      set_clock("FAKE1", :black)
+      eventually(fn -> "game.wrong_start" in log_kinds() end)
+
+      eventually_html(view, fn _ -> has_element?(view, "#tile-2.bad [data-state=wrong_start]") end)
+
+      assert has_element?(view, "#tile-wrong-start-2", "d8")
+
+      {:ok, page, _html} = live(conn, ~p"/round/1/board/2")
+      assert has_element?(page, "#game-state[data-state=wrong_start]")
+      assert has_element?(page, "#state-help[role=alert]", "Wrong start position")
+      assert has_element?(page, "#start-check", "d8")
+      assert has_element?(page, "#start-from-board[data-confirm*='not the starting position']")
+
+      # The arbiter means it: the game starts from it, and is not called
+      # "the starting position".
+      page |> element("#start-from-board") |> render_click()
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      {:ok, page, _html} = live(conn, ~p"/round/1/board/2")
+
+      assert has_element?(
+               page,
+               "#state-help",
+               "The position this game starts from is on the board"
+             )
+
+      refute has_element?(page, "#start-check")
+      assert Games.get(1, 2).start_chosen
+    end
+
     test "a board that is out of sync stands out and is counted", %{conn: conn} do
       board = fake_dgt("FAKE1", %{round: 1, board_no: 1})
       {:ok, view, _html} = live(conn, ~p"/")

@@ -506,6 +506,10 @@ defmodule AlnaslWeb.RoundLive do
     }
   end
 
+  # A setup mistake by name, whatever the state: the clock may be running
+  # over it, or the game begun without one (`Alnasl.BoardServer`). Before
+  # that, any difference from the start while waiting for it.
+  defp wrong_start(%{wrong_start: [_ | _] = findings}, _state), do: findings
   defp wrong_start(%{plies: [], problems: [_ | _] = problems}, :waiting_start), do: problems
   defp wrong_start(_snap, _state), do: []
 
@@ -1196,6 +1200,7 @@ defmodule AlnaslWeb.RoundLive do
             :for={
               state <- [
                 :out_of_sync,
+                :wrong_start,
                 :no_signal,
                 :clock_alarm,
                 :clock_lost,
@@ -1554,6 +1559,9 @@ defmodule AlnaslWeb.RoundLive do
 
   # A wrong starting position is shown as the board reads, whatever the view.
   defp show_raw?(tile, as_read?), do: tile.raw != nil and (as_read? or tile.wrong_start != [])
+
+  defp wrong_start_line([:turned | [_ | _] = rest]),
+    do: gettext("Turned round:") <> " " <> wrong_start_line(rest)
 
   defp wrong_start_line([first]), do: AlnaslWeb.Words.problem(first)
 

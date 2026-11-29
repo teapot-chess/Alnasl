@@ -13,7 +13,7 @@ Een tegel per bord: de spelers, de stelling waar Alnasl zeker van is, de klokken
 | Toestand | Wat het betekent |
 | --- | --- |
 | Wacht op begin | De ronde staat klaar, er is nog niets gespeeld |
-| Beginstelling fout | Vóór de eerste zet ontbreekt een stuk, staat er een te veel of op een verkeerd veld. De tegel tekent het bord zoals het gelezen wordt en zegt wat er niet klopt |
+| Beginstelling fout | Vóór de eerste zet ontbreekt een stuk, staat er een te veel of op een verkeerd veld. De tegel tekent het bord zoals het gelezen wordt en zegt wat er niet klopt. Een opstelfout (zie [Een verkeerd opgestelde beginstelling](#wrong-start)) blijft ook rood als de klok loopt, en zonder klok |
 | Live | De partij wordt gevolgd |
 | Bezig | Een hand boven het bord, of een zet is half gedaan. Niets te doen |
 | Afgeleid | Zetten werden niet één voor één gezien en zijn uit de stelling afgeleid |
@@ -44,13 +44,31 @@ De klok mag op beide manieren staan: Alnasl leidt het af. Voor de eerste zet, me
 De klok indrukken start de partij vanuit wat er op het bord staat, niet alleen vanuit de beginstelling. Wordt de klok gestart (of ingedrukt) boven een partij zonder zet, op een bord dat iets anders toont, dan geeft Alnasl zichzelf twee seconden om een eerste zet te zien die het begrijpt, en dan:
 
 1. als het geheugen van het bord deze partij precies tot de stelling op het bord voortzet, worden de zetten daaruit genomen (zie [Zetten uit het eigen geheugen van het bord](#board-memory));
-2. anders begint de partij opnieuw vanuit de stelling op het bord, met de kant wiens klok loopt aan zet. Rokeren mag waar koning en toren op hun beginveld staan; verbeter de stelling op de pagina van het bord als een van hen heen en terug is gegaan.
+2. anders begint de partij opnieuw vanuit de stelling op het bord, met de kant wiens klok loopt aan zet. Bij een partij die al bezig is zegt een helft van de klok niet van wie ze is (de klok kan aan beide kanten van het bord staan), dus is dit de helft zoals Alnasl ze leest: de regel in het logboek geeft de FEN die eruit kwam, en "Stelling instellen" op de pagina van het bord zet de kant aan zet recht als het verkeerd gegokt is. Rokeren mag waar koning en toren op hun beginveld staan; verbeter de stelling op de pagina van het bord als een van hen heen en terug is gegaan.
 
 Het logboek zegt welk van de twee het was. Een bord dat niet als stelling te lezen is (een koning ontbreekt) blijft zoals het is.
 
+Een verkeerd opgestelde beginstelling is nooit een van de twee: zie het volgende deel.
+
+## Een verkeerd opgestelde beginstelling {#wrong-start}
+
+Koning en dame verwisseld, loper en paard verwisseld, een pion vergeten, een reservedame op het bord, een kleur op de verkeerde rijen: de stukken staan waar een partij begint, niets lijkt op een partij die bezig is, en een paar staan fout. Alnasl begint van zo'n bord nooit zelf een partij, wat de klok ook doet. Precies: het is een opstelfout als de partij vanuit de gewone beginstelling begint en:
+
+- elk stuk op de rijen 3 tot 6 er een te veel van zijn soort is (een pion op e4 terwijl alle acht pionnen er staan is 1.e4, geen fout);
+- er hoogstens 8 stukken ontbreken en hoogstens 2 te veel zijn;
+- het niet gewoon het hele bord omgedraaid is, wat Alnasl zelf terugdraait.
+
+Het bord zegt dan "Beginstelling fout" op Live en op zijn eigen pagina, in het rood, en zegt wat er niet klopt, bijvoorbeeld koning en dame verwisseld op d8 en e8. Dat blijft zo als de klok loopt, en met "Spelen zonder klok" aan. Zet de stukken goed en de partij begint meteen: de eerste zet start ze. Wat de klok intussen deed wordt vergeten: indrukken terwijl de stukken rechtgezet werden zijn geen zetten, en welke helft van de klok van wit is wordt beslist zoals altijd, door de helft die loopt boven de beginstelling. Een eerste zet die toch boven de fout gespeeld wordt, wordt gevolgd als zet vanuit de gewone beginstelling, nooit als nieuw begin. Een bord dat ook omgedraaid ligt, zegt dat, en noemt de velden alsof het teruggedraaid was.
+
+Een stuk dat van de beginstelling opgetild wordt, is even vaak een eerste zet in de lucht als een vergeten pion; een bord waar alleen een stuk of twee ontbreken wordt dus pas rood als het enkele seconden zo staat.
+
+Is de stelling zo bedoeld (een partij met voorgift bijvoorbeeld), dan drukt de arbiter op "Start vanuit deze stelling" op de pagina van het bord. De vraag zegt wat er ongewoon aan is. De partij begint er dan vanuit met wit aan zet, en de helft van de klok die vanaf dan loopt is die van wit; voor iets anders is er "Stelling instellen" met een FEN. Een begin dat de arbiter koos blijft, en de pagina noemt het de stelling waarmee deze partij begint, niet de beginstelling.
+
+Vóór 0.26.2 maakte een klok die boven zo'n bord gestart werd er het begin van de partij van, bewaard met de partij, en zei het bord vanaf dan "Klaar". Zo'n partij zonder zetten die niet afgelopen is, gaat vanzelf terug naar de gewone beginstelling als haar bord gekoppeld wordt, en de resultatensite, OpenPairings en het PGN-bestand krijgen dat te horen. Niets hield bij welk begin de arbiter vóór 0.26.2 gekozen had, behalve het logboek: een "Stelling instellen" voor die ronde en dat bord met precies die stelling houdt ze. Een partij met zetten wordt nooit aangeraakt.
+
 ## Spelen zonder klok {#no-clock}
 
-Heeft een bord van de ronde geen klok, dan zegt Live dat ("2 borden hebben geen klok") met een knop, "Spelen zonder klok", voor het toernooi. Staat die aan, dan begint een bord zonder klok zijn partij op het beginuur van de ronde uit OpenPairings, of meteen als OpenPairings geen uur voor de ronde geeft; de tegel zegt dan "Speelt zonder klok". Een bord met een andere stelling dan de beginstelling begint vanuit die stelling, zoals een klok het gestart zou hebben. Druk nog eens op de knop om weer op klokken te wachten.
+Heeft een bord van de ronde geen klok, dan zegt Live dat ("2 borden hebben geen klok") met een knop, "Spelen zonder klok", voor het toernooi. Staat die aan, dan begint een bord zonder klok zijn partij op het beginuur van de ronde uit OpenPairings, of meteen als OpenPairings geen uur voor de ronde geeft; de tegel zegt dan "Speelt zonder klok". Een bord met een andere stelling dan de beginstelling begint vanuit die stelling, zoals een klok het gestart zou hebben - behalve een verkeerd opgestelde beginstelling (zie [hierboven](#wrong-start)), die rood blijft tot ze rechtgezet is. Druk nog eens op de knop om weer op klokken te wachten.
 
 Het beginuur van de ronde wordt gelezen op de klok van de zaal, in de tijdzone van de zaal (zie Instellingen van de zaal, bij Accounts en zalen), zodat een gehoste Alnasl die UTC aanhoudt de partij toch laat beginnen op het uur dat het pairingprogramma bedoelde.
 

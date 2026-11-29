@@ -291,6 +291,27 @@ defmodule AlnaslWeb.Words do
          "The clock was there and has gone quiet: unplugged, switched off, or its battery. The moves are still followed, without their times. Check the clock's cable to the board and its power; this goes away by itself when it answers again."
        )}
 
+  def state_help(:wrong_start, _detail),
+    do:
+      {gettext("Wrong start position"),
+       gettext(
+         "The pieces are not set up as the game starts: what is wrong is listed below. No game begins from them. Put them right and the first move starts the game, with the clock running or not. If this position is meant, an arbiter can start the game from it."
+       )}
+
+  # A game that starts from a position of its own: that position is not
+  # "the starting position".
+  def state_help(:waiting_start, {:own_start, :not_start}),
+    do:
+      {gettext("Waiting for the position this game starts from"),
+       gettext("The board does not show the position this game starts from.")}
+
+  def state_help(:waiting_start, {:own_start, _detail}),
+    do:
+      {gettext("Ready"),
+       gettext(
+         "The position this game starts from is on the board. The first move starts the game."
+       )}
+
   def state_help(:waiting_start, :not_start),
     do:
       {gettext("Waiting for the starting position"),
@@ -352,6 +373,12 @@ defmodule AlnaslWeb.Words do
   def why(_shape), do: gettext("That piece does not move like that.")
 
   @doc "A finding of the start-position check, in pieces and squares."
+  def problem(:turned),
+    do:
+      gettext(
+        "The board seems to be turned round (White's pieces at the far end). The squares below are named as if it were turned back:"
+      )
+
   def problem({:swapped, a, sq_a, b, sq_b}) do
     gettext("%{a} and %{b} are swapped (%{sq_a}, %{sq_b})",
       a: piece(a),
@@ -847,6 +874,27 @@ defmodule AlnaslWeb.Words do
         "The clock started a game already under way: %{count} move was caught up from the board's memory.",
         "The clock started a game already under way: %{count} moves were caught up from the board's memory.",
         d["count"] || 0
+      )
+
+  defp log("game.wrong_start", _d),
+    do:
+      gettext(
+        "The pieces are not set up as the game starts. The box does not begin the game from them: put them right, or start from this position on the board page."
+      )
+
+  defp log("game.start_put_right", _d),
+    do: gettext("The pieces are put right: the first move starts the game.")
+
+  defp log("game.start_repaired", _d),
+    do:
+      gettext(
+        "This game had a starting position set up wrong (taken from the board by an earlier version), and no moves: it starts from the normal starting position again."
+      )
+
+  defp log("repair.start_here", d),
+    do:
+      gettext("Arbiter in Alnasl: the game starts from the position on the board: %{fen}",
+        fen: d["fen"]
       )
 
   defp log("game.from_board", d),
