@@ -137,6 +137,7 @@ defmodule AlnaslWeb.CoreComponents do
   def tone(:settling), do: nil
   def tone(:ambiguous), do: "warn"
   def tone(:waiting_start), do: nil
+  def tone(:wrong_start), do: "bad"
   def tone(:out_of_sync), do: "bad"
   def tone(:no_signal), do: "bad"
   def tone(:clock_alarm), do: "bad"
@@ -146,6 +147,7 @@ defmodule AlnaslWeb.CoreComponents do
   @doc "The word for a board state."
   def state_word(:live), do: gettext("Live")
   def state_word(:waiting_start), do: gettext("Waiting for start")
+  def state_word(:wrong_start), do: gettext("Wrong start position")
   def state_word(:settling), do: gettext("Settling")
   def state_word(:ambiguous), do: gettext("Settling")
   def state_word(:recovered), do: gettext("Reconstructed")
@@ -159,6 +161,7 @@ defmodule AlnaslWeb.CoreComponents do
 
   defp state_icon(:live), do: "live"
   defp state_icon(:waiting_start), do: "waiting"
+  defp state_icon(:wrong_start), do: "out_of_sync"
   defp state_icon(:settling), do: "settling"
   defp state_icon(:ambiguous), do: "settling"
   defp state_icon(:recovered), do: "recovered"

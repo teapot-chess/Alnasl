@@ -472,6 +472,9 @@ defmodule AlnaslWeb.RoundLive do
       suggestion: snap && snap[:suggestion],
       paused: (snap && snap[:paused]) || (game && game.paused) || false,
       warning: snap && snap[:warning],
+      # Before the first move: what stands wrong on the board. The tile must
+      # not call that waiting for the start, nor draw the position it should be.
+      wrong_start: wrong_start(snap, state),
       unseen: (snap && snap[:unseen]) || [],
       dead: (snap && snap[:dead]) || [],
       confused: (snap && snap[:confused]) || [],
@@ -502,6 +505,9 @@ defmodule AlnaslWeb.RoundLive do
       site_url: site.page && ResultsSite.board_url(site.tournament, round, no)
     }
   end
+
+  defp wrong_start(%{plies: [], problems: [_ | _] = problems}, :waiting_start), do: problems
+  defp wrong_start(_snap, _state), do: []
 
   # The tiles of a team event under their matches: `[%{key, match, score,
   # tiles}]`, matches in order and each match's boards in its board order.
@@ -1487,7 +1493,9 @@ defmodule AlnaslWeb.RoundLive do
       <.link
         id={"row-link-#{@tile.dom}"}
         navigate={Scope.game_path(@ctx.tid, @ctx.round, @tile.no)}
-        aria-label={gettext("Board %{n}: %{state}", n: @tile.no, state: state_word(@tile.state))}
+        aria-label={
+          gettext("Board %{n}: %{state}", n: @tile.no, state: state_word(shown_state(@tile)))
+        }
       >
         {@tile.no}
       </.link>
@@ -1532,7 +1540,7 @@ defmodule AlnaslWeb.RoundLive do
     </td>
 
     <td class="row-state">
-      <.state state={@tile.state} />
+      <.state state={shown_state(@tile)} />
       <span :if={@tile.alarm} id={"row-alarm-#{@tile.dom}"} class="note">{@tile.alarm}</span>
       <span :if={@tile.pairing_flag} class="note">
         {gettext("Pairing changed in OpenPairings")}
@@ -1540,6 +1548,17 @@ defmodule AlnaslWeb.RoundLive do
     </td>
     """
   end
+
+  defp shown_state(%{wrong_start: [_ | _]}), do: :wrong_start
+  defp shown_state(tile), do: tile.state
+
+  # A wrong starting position is shown as the board reads, whatever the view.
+  defp show_raw?(tile, as_read?), do: tile.raw != nil and (as_read? or tile.wrong_start != [])
+
+  defp wrong_start_line([first]), do: AlnaslWeb.Words.problem(first)
+
+  defp wrong_start_line([first | rest]),
+    do: AlnaslWeb.Words.problem(first) <> " " <> gettext("...and %{n} more", n: length(rest))
 
   # One board of the round: the tile, its menu, and what stays on the box.
   # Inside the wrapper that `AlnaslWeb.RoundTile` draws around it.
@@ -1554,8 +1573,8 @@ defmodule AlnaslWeb.RoundLive do
     <.link
       id={"tile-#{@tile.dom}"}
       navigate={Scope.game_path(@ctx.tid, @ctx.round, @tile.no)}
-      class={["tile", tone(@tile.state), @tile.pairing_flag && "flagged"]}
-      aria-label={gettext("Board %{n}: %{state}", n: @tile.no, state: state_word(@tile.state))}
+      class={["tile", tone(shown_state(@tile)), @tile.pairing_flag && "flagged"]}
+      aria-label={gettext("Board %{n}: %{state}", n: @tile.no, state: state_word(shown_state(@tile)))}
     >
       <div class="tile-head">
         <span class="tile-no">{@tile.no}</span>
@@ -1593,7 +1612,7 @@ defmodule AlnaslWeb.RoundLive do
         >{AlnaslWeb.Words.confused(entry)}</span>
         <span :for={piece <- @tile.unseen} id={"tile-unseen-#{@tile.dom}"} class="flag">{AlnaslWeb.Words.unseen(
           piece
-        )}</span> <.state state={@tile.state} />
+        )}</span> <.state state={shown_state(@tile)} />
       </div>
 
       <div
@@ -1616,6 +1635,14 @@ defmodule AlnaslWeb.RoundLive do
 
       <div :if={@tile.draft?} id={"tile-draft-#{@tile.dom}"} class="tile-note">
         <.icon name="warning" />{gettext("The board remembers it differently")}
+      </div>
+
+      <div
+        :if={@tile.wrong_start != []}
+        id={"tile-wrong-start-#{@tile.dom}"}
+        class="tile-note"
+      >
+        <.icon name="warning" />{wrong_start_line(@tile.wrong_start)}
       </div>
 
       <div :if={@tile.alarm} id={"tile-alarm-#{@tile.dom}"} class="tile-note tile-alarm">
@@ -1661,12 +1688,12 @@ defmodule AlnaslWeb.RoundLive do
 
       <div class="tile-board">
         <.board
-          :if={!(@as_read? and @tile.raw)}
+          :if={!show_raw?(@tile, @as_read?)}
           position={@tile.position}
           last={@tile.last}
           label={gettext("Position on board %{n}", n: @tile.no)}
         />
-        <div :if={@as_read? and @tile.raw} id={"tile-raw-#{@tile.dom}"} class="tile-raw">
+        <div :if={show_raw?(@tile, @as_read?)} id={"tile-raw-#{@tile.dom}"} class="tile-raw">
           <.board
             position={@tile.raw}
             diff={@tile.raw_diff}

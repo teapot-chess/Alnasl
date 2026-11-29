@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.25.6] - 2026-11-29
+
+- [Fix] **A tile no longer sets up the pieces for you.** With the b2 pawn off the board, Live drew all eight and said "Waiting for start", while the board's own page, two taps away, knew better. A wrong starting position now turns the tile red, says what is wrong, and draws the board as it reads.
+
 ## [0.25.5] - 2026-11-29
 
 - [Fix] **The Boards page opens on the tournament your boards play in.** It opened on whichever active tournament had been added first, and asked "Ready for round 4?" about one nobody in the room was playing, while the Round page quietly waited for round 3 of the right one. Both were correct, which helped no one. The tournament with the most boards on a game now wins; the dropdown still has the others.

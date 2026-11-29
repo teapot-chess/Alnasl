@@ -35,6 +35,26 @@ defmodule AlnaslWeb.RoundAndGameTest do
       assert has_element?(view, "#round-summary")
     end
 
+    test "a wrong starting position is not waiting for the start", %{conn: conn} do
+      fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      {:ok, view, _html} = live(conn, ~p"/round/1")
+      eventually_html(view, fn _ -> has_element?(view, "#tile-2 [data-state=waiting_start]") end)
+
+      start = Alnasl.Position.start()
+      b2 = Enum.find(0..63, &(Alnasl.Position.square_name(&1) == "b2"))
+      set_pieces("FAKE1", put_elem(start, b2, nil))
+
+      eventually_html(view, fn _ -> has_element?(view, "#tile-2.bad [data-state=wrong_start]") end)
+
+      assert has_element?(view, "#tile-wrong-start-2", "b2")
+      assert has_element?(view, "#tile-raw-2")
+
+      set_pieces("FAKE1", start)
+      eventually_html(view, fn _ -> has_element?(view, "#tile-2 [data-state=waiting_start]") end)
+      refute has_element?(view, "#tile-wrong-start-2")
+      refute has_element?(view, "#tile-raw-2")
+    end
+
     test "a board that is out of sync stands out and is counted", %{conn: conn} do
       board = fake_dgt("FAKE1", %{round: 1, board_no: 1})
       {:ok, view, _html} = live(conn, ~p"/")
