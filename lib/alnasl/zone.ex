@@ -54,6 +54,26 @@ defmodule Alnasl.Zone do
   @doc "`zone` when valid, else `nil`."
   def clean(zone), do: if(valid?(zone), do: zone)
 
+  # What a machine says when nobody told it where it is: a Pi, its kiosk
+  # container, a hosted server. A person's browser names a place
+  # (`Europe/London`, not `UTC`), even where the offset is nought.
+  @placeless ~w(UTC UCT GMT GMT0 GMT+0 GMT-0 Universal Zulu Greenwich
+                Etc/UTC Etc/UCT Etc/GMT Etc/GMT0 Etc/GMT+0 Etc/GMT-0 Etc/Universal
+                Etc/Zulu Etc/Greenwich)
+
+  @doc """
+  Is `zone` the zone of a machine nobody set up rather than of a place?
+  The box's own browser (its kiosk) reports `UTC` because the box keeps
+  UTC; taken as the hall's zone it put every time an hour off in Brussels.
+  """
+  def placeless?(zone), do: zone in @placeless
+
+  @doc "The placeless names, for a query."
+  def placeless, do: @placeless
+
+  @doc "`zone` when it is valid and names a place, else `nil`."
+  def place(zone), do: if(valid?(zone) and not placeless?(zone), do: zone)
+
   @doc "Now on the wall clock of `zone`, as a naive time (the box's own with `nil`)."
   def local_now(nil), do: NaiveDateTime.local_now()
 

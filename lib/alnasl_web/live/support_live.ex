@@ -88,7 +88,7 @@ defmodule AlnaslWeb.SupportLive do
   @impl true
   def handle_info(_other, socket), do: {:noreply, socket}
 
-  defp when_text(%DateTime{} = at), do: Calendar.strftime(at, "%Y-%m-%d %H:%M UTC")
+  defp when_text(%DateTime{} = at), do: AlnaslWeb.Words.datetime(at)
 
   defp size_text(bytes) when bytes < 1024, do: "#{bytes} B"
   defp size_text(bytes), do: "#{Float.round(bytes / 1024, 1)} KB"

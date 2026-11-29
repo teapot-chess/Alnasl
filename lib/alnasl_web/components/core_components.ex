@@ -411,15 +411,109 @@ defmodule AlnaslWeb.CoreComponents do
     """
   end
 
-  @doc "A clock time, and whether it is the one running."
+  @doc """
+  A clock time, and whether it is the one running.
+
+  With an `id`, a running clock counts down in the browser (`.Clock`) from
+  the time the page was drawn (`data-at`, the box's clock), instead of
+  standing still until the next push: a page that is drawn late, a socket
+  that falls back to long polling, or a box busy for a few seconds no
+  longer leave it seconds behind and then racing to catch up. The box's
+  clock is told apart from the browser's by the answer to `live_ping`.
+  """
+  attr :id, :string, default: nil
   attr :ms, :any, default: nil
   attr :running, :boolean, default: false
 
   def clock(assigns) do
+    assigns = assign(assigns, :at, System.os_time(:millisecond))
+
     ~H"""
-    <span class={["clock", @running && "running"]}>
-      {Clock.format(@ms)}<span :if={@running} class="sr-only">{gettext("(running)")}</span>
+    <span
+      id={@id}
+      class={["clock", @running && "running"]}
+      phx-hook={@id && ".Clock"}
+      data-ms={@id && @ms}
+      data-running={@id && to_string(@running)}
+      data-at={@id && @running && @at}
+    >
+      <span class="clock-t">{Clock.format(@ms)}</span><span :if={@running} class="sr-only">{gettext(
+        "(running)"
+      )}</span>
     </span>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".Clock">
+      // The box says the time a clock had when the page was drawn; this
+      // counts the running side down from there on the box's own clock
+      // (offset from the browser's: `live_ping` answers with it). Without
+      // an offset yet, from the moment the browser got the time. Never
+      // more than half a minute past the last word: a box that went quiet
+      // has a clock nobody knows.
+      const SYNC_MS = 10000
+      const MAX_AHEAD_MS = 30000
+      let offset = null
+      let bestTrip = Infinity
+      let syncer = null
+      let syncTimer = null
+
+      const sync = (hook) => {
+        const sent = Date.now()
+        hook.pushEvent("live_ping", {}, (reply) => {
+          const back = Date.now()
+          const trip = back - sent
+          // The quickest answer is the best guess; it is allowed to grow
+          // slowly, so a box whose clock was set meanwhile is believed.
+          bestTrip += 25
+          if (reply && typeof reply.now === "number" && trip < 3000 && trip <= bestTrip) {
+            bestTrip = trip
+            offset = reply.now - (sent + back) / 2
+          }
+        })
+      }
+
+      const own = (hook) => {
+        if (syncer && document.body.contains(syncer.el)) return
+        syncer = hook
+        clearInterval(syncTimer)
+        sync(hook)
+        syncTimer = setInterval(() => syncer && sync(syncer), SYNC_MS)
+      }
+
+      const format = (ms) => {
+        const total = Math.floor(Math.max(ms, 0) / 1000)
+        const h = Math.floor(total / 3600)
+        const m = Math.floor((total % 3600) / 60)
+        const s = total % 60
+        const pad = (n) => String(n).padStart(2, "0")
+        return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
+      }
+
+      export default {
+        mounted() {
+          own(this)
+          this.timer = setInterval(() => this.show(), 250)
+          this.show()
+        },
+        updated() { this.show() },
+        destroyed() {
+          clearInterval(this.timer)
+          if (syncer === this) { syncer = null; clearInterval(syncTimer) }
+        },
+        show() {
+          const d = this.el.dataset
+          const text = this.el.querySelector(".clock-t")
+          if (!text || !d.ms) return
+          let ms = parseInt(d.ms, 10)
+          if (d.running === "true" && d.at) {
+            const at = parseInt(d.at, 10)
+            if (this.at !== at) { this.at = at; this.got = Date.now() }
+            const gone = offset === null ? Date.now() - this.got : Date.now() + offset - at
+            ms -= Math.min(Math.max(gone, 0), MAX_AHEAD_MS)
+          }
+          const shown = format(ms)
+          if (text.textContent !== shown) text.textContent = shown
+        }
+      }
+    </script>
     """
   end
 

@@ -1431,7 +1431,7 @@ defmodule Alnasl.Tracker do
     for back <- 1..min(@misread_back, count)//1,
         keep = count - back,
         ply = Enum.at(tr.plies, keep),
-        :arbiter not in ply.flags and :imported not in ply.flags,
+        :arbiter not in ply.flags and :imported not in ply.flags and :capture not in ply.flags,
         before = Enum.at(tr.history, back - 1),
         before.unseen == [],
         later = Enum.drop(tr.plies, keep + 1),
@@ -1804,7 +1804,11 @@ defmodule Alnasl.Tracker do
       |> Enum.find_value(fn back ->
         dropped = Enum.take(tr.plies, -back)
 
-        with false <- Enum.any?(dropped, &(:arbiter in &1.flags or :imported in &1.flags)),
+        with false <-
+               Enum.any?(
+                 dropped,
+                 &Enum.any?([:arbiter, :imported, :capture], fn f -> f in &1.flags end)
+               ),
              before = Enum.at(tr.history, back - 1),
              [] <- before.unseen,
              from = %{pos: before.pos, phys: before.phys, unseen: [], count: count - back},

@@ -1392,10 +1392,12 @@ defmodule AlnaslWeb.BoardsLive do
 
                   <div :if={s[:board_clock]} id={"board-clock-#{s.id}"} class="b-clock">
                     <.clock
+                      id={"board-clock-#{s.id}-white"}
                       ms={s.board_clock.white_ms}
                       running={s.board_clock.running == :white}
                     />
                     <.clock
+                      id={"board-clock-#{s.id}-black"}
                       ms={s.board_clock.black_ms}
                       running={s.board_clock.running == :black}
                     />

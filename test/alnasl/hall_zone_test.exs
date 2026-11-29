@@ -32,6 +32,27 @@ defmodule Alnasl.HallZoneTest do
     assert Halls.zone(hall.id) == "Europe/Brussels"
   end
 
+  test "a machine's UTC is not a place: never kept, and given way by the first place", %{
+    hall: hall,
+    scope: scope
+  } do
+    # The box's kiosk, which nobody told where it is, reports first.
+    assert Halls.note_zone(scope, hall, "UTC") == nil
+    assert Halls.note_zone(scope, hall, "Etc/UTC") == nil
+    assert Halls.zone(hall.id) == nil
+
+    # A hall that kept a UTC before 0.26.3 takes the next owner's place.
+    Repo.update_all(Hall, set: [time_zone: "UTC"])
+    hall = Repo.get!(Hall, hall.id)
+    assert Halls.note_zone(scope, hall, "Europe/Brussels") == "Europe/Brussels"
+
+    # A place, once kept, is kept: Europe/London is a place even at nought.
+    hall = Repo.get!(Hall, hall.id)
+    assert Halls.note_zone(scope, hall, "UTC") == "Europe/Brussels"
+    assert Zone.place("Europe/London") == "Europe/London"
+    assert Zone.placeless?("Etc/GMT") and not Zone.placeless?("Europe/London")
+  end
+
   test "setting it on purpose changes it, owners only, known names only", %{
     hall: hall,
     scope: scope

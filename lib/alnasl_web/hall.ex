@@ -280,12 +280,20 @@ defmodule AlnaslWeb.Hall do
 
   # The hall's zone: told by an owner's browser on connect (`app.js`), kept
   # by `Alnasl.Halls.note_zone/3`, else what the hall has.
+  # A hall with no zone of a place (none yet, or the placeless `UTC` a box
+  # nobody set up reports) shows the times on the wall clock of the browser
+  # looking, when that names a place, rather than on the box's: a Pi keeps
+  # UTC, and Brussels was an hour ahead of every line of the debug log.
   defp hall_zone(%Scope{hall: %{} = hall} = scope, socket) do
-    reported = if connected?(socket), do: get_connect_params(socket)["time_zone"]
-    Alnasl.Halls.note_zone(scope, hall, reported)
+    reported = browser_zone(socket)
+    noted = Alnasl.Halls.note_zone(scope, hall, reported)
+    if Alnasl.Zone.place(noted), do: noted, else: Alnasl.Zone.place(reported) || noted
   end
 
-  defp hall_zone(_scope, _socket), do: nil
+  defp hall_zone(_scope, socket), do: Alnasl.Zone.place(browser_zone(socket))
+
+  defp browser_zone(socket),
+    do: if(connected?(socket), do: get_connect_params(socket)["time_zone"])
 
   defp path(_params, uri, socket) do
     %URI{path: path, query: query} = URI.parse(uri)
@@ -442,8 +450,11 @@ defmodule AlnaslWeb.Hall do
   # --- the answers to the lines about boards and tournaments ---------------------
 
   # The browser asks "are you there?" every few seconds; the time it takes
-  # to be answered is the number in the bar.
-  defp seating_event("live_ping", _params, socket), do: {:halt, %{}, socket}
+  # to be answered is the number in the bar. The answer carries the box's
+  # clock, for the clocks that count down in the browser
+  # (`AlnaslWeb.CoreComponents.clock/1`).
+  defp seating_event("live_ping", _params, socket),
+    do: {:halt, %{now: System.os_time(:millisecond)}, socket}
 
   defp seating_event("seat_put", %{"board" => board, "t" => t} = params, socket) do
     mode = if params["mode"] == "fresh", do: :fresh, else: :adopt

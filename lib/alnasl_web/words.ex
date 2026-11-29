@@ -587,6 +587,7 @@ defmodule AlnaslWeb.Words do
   def flag(:unseen), do: gettext("a piece not seen")
   def flag(:arbiter), do: gettext("by hand")
   def flag(:imported), do: gettext("from PGN")
+  def flag(:capture), do: gettext("from the box's recording")
   def flag(:memory), do: gettext("from its memory")
   def flag(other), do: to_string(other)
 

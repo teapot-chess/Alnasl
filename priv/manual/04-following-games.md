@@ -6,7 +6,7 @@ What to watch during a round, what the tiles are telling you, how to repair a bo
 
 Live is the front page. It shows the hall you are in (the hall picker at the top of the rail says which): the tournaments placed in this hall, and of those only the boards of this hall and the games played here. A tournament played in two halls, boards 1-8 here and 9-16 in the annex, shows boards 1-8 here and 9-16 there. With more than one tournament here, a row of names at the top shows one alone; with one, there is no row.
 
-A tile per board: the players, the position Alnasl is sure of, the clocks, the last move, and the state as a shape and a word. Colour never carries the meaning alone.
+A tile per board: the players, the position Alnasl is sure of, the clocks, the last move, and the state as a shape and a word. Colour never carries the meaning alone. The running clock counts down in the browser itself, from the time the box last read, on the box's own clock: a slow screen or a busy box no longer leaves it seconds behind and then racing to catch up. A box that goes quiet for longer than half a minute leaves it standing.
 
 "Game" and "Board as it stands" at the top switch what the tiles draw: the position of the game, or what every board reads right now, piece by piece, with the squares where the two differ marked. The second is for seeing at a glance which boards are set up, half set up, or somewhere else entirely. The choice is kept in this browser.
 

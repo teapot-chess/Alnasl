@@ -994,6 +994,22 @@ defmodule AlnaslWeb.GameLive do
     stream(socket, :debug_log, entries, reset: true)
   end
 
+  # The move the board shows (`@at`, or the last when following): the log
+  # marks the line it came from (`.DebugFocus`).
+  defp debug_ply(nil, _at), do: 0
+  defp debug_ply(_view, at) when is_integer(at), do: at
+  defp debug_ply(view, nil), do: length(view.snap.plies)
+
+  # The moves a line of the debug log made, `{first, last}` by number in the
+  # list, or `nil`: a move, or a correction that put new moves after `keep`.
+  defp debug_plies(%{kind: "move", data: %{ply: ply}}) when is_integer(ply), do: {ply, ply}
+
+  defp debug_plies(%{kind: "correction", data: %{keep: keep, moves: [_ | _] = moves}})
+       when is_integer(keep),
+       do: {keep + 1, keep + length(moves)}
+
+  defp debug_plies(_entry), do: nil
+
   defp shown?(_entry, :all), do: true
   defp shown?(%{cat: cat}, :move), do: cat in [:move, :position]
   defp shown?(%{cat: cat}, wanted), do: cat == wanted
@@ -1206,6 +1222,7 @@ defmodule AlnaslWeb.GameLive do
               <span class="name">{@view.black || gettext("Black")}</span>
               <.clock
                 :if={@view.snap[:clock]}
+                id="game-clock-black"
                 ms={@view.snap.clock.black_ms}
                 running={@view.snap.clock.running == :black}
               />
@@ -1261,6 +1278,7 @@ defmodule AlnaslWeb.GameLive do
               <span class="name">{@view.white || gettext("White")}</span>
               <.clock
                 :if={@view.snap[:clock]}
+                id="game-clock-white"
                 ms={@view.snap.clock.white_ms}
                 running={@view.snap.clock.running == :white}
               />
@@ -1432,7 +1450,14 @@ defmodule AlnaslWeb.GameLive do
               </div>
             </div>
 
-            <ol id="debug-log-lines" class="log debug-log" phx-update="stream">
+            <ol
+              id="debug-log-lines"
+              class="log debug-log"
+              phx-update="stream"
+              phx-hook=".DebugFocus"
+              data-ply={debug_ply(@view, @at)}
+              data-looking={to_string(@at != nil)}
+            >
               <li id="debug-log-empty" class="only-empty empty">
                 <span>{gettext("Nothing yet. Lift a piece.")}</span>
               </li>
@@ -1441,6 +1466,9 @@ defmodule AlnaslWeb.GameLive do
                 :for={{dom_id, entry} <- @streams.debug_log}
                 id={dom_id}
                 class={["debug-line", to_string(entry.level)]}
+                data-cat={to_string(entry.cat)}
+                data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
+                data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
               >
                 <time datetime={DateTime.to_iso8601(entry.at)}>{Words.time(entry.at)}</time>
                 <span class="where">{BoardLogWords.cat(entry.cat)}</span>
@@ -1451,6 +1479,56 @@ defmodule AlnaslWeb.GameLive do
                 </details>
               </li>
             </ol>
+            <script :type={Phoenix.LiveView.ColocatedHook} name=".DebugFocus">
+              // The line the move on the board came from, in orange: the
+              // newest line that made that move ("current"), and the
+              // readings just before it that it was made of ("source").
+              // While someone steps back through the moves, the log scrolls
+              // to it - inside itself, never the page.
+              export default {
+                mounted() {
+                  this.shown = null
+                  this.mark()
+                  this.watch = new MutationObserver(() => this.mark())
+                  this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
+                },
+                updated() { this.mark() },
+                destroyed() { this.watch && this.watch.disconnect() },
+                mark() {
+                  const ply = parseInt(this.el.dataset.ply || "0", 10)
+                  const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
+                  let current = null
+                  for (const li of lines) {
+                    const wasCurrent = li.classList.contains("current")
+                    const from = parseInt(li.dataset.from || "0", 10)
+                    const to = parseInt(li.dataset.to || "0", 10)
+                    const hit = !current && ply > 0 && from > 0 && from <= ply && ply <= to
+                    if (hit) current = li
+                    if (hit !== wasCurrent) li.classList.toggle("current", hit)
+                    if (hit) li.setAttribute("aria-current", "true")
+                    else if (li.hasAttribute("aria-current")) li.removeAttribute("aria-current")
+                  }
+                  // Newest first: the readings it was made of are below it,
+                  // back to the move before.
+                  let source = false
+                  for (const li of lines) {
+                    if (li === current) { source = true; continue }
+                    if (source && li.dataset.from) source = false
+                    const want = source && li.dataset.cat === "position"
+                    if (want !== li.classList.contains("source")) li.classList.toggle("source", want)
+                  }
+                  const looking = this.el.dataset.looking === "true"
+                  if (current && looking && this.shown !== ply) this.reveal(current)
+                  this.shown = looking ? ply : null
+                },
+                reveal(li) {
+                  const box = this.el.getBoundingClientRect()
+                  const at = li.getBoundingClientRect()
+                  if (at.top < box.top) this.el.scrollTop -= box.top - at.top + 8
+                  else if (at.bottom > box.bottom) this.el.scrollTop += at.bottom - box.bottom + 8
+                }
+              }
+            </script>
             <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLog">
               export default {
                 mounted() {
@@ -1461,7 +1539,8 @@ defmodule AlnaslWeb.GameLive do
                       .map(li => {
                         const part = sel => (li.querySelector(sel) || {}).textContent || ""
                         const tech = part(".debug-tech pre")
-                        return [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
+                        const mark = li.classList.contains("current") ? "> " : ""
+                        return mark + [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
                           (tech ? "\n    " + tech.trim().replace(/\n/g, "\n    ") : "")
                       })
                       .join("\n")

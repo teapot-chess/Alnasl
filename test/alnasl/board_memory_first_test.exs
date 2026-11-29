@@ -118,10 +118,28 @@ defmodule Alnasl.BoardMemoryFirstTest do
       assert stored == @line
       refute Enum.any?(Games.plies(Games.get(1, 1)), &(:guessed in &1.flags))
 
-      # Read again: nothing left to confirm, and the log says it matches.
+      # Read again while the board was heard all along: nothing left to
+      # confirm, so it is not replayed at all (2026-11-29: a board whose
+      # memory was read after every move held its clock back seconds a time).
       driver(board, {:history, BoardMemory.game(@line)})
       assert count("board.history_confirmed") == 1
+      assert count("board.history_matches") == 0
+
+      # Gone and back: the next memory is held up against the game again.
+      driver(board, :disconnected)
+      driver(board, :connected)
+      driver(board, {:history, BoardMemory.game(@line)})
       assert count("board.history_matches") == 1
+    end
+
+    test "a memory read while a guess is still standing is replayed", %{board: board} do
+      # The first memory stops short, so a guess is left for the next one.
+      driver(board, {:history, BoardMemory.game(~w(e4 e5 Nf3))})
+      assert :guessed in Enum.at(Boards.snapshot(board.id).plies, 3).flags
+
+      driver(board, {:history, BoardMemory.game(@line)})
+      refute Enum.any?(List.flatten(flags(board)), &(&1 == :guessed))
+      assert count("board.history_confirmed") == 2
     end
 
     test "a memory that stops short only confirms what it covers", %{board: board} do

@@ -69,6 +69,14 @@ defmodule AlnaslWeb.BoardLogWords do
         d[:count] || 0
       )
 
+  defp line("history.skipped", d),
+    do:
+      ngettext(
+        "The board handed over its own memory again: %{count} event. It was heard all along, so there is nothing in it to catch up, and it is not replayed.",
+        "The board handed over its own memory again: %{count} events. It was heard all along, so there is nothing in it to catch up, and it is not replayed.",
+        d[:count] || 0
+      )
+
   # --- readings --------------------------------------------------------------------
 
   defp line("position", %{changes: nil} = d),

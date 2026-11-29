@@ -59,7 +59,7 @@ defmodule Alnasl.CaptureRecoveryBoardTest do
 
     eventually(fn -> Games.sans(game(2)) == sans end)
     assert game(2).start_fen == nil
-    assert Enum.all?(Games.plies(game(2)), &(&1.flags == [:imported] and &1.at == nil))
+    assert Enum.all?(Games.plies(game(2)), &(&1.flags == [:capture] and &1.at == nil))
     eventually(fn -> count("board.history_recovered") == 1 end)
     assert why() == "linked"
     assert count("game.from_board") == 0

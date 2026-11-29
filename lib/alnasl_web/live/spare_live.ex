@@ -187,7 +187,7 @@ defmodule AlnaslWeb.SpareLive do
             <dd :if={@status.phase == :active} id="spare-queued">{@status.queued}</dd>
             <dt :if={@status.last_ok_at}>{gettext("Last heard from the cloud")}</dt>
             <dd :if={@status.last_ok_at} id="spare-last-ok">
-              {Calendar.strftime(@status.last_ok_at, "%H:%M:%S")} UTC
+              {AlnaslWeb.Words.time(@status.last_ok_at)}
             </dd>
           </dl>
 
