@@ -262,6 +262,39 @@ defmodule Alnasl.HallPlayTest do
     end
   end
 
+  describe "a takeover" do
+    test "the hall taken over is what this box plays; its own is set aside, games kept" do
+      blitz = linked(18, name: "Blitz")
+      game = Games.ensure(blitz.id, 1, 1, %{})
+
+      state = %{
+        "own_tournament" => 1,
+        "tournaments" => [%{"id" => 7, "kind" => "linked", "remote_id" => 17, "name" => "Open"}]
+      }
+
+      assert {:ok, _} = Alnasl.Takeover.Restore.apply(state, [])
+
+      own = Halls.own_id()
+      assert [%{name: "Open"}] = HallPlay.playing(own)
+      assert Placements.aside?(again(blitz), own)
+      assert Repo.get(Alnasl.Games.Game, game.id).tournament_id == blitz.id
+    end
+
+    test "what was set aside on the other box stays set aside here" do
+      blitz = linked(18, name: "Blitz")
+      open = linked(17, name: "Open")
+      own = Halls.own_id()
+      assert {:ok, _} = HallPlay.play(own, [again(open)], [])
+
+      state = Alnasl.Takeover.Snapshot.build("box-a")
+      assert {:ok, _} = Alnasl.Takeover.Restore.apply(state, [])
+
+      assert Placements.aside?(again(blitz), own)
+      assert [%{id: id}] = HallPlay.playing(own)
+      assert id == open.id
+    end
+  end
+
   defp scope_here do
     hall = Halls.own()
 
