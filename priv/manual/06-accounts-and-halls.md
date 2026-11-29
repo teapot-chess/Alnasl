@@ -4,7 +4,7 @@ Who may see and do what. On a box in a hall there are no accounts until you make
 
 ## Open until the first account {#open-until-the-first-account}
 
-A box without accounts is open: everybody on the hall's network may do everything, behind the PIN, except four things that are the box's own and are done from the box's own browser only: its updates, the tracker's reset, pairing with a hall in the cloud, and the off-site backup. That is how Alnasl has always worked, and an update does not change it.
+A box without accounts is open: everybody on the hall's network may do everything, behind the PIN, except what is the box's own and done from the box's own browser only: the tracker's reset, pairing with a hall in the cloud, the off-site backup, the PIN and the hall network, and the update settings. Installing an update is the one exception: another machine may start one, but only by typing the PIN again at that moment ([Updating](01-getting-started.md#updating)).
 
 Under Setup, Access, "Accounts", you can make the first account. You become the box's owner and admin, and from then on every page asks who is there, the box's own screen included. The PIN has no say any more then: it is kept, and Setup, Access shows it to the box's admins, but nobody is asked for it.
 

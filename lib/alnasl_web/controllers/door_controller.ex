@@ -22,8 +22,8 @@ defmodule AlnaslWeb.DoorController do
     from = ip |> :inet.ntoa() |> to_string()
 
     # Counted before it is compared: a burst of guesses cannot outrun the
-    # count (`Alnasl.DoorGuard.claim/2`).
-    case DoorGuard.claim(ip) do
+    # count (`Alnasl.DoorGuard.verify/2`).
+    case DoorGuard.verify(ip, pin) do
       {:wait, seconds} ->
         Log.add(:warn, "door.throttled", %{from: from})
 
@@ -40,24 +40,22 @@ defmodule AlnaslWeb.DoorController do
         )
 
       :ok ->
-        if AccessPin.valid?(pin) do
-          DoorGuard.succeeded(ip)
-          Log.add(:info, "door.unlocked", %{from: from})
+        Log.add(:info, "door.unlocked", %{from: from})
 
-          # A stamp of the PIN, not "yes": a new PIN voids it. The socket id
-          # lets a change of PIN close this browser's open pages too.
-          conn
-          |> configure_session(renew: true)
-          |> put_session(:unlocked, Hall.pin_stamp())
-          |> put_session(:live_socket_id, AccessPin.socket_id())
-          |> redirect(to: ~p"/")
-        else
-          Log.add(:warn, "door.refused", %{from: from})
+        # A stamp of the PIN, not "yes": a new PIN voids it. The socket id
+        # lets a change of PIN close this browser's open pages too.
+        conn
+        |> configure_session(renew: true)
+        |> put_session(:unlocked, Hall.pin_stamp())
+        |> put_session(:live_socket_id, AccessPin.socket_id())
+        |> redirect(to: ~p"/")
 
-          conn
-          |> put_status(:unauthorized)
-          |> render(:unlock, error: gettext("That is not the PIN."))
-        end
+      :wrong ->
+        Log.add(:warn, "door.refused", %{from: from})
+
+        conn
+        |> put_status(:unauthorized)
+        |> render(:unlock, error: gettext("That is not the PIN."))
     end
   end
 

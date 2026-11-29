@@ -61,6 +61,28 @@ defmodule Alnasl.DoorGuard do
     :exit, _gone -> {:wait, @cap}
   end
 
+  @doc """
+  A PIN from `ip`, through the same count as every other: `:ok` when it is
+  the PIN, `:wrong` when it is not, `{:wait, seconds}` when the address (or
+  the box) may not try yet - and then it is not compared at all. The door
+  and the update that is started from another machine both ask here, so
+  there is one count and no second place to guess at.
+  """
+  def verify(ip, pin) do
+    case claim(ip) do
+      {:wait, _seconds} = wait ->
+        wait
+
+      :ok ->
+        if Alnasl.AccessPin.valid?(pin) do
+          succeeded(ip)
+          :ok
+        else
+          :wrong
+        end
+    end
+  end
+
   @doc "`:ok`, or `{:wait, seconds}`: this address may not try yet. Counts nothing."
   def check(ip, now \\ now()) do
     Agent.get(__MODULE__, fn state ->

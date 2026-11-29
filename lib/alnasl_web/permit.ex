@@ -29,7 +29,8 @@ defmodule AlnaslWeb.Permit do
   updates, the tracker's reset, its pairing with a hall in the cloud and
   the off-site backup. Those are answered by the box's own browser only, the
   same one that sees and changes the PIN; a phone that gave the PIN is
-  refused.
+  refused - except for starting an update, which it may with the PIN typed
+  once more (`AlnaslWeb.UpdatePin`, asked before anything here).
   """
 
   use Gettext, backend: AlnaslWeb.Gettext
@@ -206,6 +207,10 @@ defmodule AlnaslWeb.Permit do
     scope = socket.assigns[:current_scope]
 
     cond do
+      # An update from the hall's network, with the PIN again (`AlnaslWeb.UpdatePin`).
+      AlnaslWeb.UpdatePin.door?(scope, socket.view, event, socket.assigns) ->
+        AlnaslWeb.UpdatePin.check(event, params, socket)
+
       allowed?(scope, socket.view, event, params, socket.assigns) ->
         {:cont, socket}
 

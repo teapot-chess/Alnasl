@@ -84,6 +84,13 @@ defmodule AlnaslWeb.SetupLive do
      |> assign(link_tests: %{}, link_testing: nil, lichess_tid: Tournaments.default_id())
      |> assign(code_form: to_form(%{"code" => ""}, as: :link), code_key: 0)
      |> assign(update_step: nil, update_games: [], update_looked: nil)
+     |> assign(
+       update_pin_error: nil,
+       update_wait: nil,
+       update_stuck: nil,
+       update_failed_now?: false
+     )
+     |> assign(peer_ip: peer_ip(socket))
      |> assign(notes: ReleaseNotesView.prepare(ReleaseNotes.bundled(), Updates.current_version()))
      |> assign(notes_source: :bundled, notes_asked?: false)
      |> assign(section: :tournaments, open: MapSet.new(), search: "")
@@ -327,6 +334,8 @@ defmodule AlnaslWeb.SetupLive do
       update_mode: Updates.mode(),
       update_kind: Updates.install_kind(),
       update_result: Updates.last_result(),
+      # :box as ever, :pin from the hall's network (the PIN again), or :none.
+      update_access: AlnaslWeb.UpdatePin.access(scope, socket.assigns),
       autostart?: Autostart.supported?(),
       autostart_on?: Autostart.supported?() and Autostart.enabled?()
     )
@@ -970,26 +979,27 @@ defmodule AlnaslWeb.SetupLive do
     end
   end
 
-  def handle_event("update_cancel", _params, socket),
-    do: {:noreply, assign(socket, update_step: nil, update_games: [])}
+  # Also "Stop waiting", when an update that was asked for does not come: a
+  # request nothing took is taken back, so it does not arrive by surprise.
+  def handle_event("update_cancel", _params, socket) do
+    if socket.assigns.update_step == :going and Updates.install_kind() == :systemd,
+      do: Updates.withdraw_request()
 
-  def handle_event("update_apply", params, socket) do
-    case Updates.apply(force: params["force"] == "yes") do
-      :ok ->
-        {:noreply, assign(socket, update_step: :going, update_games: [])}
-
-      # A game began between the question and the answer.
-      {:error, {:games, games}} ->
-        {:noreply, assign(socket, update_step: :games, update_games: games)}
-
-      {:error, _other} ->
-        {:noreply,
-         socket
-         |> assign(update_step: nil)
-         |> put_flash(:error, gettext("The update could not be started. Nothing was changed."))
-         |> load()}
-    end
+    {:noreply,
+     assign(socket,
+       update_step: nil,
+       update_games: [],
+       update_wait: nil,
+       update_stuck: nil,
+       update_pin_error: nil
+     )}
   end
+
+  # The box's own browser, or an admin where accounts are the way in. From
+  # the hall's network the PIN is asked first (`AlnaslWeb.UpdatePin`), and a
+  # right one arrives as `{:update_apply, force?, from}` below.
+  def handle_event("update_apply", params, socket),
+    do: apply_update(socket, params["force"] == "yes", nil)
 
   def handle_event("set_autostart", %{"on" => on}, socket) do
     case Autostart.set(on == "true") do
@@ -1271,6 +1281,40 @@ defmodule AlnaslWeb.SetupLive do
   # The checker heard of a release, or the setting changed in another window.
   def handle_info(:update_changed, socket), do: {:noreply, load(socket)}
 
+  # The PIN was typed again on another machine, and was right
+  # (`AlnaslWeb.UpdatePin`): the same apply as the box's own, minus the PIN,
+  # which this message never carried.
+  def handle_info({:update_apply, force?, from}, socket),
+    do: apply_update(socket, force?, from)
+
+  # Waiting for an update that was asked for. A good one ends this process,
+  # and the page comes back with the new version; a failed one on Linux
+  # leaves it running with the updater's words in the status file, and a
+  # request nothing takes leaves it running with nothing at all.
+  def handle_info(
+        :update_poll,
+        %{assigns: %{update_step: :going, update_wait: %{} = wait}} = socket
+      ) do
+    case update_outcome(wait) do
+      :failed ->
+        {:noreply,
+         socket
+         |> assign(
+           update_step: nil,
+           update_wait: nil,
+           update_stuck: nil,
+           update_failed_now?: true
+         )
+         |> load()}
+
+      stuck ->
+        schedule_update_poll()
+        {:noreply, assign(socket, update_stuck: stuck)}
+    end
+  end
+
+  def handle_info(:update_poll, socket), do: {:noreply, socket}
+
   # A board says something many times a minute; the wizard needs to know
   # that it exists, not what it said. So once a second at most, and only
   # while the wizard is on screen.
@@ -1288,6 +1332,94 @@ defmodule AlnaslWeb.SetupLive do
     do: {:noreply, socket |> assign(wizard_due?: false) |> assign_wizard()}
 
   def handle_info(_other, socket), do: {:noreply, socket}
+
+  # --- an update under way -------------------------------------------------------
+
+  # How often the page looks, and when it says that nothing is happening:
+  # the request untouched for a minute is the path unit not running; still
+  # this version after the updater's own 900 seconds is the updater given up
+  # (or never started); still this version two minutes after the Windows
+  # launcher should have taken over is the launcher not there.
+  @update_wait [poll_ms: 3_000, unpicked_s: 60, silent_s: 960, silent_velopack_s: 120]
+
+  defp update_wait(key),
+    do: Keyword.get(Application.get_env(:alnasl, :update_wait, []), key, @update_wait[key])
+
+  defp schedule_update_poll,
+    do: Process.send_after(self(), :update_poll, update_wait(:poll_ms))
+
+  # `:failed` (this request's, not an earlier one's), else what to say about
+  # the wait: `nil`, `:unpicked` or `:silent`.
+  defp update_outcome(wait) do
+    waited = System.monotonic_time(:second) - wait.since
+    stamp = Updates.status_stamp()
+
+    fresh_failure? =
+      stamp != nil and stamp != wait.stamp and
+        match?({:failed, v, _why} when v in [wait.version, "?"], Updates.last_result())
+
+    silent_after =
+      if wait.kind == :velopack, do: update_wait(:silent_velopack_s), else: update_wait(:silent_s)
+
+    cond do
+      fresh_failure? ->
+        :failed
+
+      waited >= silent_after ->
+        :silent
+
+      wait.kind == :systemd and waited >= update_wait(:unpicked_s) and Updates.request_pending?() ->
+        :unpicked
+
+      true ->
+        nil
+    end
+  end
+
+  defp peer_ip(socket) do
+    case get_connect_info(socket, :peer_data) do
+      %{address: address} -> address
+      _none -> nil
+    end
+  end
+
+  defp apply_update(socket, force?, from) do
+    # Taken before asking: the updater's answer to this request is a new
+    # write of its status file, not whatever an earlier run left there.
+    stamp = Updates.status_stamp()
+    version = (Updates.available() || %{})[:version]
+
+    case Updates.apply(force: force?, from: from) do
+      :ok ->
+        schedule_update_poll()
+
+        {:noreply,
+         assign(socket,
+           update_step: :going,
+           update_games: [],
+           update_pin_error: nil,
+           update_failed_now?: false,
+           update_stuck: nil,
+           update_wait: %{
+             version: version,
+             kind: Updates.install_kind(),
+             since: System.monotonic_time(:second),
+             stamp: stamp
+           }
+         )}
+
+      # A game began between the question and the answer.
+      {:error, {:games, games}} ->
+        {:noreply, assign(socket, update_step: :games, update_games: games)}
+
+      {:error, _other} ->
+        {:noreply,
+         socket
+         |> assign(update_step: nil)
+         |> put_flash(:error, gettext("The update could not be started. Nothing was changed."))
+         |> load()}
+    end
+  end
 
   # What the code brought, and the next step the box took (or asks for).
   defp accepted_words([], _step),
@@ -1405,6 +1537,48 @@ defmodule AlnaslWeb.SetupLive do
   defp dot_tone(_t), do: nil
 
   defp name_of(t), do: Tournaments.title(t) || gettext("The hall's own tournament")
+
+  # The PIN once more, from another machine, before an update is applied
+  # (`AlnaslWeb.UpdatePin`). Empty every time it is drawn: the server keeps
+  # no copy to put back.
+  attr :id, :string, required: true
+  attr :error, :string, default: nil
+
+  defp update_pin_field(assigns) do
+    ~H"""
+    <p class="note">
+      {gettext(
+        "You are on another machine: type the box's PIN once more to install. It is on the box itself, in Setup, Access."
+      )}
+    </p>
+    <div class="row align-end">
+      <.input
+        id={@id}
+        name="pin"
+        value=""
+        type="password"
+        label={gettext("PIN")}
+        autocomplete="off"
+        maxlength={AccessPin.max_length()}
+        required
+      />
+      <.button
+        id={@id <> "-show"}
+        type="button"
+        variant="ghost"
+        aria-controls={@id}
+        aria-pressed="false"
+        phx-click={
+          JS.toggle_attribute({"type", "text", "password"}, to: "#" <> @id)
+          |> JS.toggle_attribute({"aria-pressed", "true", "false"})
+        }
+      >
+        {gettext("Show")}
+      </.button>
+    </div>
+    <p :if={@error} id={@id <> "-error"} class="error bad-text strong" role="alert">{@error}</p>
+    """
+  end
 
   # One tournament: a line that says the most, and the rest when it is opened.
   attr :may_arbiter, :boolean, default: false
@@ -2944,6 +3118,12 @@ defmodule AlnaslWeb.SetupLive do
                 <a href="#release-notes">{gettext("All versions and what changed")}</a>
               </p>
 
+              <p :if={@update_access == :pin} id="update-from-network" class="hint">
+                {gettext(
+                  "You are on another machine. You can install a new version from here, but the PIN is asked again first. Whether and how often to look for one is set on the box itself."
+                )}
+              </p>
+
               <form
                 :if={@may_admin and @may_box}
                 id="update-mode-form"
@@ -3008,11 +3188,18 @@ defmodule AlnaslWeb.SetupLive do
                 :if={match?({:failed, _, _}, @update_result)}
                 id="update-failed"
                 class="callout bad mt-5"
-                role="status"
+                role={if(@update_failed_now?, do: "alert", else: "status")}
               >
+                <p :if={@update_failed_now?} id="update-failed-now">
+                  <b>
+                    {gettext("That update did not go through. This is still Alnasl %{version}.",
+                      version: Updates.current_version()
+                    )}
+                  </b>
+                </p>
                 <p>
                   {gettext(
-                    "The last update (to %{version}) did not succeed, and the version before it was put back: %{why}",
+                    "The last update (to %{version}) did not succeed: %{why}",
                     version: elem(@update_result, 1),
                     why: elem(@update_result, 2)
                   )}
@@ -3049,6 +3236,63 @@ defmodule AlnaslWeb.SetupLive do
                         "Downloading and installing. Alnasl stops and starts again by itself; this page comes back when it has. If the update fails, the version you have now is started again."
                       )}
                     </p>
+
+                    <div
+                      :if={@update_stuck == :unpicked}
+                      id="update-stuck-unpicked"
+                      class="callout bad"
+                      role="alert"
+                    >
+                      <p>
+                        {gettext(
+                          "Nothing has picked the request up yet. On Linux the update is done by a small systemd service beside Alnasl, and it does not seem to be running. On the box, check it with:"
+                        )}
+                        <code>systemctl status alnasl-update.path</code>
+                      </p>
+                      <p>
+                        {gettext("Switch it on with:")}
+                        <code>sudo systemctl enable --now alnasl-update.path</code>
+                        {gettext("or update by hand with:")}
+                        <code>sudo /opt/alnasl/update.sh</code>
+                      </p>
+                    </div>
+
+                    <div
+                      :if={@update_stuck == :silent}
+                      id="update-stuck-silent"
+                      class="callout bad"
+                      role="alert"
+                    >
+                      <%= if @update_kind == :velopack do %>
+                        <p>
+                          {gettext(
+                            "Alnasl should have stopped by now to install the update, and it has not. This is still Alnasl %{version}. Close Alnasl and start it again; if the update still does not come, download the installer from the releases page and run it.",
+                            version: Updates.current_version()
+                          )}
+                        </p>
+                      <% else %>
+                        <p>
+                          {gettext(
+                            "Over a quarter of an hour, and this is still Alnasl %{version}: the updater has given up, or never started. On the box, this says what it did:",
+                            version: Updates.current_version()
+                          )}
+                          <code>journalctl -u alnasl-update</code>
+                        </p>
+                        <p>
+                          {gettext("To update by hand, run this on the box:")}
+                          <code>sudo /opt/alnasl/update.sh</code>
+                        </p>
+                      <% end %>
+                    </div>
+
+                    <div
+                      :if={@update_stuck != nil and @may_admin and @update_access != :none}
+                      class="row"
+                    >
+                      <.button id="update-stop-waiting" type="button" phx-click="update_cancel">
+                        {gettext("Stop waiting")}
+                      </.button>
+                    </div>
                   <% @update_kind == :manual -> %>
                     <div id="update-manual">
                       <p>{gettext("This copy does not update itself. To get the new version:")}</p>
@@ -3076,6 +3320,18 @@ defmodule AlnaslWeb.SetupLive do
                         </li>
                       </ul>
                     </div>
+                  <% @update_access == :none -> %>
+                    <div id="update-box-only">
+                      <p>
+                        {gettext(
+                          "This browser cannot install it: this box has no PIN, and without one an update is only started from the box itself. Open Setup, Updates in the browser on the box, or set a PIN there first (Setup, Access) and come back; the PIN is then asked again before anything is installed."
+                        )}
+                      </p>
+                      <p :if={@update_kind == :systemd}>
+                        {gettext("On Linux you can also run this on the box:")}
+                        <code>sudo /opt/alnasl/update.sh</code>
+                      </p>
+                    </div>
                   <% @update_step == :games -> %>
                     <div id="update-games" class="callout bad" role="alert">
                       <p>
@@ -3085,33 +3341,62 @@ defmodule AlnaslWeb.SetupLive do
                         )}
                       </p>
 
-                      <div class="row">
-                        <.button
-                          :if={@may_admin and @may_box}
-                          id="update-cancel"
-                          type="button"
-                          variant="primary"
-                          phx-click="update_cancel"
-                        >
-                          {gettext("Wait")}
-                        </.button>
+                      <%= if @update_access == :pin do %>
+                        <form id="update-force-form" phx-submit="update_apply" class="stack">
+                          <input type="hidden" name="force" value="yes" />
+                          <.update_pin_field id="update-force-pin" error={@update_pin_error} />
 
-                        <.button
-                          :if={@may_admin and @may_box}
-                          id="update-force"
-                          type="button"
-                          variant="danger"
-                          phx-click="update_apply"
-                          phx-value-force="yes"
-                          data-confirm={
-                            gettext(
-                              "Install now, while games are being played? Moves played while Alnasl restarts are not read and have to be put right by hand."
-                            )
-                          }
-                        >
-                          {gettext("Install anyway")}
-                        </.button>
-                      </div>
+                          <div class="row">
+                            <.button
+                              id="update-cancel"
+                              type="button"
+                              variant="primary"
+                              phx-click="update_cancel"
+                            >
+                              {gettext("Wait")}
+                            </.button>
+
+                            <.button
+                              id="update-force"
+                              type="submit"
+                              variant="danger"
+                              data-confirm={
+                                gettext(
+                                  "Install now, while games are being played? Moves played while Alnasl restarts are not read and have to be put right by hand."
+                                )
+                              }
+                            >
+                              {gettext("Install anyway")}
+                            </.button>
+                          </div>
+                        </form>
+                      <% else %>
+                        <div class="row">
+                          <.button
+                            id="update-cancel"
+                            type="button"
+                            variant="primary"
+                            phx-click="update_cancel"
+                          >
+                            {gettext("Wait")}
+                          </.button>
+
+                          <.button
+                            id="update-force"
+                            type="button"
+                            variant="danger"
+                            phx-click="update_apply"
+                            phx-value-force="yes"
+                            data-confirm={
+                              gettext(
+                                "Install now, while games are being played? Moves played while Alnasl restarts are not read and have to be put right by hand."
+                              )
+                            }
+                          >
+                            {gettext("Install anyway")}
+                          </.button>
+                        </div>
+                      <% end %>
                     </div>
                   <% @update_step == :confirm -> %>
                     <div id="update-confirm" role="alert">
@@ -3128,31 +3413,40 @@ defmodule AlnaslWeb.SetupLive do
                         <% end %>
                       </p>
 
-                      <div class="row">
-                        <.button
-                          :if={@may_admin and @may_box}
-                          id="update-yes"
-                          type="button"
-                          variant="primary"
-                          phx-click="update_apply"
-                        >
-                          {gettext("Yes, download and install")}
-                        </.button>
+                      <%= if @update_access == :pin do %>
+                        <form id="update-pin-form" phx-submit="update_apply" class="stack">
+                          <.update_pin_field id="update-pin" error={@update_pin_error} />
 
-                        <.button
-                          :if={@may_admin and @may_box}
-                          id="update-cancel"
-                          type="button"
-                          phx-click="update_cancel"
-                        >
-                          {gettext("Not now")}
-                        </.button>
-                      </div>
+                          <div class="row">
+                            <.button id="update-yes" type="submit" variant="primary">
+                              {gettext("Yes, download and install")}
+                            </.button>
+
+                            <.button id="update-cancel" type="button" phx-click="update_cancel">
+                              {gettext("Not now")}
+                            </.button>
+                          </div>
+                        </form>
+                      <% else %>
+                        <div class="row">
+                          <.button
+                            id="update-yes"
+                            type="button"
+                            variant="primary"
+                            phx-click="update_apply"
+                          >
+                            {gettext("Yes, download and install")}
+                          </.button>
+
+                          <.button id="update-cancel" type="button" phx-click="update_cancel">
+                            {gettext("Not now")}
+                          </.button>
+                        </div>
+                      <% end %>
                     </div>
                   <% true -> %>
                     <div class="row">
                       <.button
-                        :if={@may_admin and @may_box}
                         id="update-start"
                         type="button"
                         variant="primary"

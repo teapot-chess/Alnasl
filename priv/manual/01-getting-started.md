@@ -93,6 +93,10 @@ Then open the site in a browser: on the box itself at `http://localhost:4040`; f
 
 The box asks once every half hour whether a newer version is out, and says so at the top of the page. It downloads nothing until you say yes under Setup, Updates, where it also says how big the download is. It will not restart while a game is being played unless you insist: the moves played during the restart are not read. "Later" asks again tomorrow; "Don't ask again" stops the looking, and Setup switches it back on.
 
+From another machine on the hall's network (on a box without accounts), "Download and install" works too, but asks for the box's PIN once more before it installs anything, every time. A wrong PIN there counts towards the same wait as one on the PIN page. Whether to look for versions, and "Look now", stay with the box's own browser. A box without a PIN says so and leaves the update to its own browser, or on Linux to `sudo /opt/alnasl/update.sh` on the box.
+
+After the yes the page waits for the new version, and does not wait forever. When an update on Linux fails, the page shows what the updater said and offers the button again. When nothing picks the request up within a minute, it says to check `systemctl status alnasl-update.path` on the box; when it is still the old version after a quarter of an hour, it points at `journalctl --unit alnasl-update`. "Stop waiting" takes back a request nothing has taken yet.
+
 What changed in each version is on the same page, under the button, so nobody has to leave Alnasl to read it. The notes that came with your version are there at once; the newer ones are fetched from GitHub when you open the section, and kept for six hours so the hall's internet is not asked twice. Your version is marked, newer ones are marked and open, older ones are folded. Offline, you get the notes that came with your version and a calm remark that anything newer needs the internet. A small "View on GitHub" link remains for anyone who wants the original, though a hall kiosk should not need it.
 
 ### Where your data is {#where-your-data-is}

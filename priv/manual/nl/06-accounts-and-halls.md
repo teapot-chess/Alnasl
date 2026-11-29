@@ -4,7 +4,7 @@ Wie wat mag zien en doen. Op een kastje in een zaal zijn er geen accounts tot je
 
 ## Open tot het eerste account {#open-until-the-first-account}
 
-Een kastje zonder accounts is open: iedereen op het netwerk van de zaal mag alles doen, achter de pincode, behalve vier dingen die van het kastje zelf zijn en alleen vanuit de eigen browser van het kastje gaan: de updates, het herstellen van de tracker, koppelen met een zaal in de cloud en de back-up buiten de deur. Zo werkt Alnasl altijd al, en een update verandert dat niet.
+Een kastje zonder accounts is open: iedereen op het netwerk van de zaal mag alles doen, achter de pincode, behalve wat van het kastje zelf is en alleen vanuit de eigen browser van het kastje gaat: het herstellen van de tracker, koppelen met een zaal in de cloud, de back-up buiten de deur, de pincode en het zaalnetwerk, en de instellingen voor updates. Een update installeren is de enige uitzondering: een andere machine mag er een starten, maar alleen door op dat moment de pincode opnieuw te typen ([Updaten](01-getting-started.md#updating)).
 
 Bij Instellingen, Toegang, "Accounts", kun je het eerste account maken. Je wordt eigenaar en beheerder van het kastje, en vanaf dan vraagt elke pagina wie er is, ook het eigen scherm van het kastje. De pincode heeft dan niets meer te zeggen: hij blijft bestaan, en Instellingen, Toegang toont hem aan de beheerders van het kastje, maar niemand wordt er nog om gevraagd.
 
