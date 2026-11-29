@@ -241,7 +241,9 @@ defmodule Alnasl.OpenPairings.TablesReporter do
       s[:status] == :recovered ->
         if(guessed_last?(s), do: "guessed", else: "recovered")
 
-      s[:status] in [:waiting_start] ->
+      # A start set up wrong is still waiting for its start; the "setup"
+      # alarm says what is wrong.
+      s[:status] in [:waiting_start, :wrong_start] ->
         "waiting"
 
       s[:status] in [:live, :settling] ->
@@ -285,7 +287,7 @@ defmodule Alnasl.OpenPairings.TablesReporter do
         else: []
 
     setup =
-      if (s[:problems] || []) != [],
+      if (s[:problems] || []) != [] or (s[:wrong_start] || []) != [],
         do: [{"setup", "The pieces are not set up as the game starts"}],
         else: []
 

@@ -34,6 +34,9 @@ defmodule Alnasl.Games.Game do
     field :white, :string
     field :black, :string
     field :start_fen, :string
+    # The arbiter chose `start_fen` (`Alnasl.Games.choose_start/1`); the box
+    # only ever takes one from the board.
+    field :start_chosen, :boolean, default: false
     field :plies, :string, default: "[]"
     field :status, :string, default: "live"
     field :result, :string

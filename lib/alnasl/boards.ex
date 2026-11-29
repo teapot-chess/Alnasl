@@ -380,6 +380,7 @@ defmodule Alnasl.Boards do
   def append(id, sans), do: call(id, {:repair, :append, sans})
   def edit(id, number, san), do: call(id, {:repair, :edit, {number, san}})
   def set_fen(id, fen), do: call(id, {:repair, :set_fen, fen})
+  def start_here(id), do: call(id, {:repair, :start_here, nil})
   def resync(id, depth \\ 6), do: call(id, {:repair, :resync, depth})
 
   @doc "The other ways the reconstructed moves around ply `number` can have gone (`Alnasl.Tracker.alternatives/2`)."

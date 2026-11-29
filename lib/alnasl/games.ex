@@ -601,7 +601,8 @@ defmodule Alnasl.Games do
 
       {:restart, fen} ->
         fen = if fen == Chess.start_fen(), do: nil, else: fen
-        {save(game, %{plies: [], start_fen: fen}), true}
+        # Chosen by the arbiter is said afterwards (`choose_start/1`).
+        {save(game, %{plies: [], start_fen: fen, start_chosen: false}), true}
 
       # The clock stood the other way round: from `from` on, each move's
       # two times change places.
@@ -697,6 +698,56 @@ defmodule Alnasl.Games do
       do: Alnasl.FairPlay.game_changed(game)
   end
 
+  @doc """
+  The arbiter chose where this game starts ("Start from this position",
+  "Set position"): `repair_start/1` leaves it alone from now on.
+  """
+  def choose_start(%Game{start_chosen: true} = game), do: game
+  def choose_start(%Game{} = game), do: save(game, %{start_chosen: true})
+
+  @doc """
+  A game the box began from a starting position set up wrong
+  (`Alnasl.StartCheck`) - king and queen swapped, a pawn missing - before
+  0.26.2 stopped it from doing so, goes back to the starting position:
+  `{game, repaired?}`.
+
+  Only a game that is not finished, has no move, and whose start nobody
+  chose. Before `start_chosen` existed nothing said who chose, except the
+  arbiter's log: a "Set position" or "Start from this position" for this
+  round and board with this very position counts as chosen. A game with
+  moves is never touched, whatever it began from.
+  """
+  def repair_start(%Game{status: "live", plies: "[]", start_fen: fen, start_chosen: false} = game)
+      when is_binary(fen) do
+    with {:ok, pos} <- Chess.parse_fen(fen),
+         [_ | _] <- Alnasl.StartCheck.mistake(Chess.start().board, pos.board),
+         false <- chosen_in_log?(game, pos.board) do
+      {save(game, %{start_fen: nil}), true}
+    else
+      _keep -> {game, false}
+    end
+  end
+
+  def repair_start(%Game{} = game), do: {game, false}
+
+  defp chosen_in_log?(game, board) do
+    from(e in Log.Event,
+      where:
+        e.kind in ["repair.set_fen", "repair.start_here"] and e.round == ^game.round and
+          e.board_no == ^game.board_no,
+      select: e.data
+    )
+    |> Repo.all()
+    |> Enum.any?(fn data ->
+      with {:ok, %{"fen" => fen}} <- Jason.decode(data || ""),
+           {:ok, pos} <- Chess.parse_fen(fen) do
+        pos.board == board
+      else
+        _other -> false
+      end
+    end)
+  end
+
   @doc "Replaces the whole game by moves read from a PGN: a game that was not captured."
   def attach(%Game{} = game, sans, result, start_fen \\ nil) do
     plies = Enum.map(sans, &%{"san" => &1, "flags" => ["imported"], "at" => nil, "clock" => nil})
@@ -704,6 +755,7 @@ defmodule Alnasl.Games do
     save(game, %{
       plies: plies,
       start_fen: start_fen,
+      start_chosen: start_fen != nil,
       source: "pgn",
       status: "finished",
       result: result,

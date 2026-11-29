@@ -102,7 +102,8 @@ defmodule AlnaslWeb.GameLive do
           raw: raw,
           diff: diff,
           apart?:
-            diff != [] and snap.status in [:out_of_sync, :settling, :waiting_start, :no_signal],
+            diff != [] and
+              snap.status in [:out_of_sync, :settling, :waiting_start, :wrong_start, :no_signal],
           white: snap[:white] || pairing[:white],
           black: snap[:black] || pairing[:black],
           rows: rows(snap.plies, snap[:start_fen]),
@@ -481,6 +482,21 @@ defmodule AlnaslWeb.GameLive do
 
         _bad ->
           {:error, gettext("Give the number of the move in the list (1 is White's first move).")}
+      end
+    end)
+  end
+
+  def handle_event("start_from_board", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.start_here(board.id) do
+        :ok ->
+          {:info,
+           gettext(
+             "The game starts from the position on the board, White to move. The half of the clock that runs now is White's."
+           )}
+
+        {:error, _message} ->
+          {:error, gettext("That position cannot be played: each side needs one king.")}
       end
     end)
   end
@@ -1320,21 +1336,44 @@ defmodule AlnaslWeb.GameLive do
           </div>
 
           <div
-            :if={@view.snap[:problems] not in [nil, []] and @view.snap.plies == []}
+            :if={start_findings(@view.snap) != [] and @view.snap.plies == []}
             id="start-check"
-            class="alarm warn"
+            class={["alarm", @view.snap[:wrong_start] in [nil, []] && "warn"]}
             role="status"
           >
-            <.icon name="warning" />
+            <.icon name={if @view.snap[:wrong_start] in [nil, []], do: "warning", else: "error"} />
             <div>
-              <b>{gettext("The starting position is not right")}</b>
+              <b :if={@view.snap[:standard_start?] != false}>
+                {gettext("The starting position is not right")}
+              </b>
+              <b :if={@view.snap[:standard_start?] == false}>
+                {gettext("The board does not show the position this game starts from")}
+              </b>
               <ul class="callout-list">
-                <li :for={problem <- Enum.take(@view.snap.problems, 8)}>{Words.problem(problem)}</li>
+                <li :for={problem <- Enum.take(start_findings(@view.snap), 8)}>
+                  {Words.problem(problem)}
+                </li>
 
-                <li :if={length(@view.snap.problems) > 8}>
-                  {gettext("...and %{n} more", n: length(@view.snap.problems) - 8)}
+                <li :if={length(start_findings(@view.snap)) > 8}>
+                  {gettext("...and %{n} more", n: length(start_findings(@view.snap)) - 8)}
                 </li>
               </ul>
+
+              <%= if @may_arbiter and @view.snap[:wrong_start] not in [nil, []] do %>
+                <p :if={List.first(@view.snap.wrong_start) == :turned} class="note">
+                  {gettext(
+                    "To start from this position anyway, turn the board round first (\"Turn the board round\" under the tools)."
+                  )}
+                </p>
+                <.button
+                  :if={List.first(@view.snap.wrong_start) != :turned}
+                  id="start-from-board"
+                  small
+                  phx-click="start_from_board"
+                  data-confirm={start_here_confirm(@view.snap.wrong_start)}
+                  class="mt-3"
+                >{gettext("Start from this position")}</.button>
+              <% end %>
             </div>
           </div>
 
@@ -2440,9 +2479,34 @@ defmodule AlnaslWeb.GameLive do
     {div(dx, g), div(dy, g)}
   end
 
+  # What is wrong with the start: a setup mistake by name when there is
+  # one, else what differs from it.
+  defp start_findings(%{wrong_start: [_ | _] = findings}), do: findings
+  defp start_findings(snap), do: snap[:problems] || []
+
+  # The confirm dialog says what is unusual about the start, and how the
+  # box will read it.
+  defp start_here_confirm(findings) do
+    unusual = findings |> Enum.take(3) |> Enum.map_join(" ", &Words.problem/1)
+
+    more =
+      if length(findings) > 3, do: " " <> gettext("...and %{n} more", n: length(findings) - 3)
+
+    gettext(
+      "This is not the starting position: %{unusual}%{more} Start the game from it anyway, White to move? The half of the clock that runs from then on is White's.",
+      unusual: unusual,
+      more: more || ""
+    )
+  end
+
   # What the sentence under the state is about: for a clock alarm the side
   # that runs.
   defp help_detail(%{status: :clock_alarm} = snap), do: snap[:clock_alarm]
+
+  # A game that starts from a position of its own is not waiting for "the
+  # starting position".
+  defp help_detail(%{status: :waiting_start, standard_start?: false} = snap),
+    do: {:own_start, snap[:detail]}
 
   defp help_detail(snap), do: snap[:detail]
 
@@ -2456,7 +2520,10 @@ defmodule AlnaslWeb.GameLive do
 
     ~H"""
     <div
-      :if={@headline && @state in [:out_of_sync, :no_signal, :recovered, :clock_alarm, :clock_lost]}
+      :if={
+        @headline &&
+          @state in [:out_of_sync, :wrong_start, :no_signal, :recovered, :clock_alarm, :clock_lost]
+      }
       id="state-help"
       class={["alarm", @state == :recovered && "warn"]}
       role={if @state == :recovered, do: "status", else: "alert"}
@@ -2478,7 +2545,15 @@ defmodule AlnaslWeb.GameLive do
 
     <p
       :if={
-        @headline && @state not in [:out_of_sync, :no_signal, :recovered, :clock_alarm, :clock_lost]
+        @headline &&
+          @state not in [
+            :out_of_sync,
+            :wrong_start,
+            :no_signal,
+            :recovered,
+            :clock_alarm,
+            :clock_lost
+          ]
       }
       id="state-help"
       class="note"

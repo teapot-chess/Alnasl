@@ -166,6 +166,56 @@ defmodule Alnasl.Session do
   def deadline(%__MODULE__{tracker: tracker}), do: Tracker.deadline(tracker)
 
   @doc """
+  The pieces were set up wrong while the clock ran, and are right now: the
+  game begins here, as if the clock had been started over them this
+  moment. Whatever the clock did meanwhile says nothing about the game -
+  the presses were hands fixing a setup, the half that ran was started
+  over pieces nobody was going to play - so it is forgotten: no presses,
+  no alarm, no "move missing", and which half is White's is decided again
+  by the rule of the start (the half that runs over the starting position
+  is the side to move's), at once when a half runs and otherwise when the
+  clock is next started. Returns `{session, events}`.
+  """
+  def fresh_start(%__MODULE__{tracker: %{plies: []} = tracker} = session) do
+    clock = session.clock
+    to_move = to_move(tracker)
+
+    {swapped?, clock} =
+      if clock.running in [:white, :black] and clock.running != to_move,
+        do: {not session.swapped?, swap_clock(clock)},
+        else: {session.swapped?, clock}
+
+    started = if clock.running in [:white, :black], do: clock.running
+    clock = %{clock | presses: 0, started: started}
+
+    events =
+      if(session.missing?, do: [{:warning_cleared, :move_missing}], else: []) ++
+        if session.clock_alarm != nil, do: [{:warning_cleared, :clock_side}], else: []
+
+    session = %{
+      session
+      | clock: clock,
+        swapped?: swapped?,
+        missing?: false,
+        clock_alarm: nil,
+        mismatches: 0,
+        oriented_from: 0,
+        tracker: %{
+          tracker
+          | begun?: false,
+            presses: if(Clock.present?(clock), do: 0),
+            idle: 0,
+            debt: 0,
+            pressed_at: nil
+        }
+    }
+
+    {session, events}
+  end
+
+  def fresh_start(%__MODULE__{} = session), do: {session, []}
+
+  @doc """
   The clock's part of the starting-position check: `nil` (no clock, or the
   game is under way) or `:ok`. Which way the clock stands is worked out
   when it is started, so a clock set the "wrong" way is not a problem.

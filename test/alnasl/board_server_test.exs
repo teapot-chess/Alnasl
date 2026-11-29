@@ -183,7 +183,9 @@ defmodule Alnasl.BoardServerTest do
 
       assert {:swapped, {:b, :q}, 3, {:b, :k}, 4} in snapshot.problems
       assert {:wrong, 52, {:w, :p}, nil} in snapshot.problems
-      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      # A setup mistake: no game to wait for on these pieces.
+      eventually(fn -> Boards.snapshot(board.id).status == :wrong_start end)
+      assert Boards.snapshot(board.id).wrong_start == snapshot.problems
     end
 
     test "a board plugged in turned round is noticed and read the right way up" do

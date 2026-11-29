@@ -13,7 +13,7 @@ A tile per board: the players, the position Alnasl is sure of, the clocks, the l
 | State | What it means |
 | --- | --- |
 | Waiting for start | The round is set up, nothing has been played |
-| Wrong start position | Before the first move a piece is missing, extra or on the wrong square. The tile draws the board as it reads and names what is wrong |
+| Wrong start position | Before the first move a piece is missing, extra or on the wrong square. The tile draws the board as it reads and names what is wrong. A setup mistake (see [A starting position set up wrong](#wrong-start)) stays red with the clock running too, and without a clock |
 | Live | The game is being followed |
 | Settling | A hand is over the board, or a move is half made. Nothing to do |
 | Reconstructed | Moves were not seen one by one and were worked out from the position |
@@ -44,13 +44,31 @@ The clock can stand either way round: Alnasl works it out. Before the first move
 Pressing the clock starts the game from whatever stands on the board, not only from the starting position. When the clock is started (or pressed) over a game without a move, on a board that shows something else, Alnasl gives itself two seconds to see a first move it understands, then:
 
 1. if the board's memory carries this game on to exactly the position on the board, the moves are taken from it (see [Moves from the board's own memory](#board-memory));
-2. otherwise the game starts over from the position on the board, with the side whose clock runs to move. Castling is allowed where king and rook stand on their home squares; correct the position on the board's page if one of them has moved and come back.
+2. otherwise the game starts over from the position on the board, with the side whose clock runs to move. For a game already under way a half of the clock does not say whose it is (the clock may stand on either side of the board), so this is the half as Alnasl reads it: the log line gives the FEN it made, and "Set position" on the board's page puts the side to move right if it guessed wrong. Castling is allowed where king and rook stand on their home squares; correct the position on the board's page if one of them has moved and come back.
 
 The log says which it was. A board that cannot be read as a position (a king missing) is left as it is.
 
+A starting position set up wrong is never one of these: see the next section.
+
+## A starting position set up wrong {#wrong-start}
+
+A king and queen swapped, a bishop and a knight swapped, a pawn left out, a spare queen on the board, a colour set up on the wrong ranks: the pieces stand where a game starts, nothing looks like a game in progress, and a few are wrong. Alnasl never starts a game from such a board by itself, whatever the clock does. Precisely, it is a setup mistake when the game starts from the normal starting position and:
+
+- every piece on ranks 3 to 6 is one too many of its kind (a pawn on e4 with all eight pawns there is 1.e4, not a mistake);
+- at most 8 pieces are missing and at most 2 are extra;
+- it is not simply the whole board turned round, which Alnasl turns back by itself.
+
+The board then says "Wrong start position" on Live and on its own page, in red, and names what is wrong, such as a king and queen swapped on d8 and e8. It stays so with the clock running, and with "Play without a clock" on. Put the pieces right and the game begins there and then: the first move starts it. Whatever the clock did meanwhile is forgotten: presses while the pieces were being fixed are not moves, and which half of the clock is White's is decided as usual, by the half that runs over the starting position. A first move played over the mistake anyway is followed as a move from the normal starting position, never as a new start. A board that is also turned round says so, and names the squares as if it were turned back.
+
+A piece lifted off the starting position is a first move in the air as often as a pawn left out, so a board with only a piece or two missing turns red only after it has stood that way for a few seconds.
+
+If the position is meant (an odds game, say), the arbiter presses "Start from this position" on the board's page. The question says what is unusual about it. The game then starts from it with White to move, and the half of the clock that runs from then on is White's; for anything else, use "Set position" with a FEN. A start chosen by the arbiter is kept, and the page calls it the position this game starts from, not the starting position.
+
+Before 0.26.2 a clock started over such a board made it the game's start, saved with the game, and the board said "Ready" from then on. A game like that which has no moves and is not finished goes back to the normal starting position by itself when its board links, and the results site, OpenPairings and the PGN file are told. Nothing recorded which starts the arbiter had chosen before 0.26.2, except the log: a "Set position" for that round and board with that same position keeps it. A game with moves is never touched.
+
 ## Playing without a clock {#no-clock}
 
-When a board of the round has no clock, Live says so ("2 boards have no clock") with a switch, "Play without a clock", for the tournament. With it on, a board without a clock starts its game at the round's start time from OpenPairings, or at once when OpenPairings gives no time for the round; its tile then says "Playing without a clock". A board set up with another position than the starting one starts from it, as a clock would have started it. Press the switch again to wait for clocks instead.
+When a board of the round has no clock, Live says so ("2 boards have no clock") with a switch, "Play without a clock", for the tournament. With it on, a board without a clock starts its game at the round's start time from OpenPairings, or at once when OpenPairings gives no time for the round; its tile then says "Playing without a clock". A board set up with another position than the starting one starts from it, as a clock would have started it - except a starting position set up wrong (see [above](#wrong-start)), which stays red until it is put right. Press the switch again to wait for clocks instead.
 
 The round's start time is read on the hall's own clock, in the hall's time zone (see Settings of the hall, in Accounts and halls), so a hosted Alnasl that keeps UTC still starts the game at the hour the pairing program meant.
 
