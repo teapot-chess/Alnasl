@@ -33,7 +33,7 @@ Instead of a code per tournament, connect a whole OpenPairings account:
 
 1. In Alnasl: Setup, Connections, "+ Add", **Connect an OpenPairings account**. Type the address of your OpenPairings (or `http://127.0.0.1:4000` for a copy on this computer). It is remembered; on the hosted server it is filled in already.
 2. OpenPairings opens. Sign in if it asks, check which Alnasl is asking, and press **Allow**. You are back in Alnasl.
-3. Alnasl now has every current tournament you may edit in OpenPairings, as owner or collaborator - including the ones you make later. Finished more than 14 days ago, archived or handed off: left out. The list shows it as *All your tournaments on* the host, with the count.
+3. Alnasl now has every current tournament you may edit in OpenPairings, as owner or collaborator - including the ones you make later. Finished more than 14 days ago, archived or handed off: left out. The list shows it as *All your tournaments on* the host, with the count. A hall plays one of them, or one group: with several, Setup asks which, and one made later waits to be asked (see [One hall, one tournament or one group](#one-hall)).
 
 Owners and arbiters of the hall can do this. To stop it, withdraw it in OpenPairings (your account page, Live boards) or remove it here. One account holds at most 8 copies of Alnasl. A desktop copy's hall-network listener does not offer this: there the single codes still do the job.
 
@@ -76,6 +76,20 @@ An older OpenPairings simply gets none of this, and everything else works as bef
 ### Two codes for one tournament {#two-codes}
 
 Two codes that reach one tournament, a group's and the tournament's own, or a desktop copy's code for this computer and for the hall's network, make one tournament in Alnasl, not two. The second code says "This code reaches ..., which Alnasl already has through ...". When the old code was withdrawn and a new one made, press "Use this code" under the new one: the tournament keeps its boards and games, and the old code goes when it reaches nothing else. When the new code is another hall's and the tournament is not played there yet, the same place offers "Also play it in this hall": still one tournament, now in both halls (see [Tournaments and halls](06-accounts-and-halls.md#placements)).
+
+### One hall, one tournament or one group {#one-hall}
+
+A hall plays one tournament, or one group of tournaments - the Open and the under-twelves of one OpenPairings group - and never two that have nothing to do with each other. A separate event gets a hall of its own (see [Halls](06-accounts-and-halls.md#halls)). The hall's own tournament, where idle boards wait, is not counted.
+
+What is one group, Alnasl can only tell from the code: everything a tournament code or a group code reaches is one group. Two codes are two groups, even for an Open and its under-twelves: use the group's code for those. An account says nothing of which of its tournaments belong together, so you choose.
+
+- **Something else arrives.** A code for another tournament, or one more tournament on an account, while the hall plays something: nothing changes. Setup, Tournaments asks "This hall is playing X. Replace it with Y?", and every other page has a line that something waits. **Not now** leaves it set aside.
+- **An account with several tournaments.** Nothing is put on the boards: tick what the hall plays, more than one only when they are one event. A tournament the account gets later waits to be asked, it does not walk onto the boards. One added to a group later joins the group, as it always did.
+- **Replace it.** The hall's boards move to the new tournament, each table to the board it stands for there. A board with a game under way asks first: either the moves are the new tournament's game on that table, or the game is closed without a result, kept as it was, and the board begins again. The old tournament is set aside in this hall: its games, PGN and recordings stay, what waited to be sent still goes, and OpenPairings is still asked about it.
+- **Switching back.** Setup, Tournaments lists what is set aside here, with why, a link to its games, and **Play it here** (or *instead of* what the hall plays now). A range of tables it had comes back with it.
+- **Another hall.** Adding a tournament to a hall that plays something else asks the same question, about that hall.
+
+Updating to 0.26: a hall that played two unrelated tournaments keeps the one its boards are on (most boards on a game, then most boards) and sets the others aside, said in Setup and in the log. A hall with a game under way in one that would go is left alone until the next start.
 
 ### A desktop copy of OpenPairings {#desktop}
 

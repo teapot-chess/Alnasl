@@ -18,7 +18,9 @@ defmodule Alnasl.OpenPairings do
   its games go on the results site - address, short name and relay key, so
   nothing is typed on the box for that.
 
-  A tournament added to a group later appears by itself. One that is no
+  A tournament added to a group later appears by itself. One that arrives
+  through an account code, or in a hall that plays something else, waits
+  for the arbiter (`Alnasl.HallPlay`). One that is no
   longer listed is marked `gone`: nothing is reported for it any more, and
   its games and boards stay until the arbiter removes it.
 
@@ -231,8 +233,8 @@ defmodule Alnasl.OpenPairings do
     entries = Enum.filter(entries, &(is_map(&1) and is_integer(&1["id"])))
     named = MapSet.new(entries, & &1["id"])
 
-    elsewhere =
-      Enum.reduce(entries, %{}, fn entry, elsewhere ->
+    {elsewhere, new} =
+      Enum.reduce(entries, {%{}, []}, fn entry, {elsewhere, new} ->
         changes = %{
           name: entry["name"],
           label: entry["label"],
@@ -255,16 +257,16 @@ defmodule Alnasl.OpenPairings do
 
             Log.add(:info, "tournament.added", %{tournament: Tournaments.title(tournament) || ""})
             Tournaments.notify(tournament.id)
-            elsewhere
+            {elsewhere, [tournament | new]}
 
           # The box has it through another code: one row, not two.
           %Tournament{link_id: other, gone: false} = tournament when other != link.id ->
-            Map.put(elsewhere, entry["id"], {tournament, entry["name"]})
+            {Map.put(elsewhere, entry["id"], {tournament, entry["name"]}), new}
 
           # ... which no longer lists it: it is asked through this one now.
           %Tournament{link_id: other} = tournament when other != link.id ->
             tournament |> Duplicates.adopt(link) |> Tournaments.update!(changes)
-            elsewhere
+            {elsewhere, new}
 
           tournament ->
             if Map.take(tournament, Map.keys(changes)) != changes do
@@ -277,11 +279,15 @@ defmodule Alnasl.OpenPairings do
               Tournaments.update!(tournament, changes)
             end
 
-            elsewhere
+            {elsewhere, new}
         end
       end)
 
     Duplicates.note(link, elsewhere)
+
+    # One hall, one tournament or one group: what this code brought that the
+    # hall should not play by itself waits for the arbiter.
+    Alnasl.HallPlay.arrived(link, Enum.reverse(new))
 
     for {remote_id, tournament} <- held,
         not MapSet.member?(named, remote_id),

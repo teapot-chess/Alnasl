@@ -304,6 +304,24 @@ defmodule Alnasl.Halls do
   def here(_none, _rows), do: []
 
   @doc """
+  `here/2`, without the tournaments set aside in the scope's hall
+  (`Alnasl.HallPlay`): what the hall plays, for its pages and their lists.
+  On a box with no accounts, without the ones set aside everywhere.
+  """
+  def playing(%Scope{open?: true}, rows) do
+    index = Alnasl.Placements.index()
+    Enum.filter(rows, &(Alnasl.Placements.playing_halls_of(&1, index) != []))
+  end
+
+  def playing(%Scope{} = scope, rows) do
+    id = Scope.hall_id(scope)
+    index = Alnasl.Placements.index()
+    Enum.filter(rows, &(id in Alnasl.Placements.playing_halls_of(&1, index)))
+  end
+
+  def playing(_none, _rows), do: []
+
+  @doc """
   The tournaments in play in the scope's current hall
   (`Alnasl.Tournaments.active/0`, of this hall), never empty: a hall with
   none in play has its own local one.
@@ -311,7 +329,7 @@ defmodule Alnasl.Halls do
   def active(%Scope{open?: true}), do: Tournaments.active()
 
   def active(%Scope{} = scope) do
-    case {here(scope, Tournaments.active()), Scope.hall_id(scope)} do
+    case {playing(scope, Tournaments.active()), Scope.hall_id(scope)} do
       {[], nil} -> []
       {[], id} -> [local_tournament(id)]
       {list, _id} -> list

@@ -14,8 +14,10 @@ defmodule Alnasl.OpenPairingsRoundsTest do
 
   setup do
     pairing_program()
-    open = linked(17, name: "Open", boards: 2)
-    u12 = linked(18, name: "U12", boards: 2)
+    # One hall, one group: the Open and the U12 come through one code.
+    [open, u12] =
+      grouped([{17, name: "Open", boards: 2}, {18, name: "U12", boards: 2}], "Festival")
+
     {:ok, open: open, u12: u12}
   end
 

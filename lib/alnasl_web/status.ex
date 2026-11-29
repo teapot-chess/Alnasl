@@ -37,6 +37,8 @@ defmodule AlnaslWeb.Status do
       # The box's line to the cloud and its spare (`Alnasl.Takeover`), or nil.
       takeover: AlnaslWeb.TakeoverWords.line(),
       live: live_by_hall(scope),
+      # What arrived that the hall does not play yet (`Alnasl.HallPlay`): Setup asks.
+      waiting: if(may_seat?(scope), do: waiting(scope), else: 0),
       # Putting a board in a tournament is an arbiter's: a viewer is not offered it.
       seating:
         if own_hall?(scope) and may_seat?(scope) do
@@ -56,6 +58,11 @@ defmodule AlnaslWeb.Status do
   end
 
   defp live_by_hall(_one), do: %{}
+
+  defp waiting(%Scope{} = scope),
+    do: length(Alnasl.HallPlay.waiting(Scope.hall_id(scope) || Halls.own_id()))
+
+  defp waiting(_none), do: length(Alnasl.HallPlay.waiting(Halls.own_id()))
 
   # The seating notices are about the box's own ports (`Alnasl.Seating`):
   # shown on the box's own hall, and on a box without accounts.
@@ -79,7 +86,7 @@ defmodule AlnaslWeb.Status do
 
   # The linked tournaments of the hall on show.
   defp linked(%Scope{open?: false} = scope) do
-    Halls.here(scope, Enum.filter(Tournaments.list(), &(&1.kind == "linked" and not &1.gone)))
+    Halls.playing(scope, Enum.filter(Tournaments.list(), &(&1.kind == "linked" and not &1.gone)))
   end
 
   defp linked(_open), do: Seating.linked()

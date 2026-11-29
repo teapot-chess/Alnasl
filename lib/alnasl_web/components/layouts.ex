@@ -438,6 +438,7 @@ defmodule AlnaslWeb.Layouts do
       seating && seating.auto && :auto,
       seating && seating.outside != [] && :outside,
       seating && seating.ask != [] && assigns.nav != :setup && :ask,
+      assigns.hall && Map.get(assigns.hall, :waiting, 0) > 0 && assigns.nav != :setup && :waiting,
       assigns.update && :update
     ]
     |> Enum.filter(& &1)
@@ -512,6 +513,24 @@ defmodule AlnaslWeb.Layouts do
         >
           {gettext("Don't ask again")}
         </button>
+      </span>
+    </div>
+    """
+  end
+
+  defp notice(%{key: :waiting} = assigns) do
+    ~H"""
+    <div id="waiting-notice" class="banner" role="status">
+      <.icon name="warning" />
+      <span>
+        {gettext(
+          "A tournament arrived that this hall does not play yet. Nothing changes until someone says so in Setup."
+        )}
+      </span>
+      <span class="banner-actions">
+        <.link id="waiting-notice-setup" navigate={~p"/setup/tournaments"} class="linkish">
+          {gettext("Look in Setup")}
+        </.link>
       </span>
     </div>
     """

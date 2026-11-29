@@ -53,6 +53,15 @@ defmodule Alnasl.OpenPairings.Poller do
         Alnasl.Log.add(:error, "tournament.merge_failed", %{reason: Exception.message(error)})
     end
 
+    # A box from before one hall played one tournament or one group may
+    # have a hall playing two: it keeps the one its boards are on.
+    try do
+      Alnasl.HallPlay.tidy()
+    rescue
+      error ->
+        Alnasl.Log.add(:error, "hall.tidy_failed", %{reason: Exception.message(error)})
+    end
+
     Process.send_after(self(), :tick, 200)
     # `due`: link id => monotonic ms; `backoff`: link id => ms; `told`: link
     # id => what the pairing program was last told about the box.

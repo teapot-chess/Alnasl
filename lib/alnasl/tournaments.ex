@@ -6,7 +6,9 @@ defmodule Alnasl.Tournaments do
   ## More than one
 
   A hall has one box and often several tournaments: tables 1-4 the Open,
-  5-8 the under-twelves. Each is a row (`Alnasl.Tournaments.Tournament`)
+  5-8 the under-twelves. They are one group of the pairing program: a hall
+  plays one tournament or one group, never two that have nothing to do
+  with each other (`Alnasl.HallPlay`). Each is a row (`Alnasl.Tournaments.Tournament`)
   with its own pairings, its own round in play, its own results page and
   Lichess round. Which table plays in which tournament is said here, on the
   box (`assign_tables/4`, `Alnasl.Tables`); board numbers begin again at 1
@@ -76,12 +78,14 @@ defmodule Alnasl.Tournaments do
   @doc """
   The tournaments to show: every linked one the pairing program still
   names, and the box's own when it has a board - or when it is all there is.
+  One set aside in every hall it is in (`Alnasl.HallPlay`) is not shown.
   """
   def active do
     with_boards =
       Alnasl.Boards.Board |> select([b], b.tournament_id) |> distinct(true) |> Repo.all()
 
-    all = list()
+    index = Placements.index()
+    all = Enum.filter(list(), &(Placements.playing_halls_of(&1, index) != []))
     linked = Enum.filter(all, &(&1.kind == "linked" and not &1.gone))
 
     own =

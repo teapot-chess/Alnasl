@@ -19,6 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-29
+
+- [Change] **One hall plays one tournament, or one group of them.** An Open and its under-twelves from one OpenPairings group share a hall as before; two tournaments that merely happened to be connected on the same evening no longer do, because nobody was ever going to watch both from the same tables. Something else arriving - a second code, one more tournament on an account - now waits in Setup with "This hall is playing X. Replace it with Y?" and changes nothing until someone answers. Replacing moves the hall's boards over, asks what the moves of a game under way are instead of guessing, and sets the old one aside: its games, PGN, recordings and queue stay exactly where they were, and Setup lists it with the way back.
+- [Change] **An account connection asks which tournament the hall plays.** It brings everything the account may edit, and OpenPairings does not say which of those belong together, so Alnasl no longer pretends to know. Tick one, or several when they really are one event. A tournament the account makes later waits to be asked rather than strolling onto the boards; one added to a group later still joins the group, as the group code promised.
+- [Change] **A hall that played two unrelated tournaments keeps one.** At the first start of 0.26, the one with the most boards on a game wins (then the most boards); the rest are set aside, said in Setup and in the log, and nothing is deleted. A hall with a game under way in the loser is left alone until the next start, because relabelling moves to tidy a database is a poor trade.
+
 ## [0.25.6] - 2026-11-29
 
 - [Fix] **A tile no longer sets up the pieces for you.** With the b2 pawn off the board, Live drew all eight and said "Waiting for start", while the board's own page, two taps away, knew better. A wrong starting position now turns the tile red, says what is wrong, and draws the board as it reads.

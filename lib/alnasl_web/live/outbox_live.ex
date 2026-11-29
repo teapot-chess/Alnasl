@@ -42,7 +42,7 @@ defmodule AlnaslWeb.OutboxLive do
         if(account.open?,
           do: Alnasl.Seating.linked(),
           else:
-            Alnasl.Halls.here(
+            Alnasl.Halls.playing(
               account,
               Enum.filter(Tournaments.list(), &(&1.kind == "linked" and not &1.gone))
             )

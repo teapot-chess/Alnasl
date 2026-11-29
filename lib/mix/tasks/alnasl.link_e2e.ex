@@ -15,7 +15,8 @@ defmodule Mix.Tasks.Alnasl.LinkE2e do
 
   A group code (`--code`, the first one given) that reaches at least two
   tournaments with round 1 paired and at least two boards each. More codes
-  may be given (`--code` again): they are added and must be accepted.
+  may be given (`--code` again): they are added and must be accepted; what
+  they bring waits in Setup, since one hall plays one group (`Alnasl.HallPlay`).
   `tools/link_e2e_openpairings.exs seed`, run inside an OpenPairings
   checkout on a throwaway database, makes exactly that and prints the codes.
 

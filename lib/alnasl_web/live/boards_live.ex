@@ -99,7 +99,7 @@ defmodule AlnaslWeb.BoardsLive do
     snapshots = scope |> Alnasl.Halls.here(Boards.snapshots()) |> Enum.sort_by(& &1.id)
     checks = Tables.checks(tid, round)
     everyone = Tournaments.list()
-    tournaments = Alnasl.Halls.here(scope, everyone) |> Enum.reject(& &1.gone)
+    tournaments = Alnasl.Halls.playing(scope, everyone) |> Enum.reject(& &1.gone)
 
     assign(socket,
       snapshots: snapshots,

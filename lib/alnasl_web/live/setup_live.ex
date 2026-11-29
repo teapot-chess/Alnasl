@@ -34,6 +34,7 @@ defmodule AlnaslWeb.SetupLive do
     Autostart,
     Boards,
     Destination,
+    HallPlay,
     Listen,
     Log,
     OpenPairings,
@@ -57,6 +58,7 @@ defmodule AlnaslWeb.SetupLive do
     Access,
     DestinationWords,
     Hall,
+    HallPlayComponents,
     LinkWords,
     SeatingComponents,
     Status,
@@ -87,6 +89,7 @@ defmodule AlnaslWeb.SetupLive do
      |> assign(section: :tournaments, open: MapSet.new(), search: "")
      |> assign(show_rest?: false, show_quiet?: false, adding?: false)
      |> assign(wizard_editing?: false, wizard_params: nil, wizard_due?: false)
+     |> assign(play_pending: nil)
      |> load()}
   end
 
@@ -219,7 +222,15 @@ defmodule AlnaslWeb.SetupLive do
 
     own = Tournaments.default()
     scope = socket.assigns.current_scope
-    tournaments = Alnasl.Halls.here(scope, Tournaments.list())
+    # What the hall plays; what is set aside here is listed on its own.
+    play_aside = HallPlay.aside(here(socket))
+    aside_ids = MapSet.new(play_aside, & &1.tournament.id)
+
+    tournaments =
+      scope
+      |> Alnasl.Halls.here(Tournaments.list())
+      |> Enum.reject(&MapSet.member?(aside_ids, &1.id))
+
     links = Alnasl.Halls.here(scope, Tournaments.links())
     # The tournament whose Lichess round the card is about.
     lichess = Enum.find(tournaments, own, &(&1.id == socket.assigns.lichess_tid))
@@ -276,6 +287,9 @@ defmodule AlnaslWeb.SetupLive do
       addable: Map.new(tournaments, &{&1.id, Alnasl.Placements.addable_halls(scope, &1)}),
       links: links,
       also_here: also_here(links, scope),
+      play_aside: Enum.reject(play_aside, &(&1.note == "new")),
+      play_waiting: HallPlay.waiting(here(socket)),
+      play_now: HallPlay.playing(here(socket)),
       connect_form:
         to_form(
           %{"address" => Alnasl.OpenPairings.Connect.default_address(here(socket)) || ""},
@@ -513,7 +527,8 @@ defmodule AlnaslWeb.SetupLive do
               put_flash(
                 socket,
                 :info,
-                accepted_words(tournaments, Seating.after_code(tournaments)) <>
+                (accepted_words(tournaments, Seating.after_code(tournaments)) <>
+                   HallPlayComponents.waiting_words(link)) <>
                   " " <> LinkWords.elsewhere(shared)
               )
 
@@ -521,7 +536,8 @@ defmodule AlnaslWeb.SetupLive do
               put_flash(
                 socket,
                 :info,
-                accepted_words(tournaments, Seating.after_code(tournaments))
+                accepted_words(tournaments, Seating.after_code(tournaments)) <>
+                  HallPlayComponents.waiting_words(link)
               )
           end
 
@@ -672,6 +688,8 @@ defmodule AlnaslWeb.SetupLive do
 
     with %{} = tournament <- Tournaments.get(params["t"]),
          %{} = hall <- Alnasl.Halls.get(params["hall"]),
+         # That hall plays another tournament: asked first, nothing moves yet.
+         [] <- HallPlay.conflict(hall.id, [tournament]),
          {:ok, placement, carried} <- Alnasl.Placements.add(tournament, hall.id) do
       {:noreply,
        socket
@@ -679,6 +697,15 @@ defmodule AlnaslWeb.SetupLive do
        |> Hall.refresh()
        |> load()}
     else
+      [%Tournaments.Tournament{} | _] ->
+        tournament = Tournaments.get(params["t"])
+        hall_id = Alnasl.Halls.get(params["hall"]).id
+
+        {:noreply,
+         socket
+         |> assign(play_pending: pending(hall_id, [tournament], :alongside, []))
+         |> load()}
+
       {:error, :busy, board} ->
         {:noreply, put_flash(socket, :error, AlnaslWeb.TableWords.busy(board))}
 
@@ -748,6 +775,58 @@ defmodule AlnaslWeb.SetupLive do
         {:noreply, socket |> put_flash(:error, gettext("That could not be done.")) |> load()}
     end
   end
+
+  # --- what the hall plays (`Alnasl.HallPlay`) -----------------------------------
+
+  # Only what is set aside in this hall can be played from here: the ids
+  # are checked against it, whatever the browser sent.
+  def handle_event("hp_play", %{"ids" => ids} = params, socket) do
+    case aside_here(socket, ids) do
+      [] ->
+        {:noreply, load(socket)}
+
+      chosen ->
+        how = if params["how"] == "alongside", do: :alongside, else: :replace
+        {:noreply, play(socket, here(socket), chosen, how, nil)}
+    end
+  end
+
+  # Ticked from a connection that does not say which belong together: the
+  # ticked ones are played, the others stop asking.
+  def handle_event("hp_choose", %{"choose" => params}, socket) do
+    from = aside_here(socket, params["from"] || "")
+    ticked = MapSet.new(List.wrap(params["ids"]), &to_string/1)
+    chosen = Enum.filter(from, &MapSet.member?(ticked, to_string(&1.id)))
+
+    if chosen == [] do
+      {:noreply, put_flash(socket, :error, gettext("Tick at least one tournament."))}
+    else
+      for t <- from, t not in chosen, do: HallPlay.decline(t, here(socket))
+      {:noreply, play(socket, here(socket), chosen, :replace, nil)}
+    end
+  end
+
+  def handle_event("hp_choose", _params, socket),
+    do: {:noreply, put_flash(socket, :error, gettext("Tick at least one tournament."))}
+
+  def handle_event("hp_decline", %{"ids" => ids}, socket) do
+    for t <- aside_here(socket, ids), do: HallPlay.decline(t, here(socket))
+    {:noreply, load(socket)}
+  end
+
+  # The answer the page asked for itself: nothing from the browser but yes.
+  def handle_event("hp_confirm", _params, %{assigns: %{play_pending: %{} = p}} = socket),
+    do: {:noreply, play(socket, p.hall_id, p.chosen, p.how, nil)}
+
+  def handle_event("hp_carry", %{"carry" => carry}, %{assigns: %{play_pending: %{} = p}} = socket)
+      when carry in ["adopt", "fresh"],
+      do: {:noreply, play(socket, p.hall_id, p.chosen, p.how, String.to_existing_atom(carry))}
+
+  def handle_event(event, _params, socket) when event in ["hp_confirm", "hp_carry"],
+    do: {:noreply, load(socket)}
+
+  def handle_event("hp_cancel", _params, socket),
+    do: {:noreply, socket |> assign(play_pending: nil) |> load()}
 
   def handle_event("auto_start", %{"id" => id}, socket) do
     with %{} = tournament <- Tournaments.get(id) do
@@ -1043,6 +1122,80 @@ defmodule AlnaslWeb.SetupLive do
       boards: boards_words(Alnasl.Placements.boards(this, all))
     ) <> Enum.map_join(carried, &Hall.carried_words/1)
   end
+
+  # The tournaments of "1,2" that are set aside in the page's hall.
+  defp aside_here(socket, ids) do
+    wanted = ids |> to_string() |> String.split(",", trim: true) |> MapSet.new()
+
+    for %{tournament: t} <- HallPlay.aside(here(socket)),
+        MapSet.member?(wanted, to_string(t.id)),
+        do: t
+  end
+
+  defp play(socket, hall_id, chosen, how, carry) do
+    opts = [alongside: how == :alongside] ++ if(carry, do: [carry: carry], else: [])
+
+    case HallPlay.play(hall_id, chosen, opts) do
+      {:ok, %{aside: aside, carried: carried}} ->
+        socket
+        |> assign(play_pending: nil)
+        |> put_flash(:info, played_words(hall_id, chosen, aside, carried))
+        |> Hall.refresh()
+        |> load()
+
+      {:error, :under_way, busy} ->
+        socket |> assign(play_pending: pending(hall_id, chosen, how, busy)) |> load()
+
+      {:error, _reason} ->
+        socket
+        |> assign(play_pending: nil)
+        |> put_flash(:error, gettext("That could not be done."))
+        |> load()
+    end
+  end
+
+  # A replacement that waits for an answer: `busy` the boards that would move
+  # with a game under way, `[]` when the question is only "replace?".
+  defp pending(hall_id, chosen, how, busy) do
+    ids = Enum.map(chosen, & &1.id)
+
+    playing =
+      if how == :alongside,
+        do: HallPlay.conflict(hall_id, chosen),
+        else: hall_id |> HallPlay.playing() |> Enum.reject(&(&1.id in ids))
+
+    %{
+      hall_id: hall_id,
+      hall_name: hall_label(hall_id),
+      chosen: chosen,
+      how: how,
+      busy: busy,
+      playing: playing
+    }
+  end
+
+  defp hall_label(id) do
+    case Alnasl.Halls.get(id) do
+      %{name: name} when is_binary(name) -> name
+      _none -> ""
+    end
+  end
+
+  defp played_words(hall_id, chosen, [], carried),
+    do:
+      gettext("%{hall} plays %{y} now.",
+        hall: hall_label(hall_id),
+        y: HallPlayComponents.names(chosen)
+      ) <> Enum.map_join(carried, &Hall.carried_words/1)
+
+  defp played_words(hall_id, chosen, aside, carried),
+    do:
+      gettext(
+        "%{hall} plays %{y} now; its boards moved there. %{x} is set aside: its games, PGN and recordings stay, and Setup can switch back.",
+        hall: hall_label(hall_id),
+        y: HallPlayComponents.names(chosen),
+        x: HallPlayComponents.names(aside)
+      ) <> Enum.map_join(carried, &Hall.carried_words/1)
 
   defp placement_error(:boards),
     do:
@@ -1763,6 +1916,8 @@ defmodule AlnaslWeb.SetupLive do
                 "How, step by step"
               )}</.link>
             </p>
+            <HallPlayComponents.pending pending={@play_pending} />
+            <HallPlayComponents.waiting waiting={@play_waiting} may={@may_arbiter} />
             <SeatingComponents.ask ask={@hall.seating.ask} />
             <form
               :if={length(@tournaments) >= @search_from}
@@ -1878,6 +2033,8 @@ defmodule AlnaslWeb.SetupLive do
               </button>
             </div>
 
+            <HallPlayComponents.aside_list aside={@play_aside} playing={@play_now} may={@may_arbiter} />
+
             <p class="note">
               {gettext(
                 "Tables 5 to 8 given to a tournament: table 5 is its board 1. A board that gets one of those table numbers later joins by itself. One board can also be put in a tournament on the Boards page."
@@ -1904,6 +2061,8 @@ defmodule AlnaslWeb.SetupLive do
                 "How, step by step"
               )}</.link>
             </p>
+            <HallPlayComponents.pending pending={@play_pending} />
+            <HallPlayComponents.waiting waiting={@play_waiting} may={@may_arbiter} />
             <SeatingComponents.ask ask={@hall.seating.ask} />
             <ul id="links" class="conns">
               <li :for={link <- @links} id={"link-#{link.id}"} class="conn">

@@ -33,7 +33,7 @@ In plaats van een code per toernooi koppel je een heel OpenPairings-account:
 
 1. In Alnasl: Instellingen, Koppelingen, "+ Toevoegen", **Een OpenPairings-account koppelen**. Typ het adres van je OpenPairings (of `http://127.0.0.1:4000` voor een kopie op deze computer). Het wordt onthouden; op de gehoste server staat het er al.
 2. OpenPairings gaat open. Meld je aan als het dat vraagt, kijk welke Alnasl het vraagt, en druk op **Toestaan**. Je bent terug in Alnasl.
-3. Alnasl heeft nu elk lopend toernooi dat je in OpenPairings mag bewerken, als eigenaar of medewerker - ook de toernooien die je later maakt. Meer dan 14 dagen geleden afgelopen, gearchiveerd of overgedragen: niet. De lijst toont het als *Al je toernooien op* de server, met het aantal.
+3. Alnasl heeft nu elk lopend toernooi dat je in OpenPairings mag bewerken, als eigenaar of medewerker - ook de toernooien die je later maakt. Meer dan 14 dagen geleden afgelopen, gearchiveerd of overgedragen: niet. De lijst toont het als *Al je toernooien op* de server, met het aantal. Een zaal speelt er één van, of één groep: bij meerdere vraagt Instellingen welke, en een toernooi dat later komt, wacht op de vraag (zie [Eén zaal, één toernooi of één groep](#one-hall)).
 
 Eigenaars en arbiters van de zaal kunnen dit. Stoppen doe je in OpenPairings (je accountpagina, Live borden) of door het hier te verwijderen. Aan een account hangen hoogstens 8 keer Alnasl. De luisteraar voor het zaalnetwerk van een desktopkopie biedt dit niet aan: daar blijven de gewone codes werken.
 
@@ -76,6 +76,20 @@ Een oudere OpenPairings krijgt hier gewoon niets van, en al de rest werkt zoals 
 ### Twee codes voor één toernooi {#two-codes}
 
 Twee codes die bij één toernooi komen, die van een groep en die van het toernooi zelf, of de code van een desktopkopie voor deze computer en voor het netwerk van de zaal, maken één toernooi in Alnasl, geen twee. De tweede code zegt "Deze code bereikt ..., dat Alnasl al heeft via ...". Is de oude code ingetrokken en een nieuwe gemaakt, druk dan onder de nieuwe op "Deze code gebruiken": het toernooi houdt zijn borden en partijen, en de oude code verdwijnt als hij niets anders meer bereikt. Hoort de nieuwe code bij een andere zaal en wordt het toernooi daar nog niet gespeeld, dan staat op dezelfde plek "Speel het ook in deze zaal": nog altijd één toernooi, nu in beide zalen (zie [Toernooien en zalen](06-accounts-and-halls.md#placements)).
+
+### Eén zaal, één toernooi of één groep {#one-hall}
+
+Een zaal speelt één toernooi, of één groep toernooien - de Open en de min-twaalfjarigen van één groep in OpenPairings - en nooit twee die niets met elkaar te maken hebben. Een ander evenement krijgt een eigen zaal (zie [Zalen](06-accounts-and-halls.md#halls)). Het eigen toernooi van de zaal, waar borden wachten, telt niet mee.
+
+Wat één groep is, kan Alnasl alleen aan de code zien: alles wat een toernooicode of een groepscode bereikt, is één groep. Twee codes zijn twee groepen, ook voor een Open en zijn min-twaalfjarigen: gebruik daarvoor de code van de groep. Een account zegt niet welke van zijn toernooien bij elkaar horen, dus kies je zelf.
+
+- **Er komt iets anders aan.** Een code voor een ander toernooi, of een toernooi meer op een account, terwijl de zaal iets speelt: er verandert niets. Instellingen, Toernooien vraagt "Deze zaal speelt X. Vervangen door Y?", en elke andere pagina meldt dat er iets wacht. **Nu niet** laat het opzijgezet.
+- **Een account met meerdere toernooien.** Er komt niets op de borden: vink aan wat de zaal speelt, meer dan één alleen als ze bij één evenement horen. Een toernooi dat het account later krijgt, wacht op de vraag en komt niet vanzelf op de borden. Een toernooi dat later bij een groep komt, hoort bij de groep, zoals altijd.
+- **Vervangen.** De borden van de zaal gaan naar het nieuwe toernooi, elke tafel naar het bord waar ze daar voor staat. Een bord met een partij bezig vraagt eerst: ofwel zijn de zetten de partij van het nieuwe toernooi op die tafel, ofwel wordt de partij zonder uitslag afgesloten, bewaard zoals ze was, en begint het bord opnieuw. Het oude toernooi wordt in deze zaal opzijgezet: partijen, PGN en opnames blijven, wat nog verstuurd moest worden, gaat nog, en OpenPairings wordt er nog naar gevraagd.
+- **Terugschakelen.** Instellingen, Toernooien toont wat hier opzijgezet is, met waarom, een link naar de partijen, en **Hier spelen** (of *in plaats van* wat de zaal nu speelt). Een reeks tafels die het had, komt mee terug.
+- **Een andere zaal.** Een toernooi toevoegen aan een zaal die iets anders speelt, stelt dezelfde vraag, over die zaal.
+
+Bij de update naar 0.26: een zaal die twee toernooien speelde die niets met elkaar te maken hadden, houdt het toernooi waar de borden op staan (de meeste borden op een partij, dan de meeste borden) en zet de andere opzij, gemeld in Instellingen en in het logboek. Een zaal met een partij bezig in een toernooi dat zou wijken, blijft tot de volgende start zoals ze is.
 
 ### Een desktopkopie van OpenPairings {#desktop}
 

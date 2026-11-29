@@ -59,7 +59,12 @@ defmodule Alnasl.Takeover.Snapshot do
             where: p.tournament_id in ^ids and p.hall_id == ^own,
             order_by: p.id
         )
-        |> Enum.map(&take(&1, ~w(tournament_id table_from table_to first_board)a)),
+        |> Enum.map(
+          &take(
+            &1,
+            ~w(tournament_id table_from table_to first_board set_aside_at set_aside_note)a
+          )
+        ),
       "boards" =>
         for(
           b <- Boards.list(),

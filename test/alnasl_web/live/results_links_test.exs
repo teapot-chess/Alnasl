@@ -300,8 +300,7 @@ defmodule AlnaslWeb.ResultsLinksTest do
 
     test "with several in use there is no telling which one, so no link", %{conn: conn} do
       pairing_program()
-      linked(17, name: "Open", boards: 2)
-      linked(18, name: "U12", boards: 2)
+      grouped([{17, name: "Open", boards: 2}, {18, name: "U12", boards: 2}], "Festival")
       {:ok, view, _html} = live(conn, ~p"/")
       assert has_element?(view, "#head-results")
       refute has_element?(view, "#head-results-open")

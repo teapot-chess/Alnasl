@@ -18,6 +18,10 @@ defmodule Alnasl.Tournaments.Placement do
     field :table_from, :integer
     field :table_to, :integer
     field :first_board, :integer, default: 1
+    # Set aside in this hall (`Alnasl.HallPlay`): kept, games and all, but
+    # not played here, and holding no table. Set by the box, never cast.
+    field :set_aside_at, :utc_datetime
+    field :set_aside_note, :string
     timestamps(type: :utc_datetime)
   end
 

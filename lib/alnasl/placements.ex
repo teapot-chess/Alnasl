@@ -32,6 +32,14 @@ defmodule Alnasl.Placements do
   placements of one tournament holding the same board, and taking a
   tournament out of the last hall it is in.
 
+  ## Set aside
+
+  A placement can be set aside (`set_aside_at`): the tournament is still
+  in the hall for whoever may see it - its games, its PGN, its queue - but
+  not played there, and its range holds no table (`for_table/2`, `put/4`
+  and `suggest/2` look past it). Which one a hall plays is
+  `Alnasl.HallPlay`'s.
+
   ## Rows from before
 
   A tournament with no placement row is played in its own hall
@@ -102,16 +110,21 @@ defmodule Alnasl.Placements do
   the own hall's id, and the halls of every tournament with placements.
   """
   def index do
-    halls =
+    rows =
       Repo.all(
         from p in Placement,
           order_by: [p.first_board, p.id],
-          select: {p.tournament_id, p.hall_id}
+          select: {p.tournament_id, p.hall_id, not is_nil(p.set_aside_at)}
       )
+
+    halls =
+      rows
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new(fn {tid, ids} -> {tid, Enum.uniq(ids)} end)
 
-    %{own: Halls.own_id(), halls: halls}
+    aside = for {tid, hall, true} <- rows, into: MapSet.new(), do: {tid, hall}
+
+    %{own: Halls.own_id(), halls: halls, aside: aside}
   end
 
   @doc "`halls_of/1`, answered from an `index/0`."
@@ -122,6 +135,34 @@ defmodule Alnasl.Placements do
   def halls_of(%Alnasl.Halls.Hall{id: id}, _index), do: [id]
   def halls_of(%{hall_id: id}, _index) when is_integer(id), do: [id]
   def halls_of(_row, %{own: own}), do: [own]
+
+  @doc """
+  The halls a tournament is played in: `halls_of/2` without the ones it is
+  set aside in (`Alnasl.HallPlay`). Anything that is not a tournament is
+  where it is.
+  """
+  def playing_halls_of(%Tournament{} = t, %{aside: aside} = index),
+    do: t |> halls_of(index) |> Enum.reject(&MapSet.member?(aside, {t.id, &1}))
+
+  def playing_halls_of(row, index), do: halls_of(row, index)
+
+  @doc "Is the tournament set aside in hall `hall_id`?"
+  def aside?(%Tournament{id: id}, hall_id) do
+    hall_id = hall_id || Halls.own_id()
+
+    Repo.exists?(
+      from p in Placement,
+        where: p.tournament_id == ^id and p.hall_id == ^hall_id and not is_nil(p.set_aside_at)
+    )
+  end
+
+  def aside?(_row, _hall_id), do: false
+
+  @doc "Is the tournament played (placed, and not set aside) in hall `hall_id`?"
+  def playing_in?(%Tournament{} = t, hall_id) do
+    hall_id = hall_id || Halls.own_id()
+    in_hall?(t, hall_id) and not aside?(t, hall_id)
+  end
 
   # --- who may ------------------------------------------------------------------
 
@@ -249,7 +290,8 @@ defmodule Alnasl.Placements do
     Repo.all(
       from p in Placement,
         where:
-          p.hall_id == ^hall_id and not is_nil(p.table_from) and p.table_from <= ^number and
+          p.hall_id == ^hall_id and not is_nil(p.table_from) and is_nil(p.set_aside_at) and
+            p.table_from <= ^number and
             coalesce(p.table_to, p.table_from) >= ^number,
         order_by: p.id
     )
@@ -412,7 +454,7 @@ defmodule Alnasl.Placements do
         from p in Placement,
           where:
             p.hall_id == ^hall_id and p.tournament_id != ^tournament.id and
-              not is_nil(p.table_from),
+              not is_nil(p.table_from) and is_nil(p.set_aside_at),
           select: coalesce(p.table_to, p.table_from)
       )
 
@@ -466,8 +508,11 @@ defmodule Alnasl.Placements do
     end
   end
 
+  false
   # The placement it is taken to have is written down before anything else
   # is: a second hall must not make the first one disappear.
+  def write_down(tournament), do: materialize(tournament)
+
   defp materialize(%Tournament{id: id} = tournament) do
     if stored(id) == [] do
       Repo.insert!(%{implied(tournament) | id: nil})
@@ -509,7 +554,7 @@ defmodule Alnasl.Placements do
         from p in Placement,
           where:
             p.hall_id == ^placement.hall_id and p.tournament_id != ^placement.tournament_id and
-              not is_nil(p.table_from) and p.table_from <= ^to and
+              not is_nil(p.table_from) and is_nil(p.set_aside_at) and p.table_from <= ^to and
               coalesce(p.table_to, p.table_from) >= ^from
       )
 
