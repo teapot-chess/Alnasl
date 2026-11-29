@@ -11,9 +11,11 @@ defmodule AlnaslWeb.Endpoint do
     same_site: "Lax"
   ]
 
+  # The peer's address: a PIN typed on a page is counted against it, as one
+  # typed at the door is (`AlnaslWeb.UpdatePin`).
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options]]
+    websocket: [connect_info: [:peer_data, session: @session_options]],
+    longpoll: [connect_info: [:peer_data, session: @session_options]]
 
   # Arkab bridges (`AlnaslWeb.BridgeSocket`): a program, not a browser, so
   # no origin to check and no session; the key is in the first frame. Two

@@ -111,6 +111,13 @@ defmodule Alnasl.AccessPin do
     end
   end
 
+  @doc """
+  Whether the PIN's file holds a PIN now, without making one when it does
+  not (`current/1` would). There always is one after the start; this is
+  for the places that must not take that on faith.
+  """
+  def set?(dir \\ default_dir()), do: match?({:ok, _pin}, read(dir))
+
   @doc "Whether `guess` is the PIN. Constant time."
   def valid?(guess, dir \\ default_dir())
 

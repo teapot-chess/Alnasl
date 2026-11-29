@@ -348,10 +348,13 @@ defmodule Alnasl.Updates do
         {:error, {:games, boards}}
 
       {info, kind, []} ->
-        Alnasl.Log.add(:info, "update.requested", %{
-          version: info.version,
-          forced: opts[:force] == true
-        })
+        # Who asked, when it was not the box itself: an address on the hall's
+        # network that gave the PIN again (`AlnaslWeb.UpdatePin`).
+        data =
+          %{version: info.version, forced: opts[:force] == true}
+          |> then(&if(opts[:from], do: Map.put(&1, :from, opts[:from]), else: &1))
+
+        Alnasl.Log.add(:info, "update.requested", data)
 
         hand_over(kind, info)
     end
@@ -397,10 +400,7 @@ defmodule Alnasl.Updates do
   """
   # sobelow_skip ["Traversal.FileModule"]
   def last_result do
-    path =
-      Application.get_env(:alnasl, :update_status_file) || System.get_env("ALNASL_UPDATE_STATUS")
-
-    with path when is_binary(path) <- path,
+    with path when is_binary(path) <- status_path(),
          {:ok, text} <- File.read(path),
          [word, version | rest] <- text |> String.trim() |> String.split(" ", parts: 3) do
       case word do
@@ -411,5 +411,46 @@ defmodule Alnasl.Updates do
     else
       _none -> nil
     end
+  end
+
+  defp status_path,
+    do:
+      Application.get_env(:alnasl, :update_status_file) || System.get_env("ALNASL_UPDATE_STATUS")
+
+  @doc """
+  Which write of the updater's status file this is, or `nil` when there is
+  none: its inode, time and size. update.sh writes a new file and renames it
+  over the old one, so every run of it is a new inode; a page that took the
+  stamp before asking can tell this run's answer from the last one's, even
+  when both say "failed 0.27.0" in the same words.
+  """
+  # sobelow_skip ["Traversal.FileModule"]
+  def status_stamp do
+    with path when is_binary(path) <- status_path(),
+         {:ok, %File.Stat{inode: inode, mtime: mtime, size: size}} <-
+           File.stat(path, time: :posix) do
+      {inode, mtime, size}
+    else
+      _none -> nil
+    end
+  end
+
+  @doc """
+  Whether the Linux installation's request is still lying there: nothing
+  took it (update.sh removes it before anything else). For a while that is
+  the path unit being about to; for minutes it is the path unit not running.
+  """
+  def request_pending?, do: File.exists?(Path.join(request_dir(), "request"))
+
+  @doc """
+  Takes back a request nothing has taken yet - the page stopped waiting for
+  it - so that the update does not arrive some hours later, unasked, when
+  somebody finally starts the path unit. One that update.sh took is past
+  taking back.
+  """
+  # sobelow_skip ["Traversal.FileModule"]
+  def withdraw_request do
+    _ = File.rm(Path.join(request_dir(), "request"))
+    :ok
   end
 end

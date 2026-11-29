@@ -1476,6 +1476,17 @@ defmodule AlnaslWeb.Words do
         name: destination(d)
       )
 
+  # From the hall's network, with the PIN given again (`AlnaslWeb.UpdatePin`).
+  defp log("update.requested", %{"forced" => true, "from" => from} = d) when is_binary(from),
+    do:
+      gettext("Update to %{version} started from %{from}, with games in progress.",
+        version: d["version"],
+        from: from
+      )
+
+  defp log("update.requested", %{"from" => from} = d) when is_binary(from),
+    do: gettext("Update to %{version} started from %{from}.", version: d["version"], from: from)
+
   defp log("update.requested", %{"forced" => true} = d),
     do:
       gettext("Update to %{version} started by the arbiter, with games in progress.",
