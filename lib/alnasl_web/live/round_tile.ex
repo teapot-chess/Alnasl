@@ -17,7 +17,10 @@ defmodule AlnaslWeb.RoundTile do
   @impl true
   def render(%{row?: true} = assigns) do
     ~H"""
-    <tr id={"row-#{@tile.dom}"} class={["board-row", tone(@tile.state)]}>
+    <tr
+      id={"row-#{@tile.dom}"}
+      class={["board-row", tone(if(@tile.wrong_start != [], do: :wrong_start, else: @tile.state))]}
+    >
       <AlnaslWeb.RoundLive.row_cells tile={@tile} ctx={@ctx} />
     </tr>
     """

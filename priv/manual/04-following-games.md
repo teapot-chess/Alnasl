@@ -13,6 +13,7 @@ A tile per board: the players, the position Alnasl is sure of, the clocks, the l
 | State | What it means |
 | --- | --- |
 | Waiting for start | The round is set up, nothing has been played |
+| Wrong start position | Before the first move a piece is missing, extra or on the wrong square. The tile draws the board as it reads and names what is wrong |
 | Live | The game is being followed |
 | Settling | A hand is over the board, or a move is half made. Nothing to do |
 | Reconstructed | Moves were not seen one by one and were worked out from the position |

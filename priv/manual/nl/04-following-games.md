@@ -13,6 +13,7 @@ Een tegel per bord: de spelers, de stelling waar Alnasl zeker van is, de klokken
 | Toestand | Wat het betekent |
 | --- | --- |
 | Wacht op begin | De ronde staat klaar, er is nog niets gespeeld |
+| Beginstelling fout | Vóór de eerste zet ontbreekt een stuk, staat er een te veel of op een verkeerd veld. De tegel tekent het bord zoals het gelezen wordt en zegt wat er niet klopt |
 | Live | De partij wordt gevolgd |
 | Bezig | Een hand boven het bord, of een zet is half gedaan. Niets te doen |
 | Afgeleid | Zetten werden niet één voor één gezien en zijn uit de stelling afgeleid |
