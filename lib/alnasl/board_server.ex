@@ -180,6 +180,9 @@ defmodule Alnasl.BoardServer do
       # board until the pieces are put right or the arbiter says so. See
       # "A starting position set up wrong".
       mis_setup: false,
+      # Squares whose pieces are off the board while a game is under way
+      # (`Alnasl.Touches`).
+      in_air: %{},
       # The captures were read for this game and this board, and gave
       # nothing (`from_capture/2`): `{game_id, board}`, so the same question
       # is not asked of the same files twice.
@@ -411,11 +414,19 @@ defmodule Alnasl.BoardServer do
     }
 
     before = state.seen
+    flipped = state.board.flipped
     state = orientation(state)
     seen = if state.board.flipped, do: Position.rotate(board), else: board
     state = %{state | seen: seen}
     log_position(state, before, seen)
-    state |> feed(t, {:position, seen}) |> watch_setup(t) |> dirty()
+    # A board just found to be the other way round has not had 32 pieces lifted.
+    before = if state.board.flipped == flipped, do: before
+
+    state
+    |> feed(t, {:position, seen})
+    |> watch_setup(t)
+    |> note_touches(t, before)
+    |> dirty()
   end
 
   defp driver_event(state, {:clock, reading}, t) do
@@ -466,7 +477,7 @@ defmodule Alnasl.BoardServer do
     session =
       state.session && %{state.session | tracker: Tracker.deaf(state.session.tracker)}
 
-    dirty(%{state | connected?: false, session: session, memory_heard: nil})
+    dirty(%{state | connected?: false, session: session, memory_heard: nil, in_air: %{}})
   end
 
   defp driver_event(state, {:info, info}, _t) do
@@ -1246,6 +1257,39 @@ defmodule Alnasl.BoardServer do
     t = if next, do: min(t, next - 1), else: t
     max(t, last)
   end
+
+  # Pieces lifted and put back (`Alnasl.Touches`), in a game under way only:
+  # setting up and clearing away are nothing but lifting.
+  defp note_touches(state, t, before) do
+    if before && under_play?(state) do
+      tracker = state.session.tracker
+
+      {in_air, back} =
+        Alnasl.Touches.read(state.in_air, before, state.seen, %{
+          t: t,
+          game: state.game.id,
+          plies: tracker.plies,
+          board: tracker.pos.board
+        })
+
+      Enum.each(back, &Alnasl.Touches.record(&1, tracker.pos, state.game.id, ref(state)))
+      %{state | in_air: in_air}
+    else
+      %{state | in_air: %{}}
+    end
+  end
+
+  defp under_play?(%{
+         session: %{tracker: tracker, clock: clock},
+         game: %{status: "live", paused: false},
+         held?: false,
+         mis_setup: false
+       }) do
+    tracker.status != :out_of_sync and
+      (tracker.plies != [] or clock.running != :none)
+  end
+
+  defp under_play?(_state), do: false
 
   defp feed(%{session: nil} = state, _t, _event), do: state
 

@@ -129,6 +129,7 @@ defmodule AlnaslWeb.GameLive do
       site_why: ResultsSite.why_not(socket.assigns.tournament)
     )
     |> assign(at: if(fresh?, do: nil, else: at), history: Games.history(tid, round, no))
+    |> assign(touches: touches(socket, game))
     |> assign(
       names_form:
         to_form(
@@ -1006,6 +1007,13 @@ defmodule AlnaslWeb.GameLive do
 
   @debug_cats ~w(all move clock result connection sent)a
 
+  # The arbiter's to see, nobody else's.
+  defp touches(%{assigns: %{may_arbiter: true}}, %{} = game), do: Alnasl.Touches.list(game)
+  defp touches(_socket, _game), do: []
+
+  defp debug_touch?(%{data: %{event: %{kind: "touch." <> _}}}), do: true
+  defp debug_touch?(_entry), do: false
+
   # Only for whoever may arbitrate here, and only while Setup says so.
   defp debug_on?(socket), do: socket.assigns.may_arbiter and BoardLog.enabled?()
 
@@ -1557,7 +1565,7 @@ defmodule AlnaslWeb.GameLive do
               <li
                 :for={{dom_id, entry} <- @streams.debug_log}
                 id={dom_id}
-                class={["debug-line", to_string(entry.level)]}
+                class={["debug-line", to_string(entry.level), debug_touch?(entry) && "touch"]}
                 data-cat={to_string(entry.cat)}
                 data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
                 data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
@@ -1709,6 +1717,25 @@ defmodule AlnaslWeb.GameLive do
                 }
               }
             </script>
+          </.panel>
+
+          <.panel :if={@touches != []} id="touches" title={gettext("Lifted and put back")} flush>
+            <:actions>
+              <span class="note">{length(@touches)}</span>
+            </:actions>
+
+            <p class="note touch-why">
+              {gettext(
+                "A piece picked up and returned to its square. The board cannot tell why, and does not see a touch without a lift."
+              )}
+            </p>
+
+            <ol id="touch-list" class="log touch-list">
+              <li :for={touch <- @touches} id={"touch-#{touch.id}"} class="touch">
+                <time datetime={DateTime.to_iso8601(touch.at)}>{Words.time(touch.at)}</time>
+                <span class="what">{Words.log(touch)}</span>
+              </li>
+            </ol>
           </.panel>
 
           <div

@@ -97,6 +97,14 @@ The position large, the move list, and the tools. The Left and Right arrow keys,
 
 When board and game have parted ways, the page shows what the board reads beside what is certain. One case is named: the board stands in the starting position while the game already has moves. That is nearly always a new game set up on a board still linked to the old one; start a new game with "New game", or put the position back if the pieces were knocked over.
 
+### Lifted and put back {#lifted}
+
+A piece picked up during a game and returned to its own square, with no move made with it, is listed under the move list in **Lifted and put back**, newest first and in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. Only people who may arbitrate in the hall see it. The list belongs to the game and survives a restart.
+
+It counts from the moment the clock runs or the first move is made, until the game has a result; pieces adjusted while setting up are not listed. Neither is anything off the board for less than a third of a second, nor anything while more than three squares have been emptied at once, which is somebody tidying up. A move taken back is a takeback, not a touch.
+
+The board reports what it saw and nothing about why: an adjustment ("j'adoube"), a change of mind and a sleeve look the same. A piece touched but not lifted is not seen at all. Whether a touch-move rule applies is for the arbiter to decide, with what was seen in the hall.
+
 ## Names on a box without OpenPairings {#names}
 
 A box without OpenPairings plays its boards in the box's own tournament, so nothing there fills in the players. Type them on the board's page: open the board (click it on Live or on Boards), and in the panel "This game", under "Players", fill in "White" and "Black" and press "Save the names". Only an arbiter or the owner sees the panel. On a box without accounts everybody does, whatever the "Show advanced features" switch says. The game then carries those names everywhere it goes: the results site, Lichess and the PGN.

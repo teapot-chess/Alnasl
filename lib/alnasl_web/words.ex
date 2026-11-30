@@ -509,6 +509,10 @@ defmodule AlnaslWeb.Words do
   def piece({:w, kind}), do: gettext("white %{piece}", piece: kind(kind))
   def piece({:b, kind}), do: gettext("black %{piece}", piece: kind(kind))
 
+  # `piece/1` for a piece as the log keeps it: two letters.
+  defp touched("b", letter), do: gettext("black %{piece}", piece: kind(letter))
+  defp touched(_white, letter), do: gettext("white %{piece}", piece: kind(letter))
+
   defp kind(:k), do: gettext("king")
   defp kind(:q), do: gettext("queen")
   defp kind(:r), do: gettext("rook")
@@ -895,6 +899,29 @@ defmodule AlnaslWeb.Words do
         squares: d["squares"],
         fen: d["fen"]
       )
+
+  defp log("touch.put_back", d) do
+    facts = [
+      piece: String.capitalize(touched(d["colour"], d["piece"])),
+      square: d["square"],
+      seconds: max(1, round((d["ms"] || 0) / 1000)),
+      move: d["move"]
+    ]
+
+    case d["turn"] do
+      "b" ->
+        gettext(
+          "%{piece} on %{square} lifted and put back (%{seconds} s). Move %{move}, Black to move.",
+          facts
+        )
+
+      _white ->
+        gettext(
+          "%{piece} on %{square} lifted and put back (%{seconds} s). Move %{move}, White to move.",
+          facts
+        )
+    end
+  end
 
   defp log("piece.accounted", _d),
     do: gettext("The piece that was not seen is accounted for.")
@@ -1694,7 +1721,9 @@ defmodule AlnaslWeb.Words do
   defp moves(_other), do: ""
 
   @doc "The kinds the log can be filtered on."
-  def log_kinds do
+  def log_kinds(may_arbiter \\ false) do
+    touches = if may_arbiter, do: [{gettext("Lifted and put back"), "touch."}], else: []
+
     [
       {gettext("Everything"), ""},
       {gettext("Boards"), "board."},
@@ -1708,7 +1737,7 @@ defmodule AlnaslWeb.Words do
       {gettext("Pairing program"), "link."},
       {gettext("Tournaments"), "tournament."},
       {gettext("Pairings"), "pairing."}
-    ]
+    ] ++ touches
   end
 
   @doc "`\"1.2 MB\"`."
