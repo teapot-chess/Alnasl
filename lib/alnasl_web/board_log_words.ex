@@ -395,6 +395,14 @@ defmodule AlnaslWeb.BoardLogWords do
       :assumed in flags ->
         gettext("Seen; the promotion piece was not, so a queen is assumed.")
 
+      :as_if_empty in flags ->
+        gettext(
+          "Takes the piece that was not detected but assumed there. The board saw a piece arrive on an empty square, which reads the same: check it."
+        )
+
+      :took_unseen in flags ->
+        gettext("Takes the piece that was not detected but assumed there: check it.")
+
       :unseen in flags ->
         gettext("Seen and legal, made while a piece stood unseen.")
 

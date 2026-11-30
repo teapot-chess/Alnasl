@@ -66,6 +66,23 @@ Is de stelling zo bedoeld (een partij met voorgift bijvoorbeeld), dan drukt de a
 
 Vóór 0.26.2 maakte een klok die boven zo'n bord gestart werd er het begin van de partij van, bewaard met de partij, en zei het bord vanaf dan "Klaar". Zo'n partij zonder zetten die niet afgelopen is, gaat vanzelf terug naar de gewone beginstelling als haar bord gekoppeld wordt, en de resultatensite, OpenPairings en het PGN-bestand krijgen dat te horen. Niets hield bij welk begin de arbiter vóór 0.26.2 gekozen had, behalve het logboek: een "Stelling instellen" voor die ronde en dat bord met precies die stelling houdt ze. Een partij met zetten wordt nooit aangeraakt.
 
+## Een stuk dat in de beginstelling ontbreekt {#missing-from-start}
+
+Soms staat een stuk op zijn beginveld en ziet het bord het niet, of heeft niemand het opgezet en heeft niemand het gemerkt. Ontbreken er een of twee stukken van hun eigen beginvelden en is er verder niets mis (geen koning erbij, niets verwisseld, te veel of verkeerd gezet), dan zegt het bord tot de eerste zet nog steeds "Beginstelling fout", zoals hierboven, en wordt niets als nieuwe beginstelling bewaard. Zodra de eerste zet gespeeld is, neemt Alnasl aan dat de ontbrekende stukken op hun veld staan, volgt en verstuurt het de partij alsof dat zo is, en toont het een oranje waarschuwing op de pagina van het bord, op de tegel in Live, bij "Klaar voor ronde N?" en in het debuglog: "pion b2 niet gezien; aangenomen dat die er staat".
+
+- Het stuk verschijnt op zijn eigen veld: het stond er al die tijd. Geen zet, en de waarschuwing verdwijnt.
+- Het verschijnt op een veld waar het heen kan, als die kant aan zet is (de pion van b2 op b3 of b4): dat was zijn zet. De partij gaat verder en de waarschuwing verdwijnt.
+- Een zet die alleen kan als zijn veld leeg is, zoals de loper van c1 naar a3 over een aangenomen pion op b2: Alnasl stopt daar, voegt niets toe, en de melding zegt welke zet welk veld leeg nodig heeft. De arbiter beslist.
+- Een slag op zijn veld wordt gevolgd, maar de zet wordt oranje gemarkeerd om na te kijken. Een stuk dat op dat veld aankomt, leest precies als een zet naar een leeg veld, en de markering zegt dat, behalve als een pion schuin sloeg, wat hij alleen kan als er iets staat.
+- Het verschijnt nooit: de waarschuwing blijft, ook na de partij, tot de arbiter antwoordt.
+
+De arbiter antwoordt op de pagina van het bord, na een vraag:
+
+- **Stuk niet gezien**: het stond er. Alnasl blijft het aannemen, de waarschuwing is niet langer oranje, en de opmerking blijft.
+- **Gespeeld zonder dit stuk (handicap)**: de partij begon zonder. Ze begint dan vanuit de beginstelling zonder dat stuk, en de zetten blijven als ze vanaf daar allemaal legaal zijn; de resultatensite, OpenPairings en het PGN-bestand krijgen de nieuwe beginstelling. Is een zet zonder het stuk niet legaal, dan verandert er niets en zegt de pagina welke zet.
+
+"Start vanuit deze stelling" vóór de eerste zet blijft de manier om bewust een handicappartij te beginnen.
+
 ## Spelen zonder klok {#no-clock}
 
 Heeft een bord van de ronde geen klok, dan zegt Live dat ("2 borden hebben geen klok") met een knop, "Spelen zonder klok", voor het toernooi. Staat die aan, dan begint een bord zonder klok zijn partij op het beginuur van de ronde uit OpenPairings, of meteen als OpenPairings geen uur voor de ronde geeft; de tegel zegt dan "Speelt zonder klok". Een bord met een andere stelling dan de beginstelling begint vanuit die stelling, zoals een klok het gestart zou hebben - behalve een verkeerd opgestelde beginstelling (zie [hierboven](#wrong-start)), die rood blijft tot ze rechtgezet is. Druk nog eens op de knop om weer op klokken te wachten.

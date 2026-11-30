@@ -249,7 +249,7 @@ defmodule Alnasl.BoardServer do
       |> Keyword.put(:late_start, game.game_no == 1)
 
     plies = Games.plies(game)
-    session = Session.restore(opts, plies)
+    session = Session.restore(Keyword.put(opts, :missing, Games.missing(game)), plies)
     Recorder.record(state.board.id, {:cfg, cfg(state.board, game)})
 
     dbg(
@@ -1221,8 +1221,14 @@ defmodule Alnasl.BoardServer do
   # --- the session -------------------------------------------------------------
 
   # Time runs on from the last event at the driver's speed - but not past
-  # the driver's next event, which has not happened yet.
+  # the driver's next event, which has not happened yet. After a player's
+  # LAST event (no next one) it runs at the speed of the room: what follows
+  # the end of a recording is not part of it. At replay speed 300 the
+  # silence after the end used to count ten "seconds" in 33 ms, and a clock
+  # that was running when the recording stopped turned stale (`Clock.read/2`)
+  # before anybody could look at it.
   defp now(%{time: {t0, mono0, speed, next}, last_t: last}) do
+    speed = if next, do: speed, else: 1.0
     t = round(t0 + (System.monotonic_time(:millisecond) - mono0) * speed)
     t = if next, do: min(t, next - 1), else: t
     max(t, last)
@@ -1470,8 +1476,19 @@ defmodule Alnasl.BoardServer do
       end)
 
     state = if queue, do: enqueue(state, t, queue == :replace), else: state
-    state |> stuck(events) |> dirty()
+    state |> keep_missing() |> stuck(events) |> dirty()
   end
+
+  # The pieces missing from the start (`Alnasl.Tracker`, "A piece missing
+  # from the start") go into the game as the tracker has them: one that
+  # turned up, moved or was taken leaves the list. A finished game is
+  # left as it is - its warning stays until the arbiter answers.
+  defp keep_missing(%{game: %{status: "live"} = game, session: %{tracker: tracker}} = state) do
+    pieces = for %{start: true} = entry <- Tracker.unseen(tracker), do: entry
+    %{state | game: Games.put_missing(game, pieces)}
+  end
+
+  defp keep_missing(state), do: state
 
   defp log_moves(state, plies) do
     flags = plies |> Enum.flat_map(& &1.flags) |> Enum.uniq()
@@ -1508,7 +1525,7 @@ defmodule Alnasl.BoardServer do
     for %{square: square, piece: {colour, kind}} = entry <- pieces do
       Log.add(
         :warn,
-        "piece.unseen",
+        if(entry[:start], do: "piece.missing", else: "piece.unseen"),
         %{
           square: Position.square_name(square),
           colour: colour,
@@ -1548,6 +1565,19 @@ defmodule Alnasl.BoardServer do
             from: Position.square_name(move.from),
             to: Position.square_name(move.to),
             why: move.why
+          },
+          ref(state)
+        )
+
+      {:not_there, %{piece: {colour, kind}} = move} ->
+        Log.add(
+          :error,
+          "move.not_there",
+          %{
+            colour: colour,
+            piece: kind,
+            square: Position.square_name(move.square),
+            move: move.san
           },
           ref(state)
         )
@@ -1837,6 +1867,54 @@ defmodule Alnasl.BoardServer do
     end
   end
 
+  # "Piece not detected": the arbiter knows. The pieces stay assumed and
+  # stay said, no longer as a warning.
+  defp repair(state, :missing_ack, _args, _t) do
+    case Games.missing(state.game) do
+      [] ->
+        {{:error, :nothing_missing}, state}
+
+      pieces ->
+        Log.add(:info, "repair.missing_ack", %{squares: names(pieces), by: "arbiter"}, ref(state))
+        {:ok, %{state | game: Games.ack_missing(state.game)}}
+    end
+  end
+
+  # "Played without this piece (odds)": the game starts from the starting
+  # position without the pieces missing from it, and keeps its moves when
+  # every one of them is legal from there. Otherwise nothing changes and
+  # the first one that is not is named.
+  defp repair(state, :play_without, _args, t) do
+    with [_ | _] = pieces <- Games.missing(state.game),
+         start = start_board(state.session.tracker),
+         board = Enum.reduce(pieces, start, &put_elem(&2, &1.square, nil)),
+         fen = Position.fen(board, :w),
+         plies = Games.plies(state.game),
+         {:ok, {tracker, events}} <- Tracker.rebase(state.session.tracker, t, fen, plies) do
+      game = Games.play_without(state.game, fen, Tracker.sans(tracker))
+
+      Log.add(
+        :info,
+        "repair.play_without",
+        %{squares: names(pieces), fen: fen, by: "arbiter"},
+        ref(state)
+      )
+
+      state = %{state | game: game, session: %{state.session | tracker: tracker}}
+      state = state |> chosen() |> apply_events(events, t)
+      {:ok, enqueue(state, t, true)}
+    else
+      [] ->
+        {{:error, :nothing_missing}, state}
+
+      {:error, {ply, _message}} ->
+        {{:error, {ply, Enum.at(Games.sans(state.game), ply - 1)}}, state}
+
+      {:error, message} ->
+        {{:error, message}, state}
+    end
+  end
+
   defp repair(state, :resync, depth, t) do
     {tracker, events, outcome} = Tracker.resync(state.session.tracker, t, depth)
 
@@ -2000,6 +2078,8 @@ defmodule Alnasl.BoardServer do
 
   defp repair(state, _unknown, _args, _t), do: {{:error, :unknown}, state}
 
+  defp names(pieces), do: Enum.map_join(pieces, " ", &Position.square_name(&1.square))
+
   # The arbiter chose where this game starts: it is never "repaired" back
   # (`Games.repair_start/1`), and nothing is wrong with it any more.
   defp chosen(state),
@@ -2065,6 +2145,7 @@ defmodule Alnasl.BoardServer do
           state
       end
     end)
+    |> keep_missing()
   end
 
   # --- the debug log (`Alnasl.BoardLog`) ----------------------------------------
@@ -2301,8 +2382,12 @@ defmodule Alnasl.BoardServer do
         unseen:
           for(
             %{square: sq, piece: piece} = entry <- Tracker.unseen(tracker),
+            entry[:start] != true,
             do: if(entry[:ghost], do: {sq, piece, entry.ghost}, else: {sq, piece})
           ),
+        # Pieces missing from the start, followed as if there
+        # (`Games.missing/1`): `[%{square, piece, ack}]`.
+        missing: Games.missing(game),
         dead: Tracker.dead(tracker),
         confused:
           for(
@@ -2338,6 +2423,7 @@ defmodule Alnasl.BoardServer do
         detail: nil,
         plies: [],
         unseen: [],
+        missing: [],
         dead: [],
         confused: [],
         clock: nil,

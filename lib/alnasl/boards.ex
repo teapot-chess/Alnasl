@@ -381,6 +381,16 @@ defmodule Alnasl.Boards do
   def edit(id, number, san), do: call(id, {:repair, :edit, {number, san}})
   def set_fen(id, fen), do: call(id, {:repair, :set_fen, fen})
   def start_here(id), do: call(id, {:repair, :start_here, nil})
+
+  @doc "\"Piece not detected\": the pieces missing from the start stay assumed, seen to."
+  def missing_ack(id), do: call(id, {:repair, :missing_ack, nil})
+
+  @doc """
+  "Played without this piece (odds)": the game starts without the pieces
+  missing from the start, with its moves. `:ok`, or `{:error, {ply, san}}`
+  when a move is not legal from there (and nothing changed).
+  """
+  def play_without(id), do: call(id, {:repair, :play_without, nil})
   def resync(id, depth \\ 6), do: call(id, {:repair, :resync, depth})
 
   @doc "The other ways the reconstructed moves around ply `number` can have gone (`Alnasl.Tracker.alternatives/2`)."

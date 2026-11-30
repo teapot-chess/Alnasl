@@ -165,5 +165,55 @@
     },
     "played": null,
     "source": null
+  },
+  "2026-11-29-pawn-never-on-b2": {
+    "capture": "2026-11-29-pawn-never-on-b2.jsonl",
+    "note": "the b2 pawn never seen from the start; it turns up on b3 at move 5",
+    "pinned": {
+      "alarms": 4,
+      "marks": [
+        "1. e4: unseen",
+        "2. e5: unseen",
+        "3. Nf3: unseen",
+        "4. d6: unseen",
+        "5. d3: unseen",
+        "6. Nc6: unseen",
+        "7. Be2: unseen",
+        "8. Bg4: unseen",
+        "13. a3: unseen",
+        "14. Bxf3: unseen",
+        "15. axb4: unseen",
+        "16. Bxg2: unseen",
+        "17. Rg1: unseen",
+        "18. Bh3: unseen",
+        "19. Rxg7: unseen"
+      ],
+      "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "d6",
+        "d3",
+        "Nc6",
+        "Be2",
+        "Bg4",
+        "b3",
+        "Be7",
+        "c4",
+        "Nb4",
+        "a3",
+        "Bxf3",
+        "axb4",
+        "Bxg2",
+        "Rg1",
+        "Bh3",
+        "Rxg7",
+        "Kd7",
+        "Rxf7"
+      ],
+      "status": "out_of_sync"
+    },
+    "played": null,
+    "source": null
   }
 }

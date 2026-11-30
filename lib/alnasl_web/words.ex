@@ -224,6 +224,14 @@ defmodule AlnaslWeb.Words do
          "The board shows a legal move by the side that is not to move. Nothing was added to the game. Put the piece back and the board carries on by itself. If a move was made before it that the board did not see, add that move below."
        )}
 
+  def state_help(:out_of_sync, {:not_there, %{square: square}} = named),
+    do:
+      {alarm(named),
+       gettext(
+         "That move is only possible if %{square} is empty, and the game takes the piece that was not detected there to be standing on it. Nothing was added to the game. If the game was in fact played without that piece, choose \"Played without this piece (odds)\" below; otherwise put the piece back.",
+         square: Position.square_name(square)
+       )}
+
   def state_help(:out_of_sync, {:illegal, %{why: why}} = named),
     do:
       {alarm(named),
@@ -361,6 +369,14 @@ defmodule AlnaslWeb.Words do
 
   def alarm({:set_up_again, _plies}), do: gettext("The board is set up for a new game")
 
+  def alarm({:not_there, %{square: square, piece: {_colour, kind}, san: san}}),
+    do:
+      gettext("%{move} needs %{square} empty, where the %{piece} is assumed",
+        move: san,
+        square: Position.square_name(square),
+        piece: kind(kind)
+      )
+
   def alarm(_other), do: nil
 
   @doc "Why a move is not legal, as a sentence."
@@ -456,6 +472,17 @@ defmodule AlnaslWeb.Words do
       gettext("Black %{piece} not seen on %{square}",
         piece: kind(kind),
         square: Position.square_name(square)
+      )
+
+  @doc """
+  A piece missing from the start, followed as if it stood there
+  (`%{square, piece, ack}`): "b2 pawn not detected; assumed to be there".
+  """
+  def missing(%{square: square, piece: {_colour, kind}}),
+    do:
+      gettext("%{square} %{piece} not detected; assumed to be there",
+        square: Position.square_name(square),
+        piece: kind(kind)
       )
 
   @doc """
@@ -589,6 +616,8 @@ defmodule AlnaslWeb.Words do
   def flag(:imported), do: gettext("from PGN")
   def flag(:capture), do: gettext("from the box's recording")
   def flag(:memory), do: gettext("from its memory")
+  def flag(:took_unseen), do: gettext("took a piece not detected: check")
+  def flag(:as_if_empty), do: gettext("or a move to an empty square")
   def flag(other), do: to_string(other)
 
   def driver("simulator"), do: gettext("Simulator")
@@ -834,6 +863,37 @@ defmodule AlnaslWeb.Words do
         "Black %{piece} is gone from %{square} and the game goes on: taken to stand there unseen.",
         piece: kind(d["piece"]),
         square: d["square"]
+      )
+
+  defp log("piece.missing", d),
+    do:
+      gettext(
+        "%{square} %{piece} not detected at the start; the game went on, so it is assumed to be there.",
+        piece: kind(d["piece"]),
+        square: d["square"]
+      )
+
+  defp log("move.not_there", d),
+    do:
+      gettext(
+        "%{move} is only possible with %{square} empty, where the %{piece} not detected is assumed. Nothing added; the arbiter decides.",
+        move: d["move"],
+        piece: kind(d["piece"]),
+        square: d["square"]
+      )
+
+  defp log("repair.missing_ack", d),
+    do:
+      gettext("Arbiter in Alnasl: %{squares} not detected, the game goes on as if there.",
+        squares: d["squares"]
+      )
+
+  defp log("repair.play_without", d),
+    do:
+      gettext(
+        "Arbiter in Alnasl: the game was played without %{squares} (odds); it starts from %{fen}.",
+        squares: d["squares"],
+        fen: d["fen"]
       )
 
   defp log("piece.accounted", _d),
