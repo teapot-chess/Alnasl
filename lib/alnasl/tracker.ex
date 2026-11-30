@@ -132,6 +132,11 @@ defmodule Alnasl.Tracker do
   # likely an exchange nobody saw than a second player with a pocket.
   @unseen_max 1
 
+  # How many pieces may be missing from the starting position for the game
+  # to be followed as if they stood there ("A piece missing from the
+  # start"). Two: a third is a setup nobody finished.
+  @missing_max 2
+
   # How many readings are remembered for the reconstruction: which squares
   # changed since a position, and in what order.
   @trail 400
@@ -173,6 +178,7 @@ defmodule Alnasl.Tracker do
             held: nil,
             unseen: [],
             absent: nil,
+            missing: [],
             dead: [],
             suspects: [],
             confused: [],
@@ -223,12 +229,35 @@ defmodule Alnasl.Tracker do
     }
   end
 
-  @doc "Rebuilds a tracker from a stored game: the start position and its SAN moves."
+  @doc """
+  Rebuilds a tracker from a stored game: the start position and its SAN
+  moves. `:missing` in `opts` (`[%{square, piece}]`) are pieces of the
+  starting position the board never showed, followed as if they stood
+  there (see "A piece missing from the start"): taken to stand there
+  unseen from the first move on, for as long as no move says otherwise.
+  """
   @spec restore(keyword() | map(), [map() | String.t()]) :: t()
   def restore(opts, plies) do
     tr = new(opts)
+    start = tr.phys
 
-    Enum.reduce(plies, tr, fn ply, tr ->
+    missing =
+      case plies do
+        [] -> []
+        _some -> Map.get(Map.new(opts), :missing) || []
+      end
+
+    tr =
+      if missing == [],
+        do: tr,
+        else: %{
+          tr
+          | phys: Enum.reduce(missing, tr.phys, &put_elem(&2, &1.square, nil)),
+            unseen: for(m <- missing, do: %{square: m.square, piece: m.piece, start: true})
+        }
+
+    plies
+    |> Enum.reduce(tr, fn ply, tr ->
       san = if is_binary(ply), do: ply, else: ply.san
       {:ok, move} = Chess.parse_san(tr.pos, san)
       flags = if is_map(ply), do: Map.get(ply, :flags, []), else: []
@@ -237,6 +266,58 @@ defmodule Alnasl.Tracker do
       if is_map(ply) and ply[:read], do: noted(tr, length(tr.plies) - 1, ply), else: tr
     end)
     |> then(&%{&1 | status: if(&1.plies == [], do: :waiting_start, else: :live)})
+    # Taken all the way back, the game is before its first move, where
+    # nothing is assumed: the board as it should read is the start.
+    |> then(fn tr ->
+      if missing == [],
+        do: tr,
+        else: %{tr | history: List.update_at(tr.history, -1, &%{&1 | phys: start, unseen: []})}
+    end)
+  end
+
+  @doc """
+  The game starts from `fen` instead, with the same moves (`plies`, as
+  `restore/2` takes them): "Played without this piece". What the tracker
+  knows about the board itself is kept - what it reads, the clock's
+  presses, the squares found dead. `{:ok, {tracker, events}}`, the events
+  being what the board as it reads now makes of the game from there (a
+  move only the missing piece stood in the way of, for one); or
+  `{:error, {ply, message}}` naming the first move that is not legal from
+  `fen`, and nothing changed.
+  """
+  def rebase(%__MODULE__{} = tr, t, fen, plies) do
+    sans = Enum.map(plies, &if(is_binary(&1), do: &1, else: &1.san))
+
+    with {:ok, played} <- Chess.replay(fen, sans) do
+      plies =
+        plies
+        |> Enum.zip(played)
+        |> Enum.map(fn {ply, %{san: san}} ->
+          ply = if is_binary(ply), do: %{san: ply}, else: ply
+          ply |> Map.put(:san, san) |> Map.update(:flags, [], &(&1 -- [:unseen]))
+        end)
+
+      fresh = restore(Map.put(tr.opts, :start_fen, fen), plies)
+
+      fresh = %{
+        fresh
+        | raw: tr.raw,
+          raw_since: tr.raw_since,
+          before: tr.before,
+          at: tr.at,
+          presses: tr.presses,
+          debt: tr.debt,
+          idle: tr.idle,
+          pressed_at: tr.pressed_at,
+          accepted_at: tr.accepted_at,
+          dead: tr.dead,
+          stats: tr.stats,
+          status: tr.status,
+          detail: tr.detail
+      }
+
+      {:ok, fresh |> evaluate(t, false) |> noting(tr)}
+    end
   end
 
   @doc "The moves so far, as SAN."
@@ -851,13 +932,90 @@ defmodule Alnasl.Tracker do
     misheard =
       if tr.opts.crosstalk, do: Enum.map(retyped(tr.phys, tr.raw, tr.pos), & &1.square), else: []
 
+    diff = Position.diff(tr.phys, tr.raw) -- misheard
+
     square =
-      case Position.diff(tr.phys, tr.raw) -- misheard do
+      case diff do
         [square] -> if gone?.(square), do: square
         _other -> if tr.absent && gone?.(tr.absent), do: tr.absent
       end
 
-    %{tr | absent: square}
+    %{tr | absent: square, missing: missing(tr, diff, gone?)}
+  end
+
+  # --- a piece missing from the start ------------------------------------------
+  #
+  # The hall, 2026-11-29: the b2 pawn never stood on the board - a pawn
+  # the board did not hear, or one nobody set up - and the game was played
+  # as if it did. Before the first move such a board is a starting position
+  # set up wrong, and `Alnasl.BoardServer` says so. Once a move is made
+  # over it, the pieces gone from their own starting squares (one or two,
+  # no king, nothing else different) are taken to stand there unseen
+  # (`supposing/2`), marked `start`, and the game is followed as if they
+  # did: they come back to their square, or move from it, as any unseen
+  # piece does. A move that only an empty square explains is named
+  # (`not_there/1`), not explained; a capture on the square is marked
+  # (`took_unseen/2`).
+  #
+  # Like `absent`, the list stays while its squares stay empty, whatever
+  # else is lifted meanwhile: the first move's own piece in the air.
+  defp missing(%{plies: [_ | _]}, _diff, _gone?), do: []
+  defp missing(%{opts: %{unseen_piece: false}}, _diff, _gone?), do: []
+
+  defp missing(tr, diff, gone?) do
+    king? = fn square -> match?({_, :k}, elem(tr.phys, square)) end
+
+    cond do
+      tr.start_fen != Chess.start_fen() ->
+        []
+
+      diff != [] and length(diff) <= @missing_max and Enum.all?(diff, gone?) and
+          not Enum.any?(diff, king?) ->
+        diff
+
+      true ->
+        Enum.filter(tr.missing, gone?)
+    end
+  end
+
+  # The squares a supposition takes to hold a piece the board does not show.
+  defp supposed_squares(%{plies: [], missing: [_ | _] = missing}), do: missing
+  defp supposed_squares(%{absent: square}), do: [square]
+
+  # Before the first move a piece in the air is as missing as a piece never
+  # set up (1.e4 lifts the e-pawn beside the b2 that was not there): there,
+  # a move by one of the supposed pieces is that piece's move, and the
+  # others stay supposed.
+  defp start?(tr), do: tr.plies == [] and tr.missing != []
+
+  # The board shows a move that is legal only with a missing piece's square
+  # empty: the piece was not there after all, or something else is wrong.
+  # Neither explained nor assumed away: named, for the arbiter
+  # (`{:not_there, %{square, piece, san, from, to}}`).
+  defp not_there(tr) do
+    starts = for %{start: true} = entry <- tr.unseen, do: entry
+    tries = Enum.map(starts, &[&1]) ++ if(length(starts) > 1, do: [starts], else: [])
+
+    Enum.find_value(tries, fn [first | _] = entries ->
+      squares = Enum.map(entries, & &1.square)
+      pos = %{tr.pos | board: Enum.reduce(squares, tr.pos.board, &put_elem(&2, &1, nil))}
+      others = Enum.reject(tr.unseen, &(&1.square in squares))
+
+      case one_ply(pos, tr.phys, tr.raw, tr.opts.promotion_default, others, tr.dead) do
+        [{move, _flags} | _] ->
+          {:not_there,
+           %{
+             square: first.square,
+             piece: first.piece,
+             san: Chess.san(pos, move),
+             from: move.from,
+             to: move.to
+           }}
+
+        [] ->
+          nil
+      end
+    end)
   end
 
   # The tracker as it would be if the absent piece were taken to stand on
@@ -870,6 +1028,17 @@ defmodule Alnasl.Tracker do
   # king in a hand.
   defp supposing(tr, kings? \\ false)
   defp supposing(%{opts: %{unseen_piece: false}}, _kings?), do: nil
+
+  # Before the first move: every piece missing from the start at once.
+  defp supposing(%{plies: [], missing: [_ | _] = missing} = tr, _kings?) do
+    %{
+      tr
+      | phys: Enum.reduce(missing, tr.phys, &put_elem(&2, &1, nil)),
+        unseen: for(sq <- missing, do: %{square: sq, piece: elem(tr.phys, sq), start: true}),
+        absent: nil
+    }
+  end
+
   defp supposing(%{absent: nil}, _kings?), do: nil
   defp supposing(%{unseen: unseen}, _kings?) when length(unseen) >= @unseen_max, do: nil
 
@@ -899,10 +1068,14 @@ defmodule Alnasl.Tracker do
   # is still where it was. (A move that takes the absent piece, or is the
   # absent piece's own, needs no supposing: the board shows those whole.)
   defp unseen_move(tr, force) do
+    squares = supposed_squares(tr)
+
     with %{} = supposed <- supposing(tr, force),
          [{move, flags}] <- one_ply(supposed),
-         true <- move.from != tr.absent and move.to != tr.absent,
-         false <- match?({_, :k}, elem(tr.phys, tr.absent)) and half_castle?(tr.pos, move) do
+         true <- (start?(tr) or move.from not in squares) and move.to not in squares,
+         false <-
+           Enum.any?(squares, &match?({_, :k}, elem(tr.phys, &1))) and
+             half_castle?(tr.pos, move) do
       {supposed, move, flags}
     else
       _no -> nil
@@ -922,9 +1095,11 @@ defmodule Alnasl.Tracker do
   end
 
   defp unseen_under_hand(tr) do
+    squares = supposed_squares(tr)
+
     with %{} = supposed <- supposing(tr),
          {move, _board} = step <- move_under_hand(supposed),
-         true <- move.from != tr.absent and move.to != tr.absent do
+         true <- (start?(tr) or move.from not in squares) and move.to not in squares do
       {supposed, step}
     else
       _no -> nil
@@ -2087,7 +2262,9 @@ defmodule Alnasl.Tracker do
   #
   # Neither adds anything to the game. Both are gone the moment the piece
   # is back, as any unexplained board is.
-  defp named(tr) do
+  defp named(tr), do: not_there(tr) || named_move(tr)
+
+  defp named_move(tr) do
     them = if tr.pos.turn == :w, do: :b, else: :w
     theirs = %{tr.pos | turn: them, ep: nil}
 
@@ -3083,7 +3260,11 @@ defmodule Alnasl.Tracker do
           from: move.from,
           to: move.to,
           promo: move.promo,
-          flags: Enum.uniq(flags ++ extra ++ if(unseen == [], do: [], else: [:unseen])),
+          flags:
+            Enum.uniq(
+              flags ++
+                extra ++ if(unseen == [], do: [], else: [:unseen]) ++ took_unseen(tr, move)
+            ),
           at: t,
           fen: Chess.to_fen(next)
         }
@@ -3105,6 +3286,21 @@ defmodule Alnasl.Tracker do
     # it read.
     tr = %{tr | phys: Enum.reduce(tr.dead, tr.phys, &put_elem(&2, &1, elem(tr.pos.board, &1)))}
     {tr, plies}
+  end
+
+  # A capture on the square of a piece missing from the start: the board
+  # never showed that piece, so what it saw was a piece arriving on an
+  # empty square. Followed - the game says the square is taken - but marked
+  # for the arbiter to check (`:took_unseen`); and unless a pawn took
+  # diagonally, which it can only do onto something, the same readings are
+  # also a move to an empty square (`:as_if_empty`).
+  defp took_unseen(tr, move) do
+    if Enum.any?(tr.unseen, &(&1[:start] && &1.square == move.to)) do
+      pawn_took? = move.piece == :p and rem(move.from, 8) != rem(move.to, 8)
+      if pawn_took?, do: [:took_unseen], else: [:took_unseen, :as_if_empty]
+    else
+      []
+    end
   end
 
   # Says so when the pieces taken to be unseen are not the ones they were:

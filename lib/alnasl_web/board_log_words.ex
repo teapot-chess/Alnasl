@@ -54,6 +54,28 @@ defmodule AlnaslWeb.BoardLogWords do
     gettext("The board says who it is: %{parts}.", parts: parts)
   end
 
+  defp line("line.lost", d) do
+    case d[:why] do
+      :gone ->
+        gettext(
+          "The line to the board went: the cable or the USB adapter is out. Opening it again."
+        )
+
+      :not_answering ->
+        gettext(
+          "The line to the board went: the USB adapter stopped answering. Opening it again."
+        )
+
+      :stopped ->
+        gettext(
+          "The line to the board went: the program that reads the serial port stopped. Opening it again."
+        )
+
+      _other ->
+        gettext("The line to the board went. Opening it again.")
+    end
+  end
+
   defp line("poll.deaf", d),
     do:
       gettext(
@@ -394,6 +416,14 @@ defmodule AlnaslWeb.BoardLogWords do
 
       :assumed in flags ->
         gettext("Seen; the promotion piece was not, so a queen is assumed.")
+
+      :as_if_empty in flags ->
+        gettext(
+          "Takes the piece that was not detected but assumed there. The board saw a piece arrive on an empty square, which reads the same: check it."
+        )
+
+      :took_unseen in flags ->
+        gettext("Takes the piece that was not detected but assumed there: check it.")
 
       :unseen in flags ->
         gettext("Seen and legal, made while a piece stood unseen.")

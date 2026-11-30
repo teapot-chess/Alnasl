@@ -1506,6 +1506,15 @@ defmodule AlnaslWeb.BoardsLive do
                       >
                         {Words.unseen(piece)}
                       </.badge>
+
+                      <.badge
+                        :for={piece <- s[:missing] || []}
+                        id={"missing-#{s.id}-#{piece.square}"}
+                        tone={if piece.ack, do: nil, else: "warn"}
+                        icon="warning"
+                      >
+                        {Words.missing(piece)}
+                      </.badge>
                     <% s.problems == [] -> %>
                       <.badge id={"start-ok-#{s.id}"} tone="ok" icon="ok">{gettext("Right")}</.badge>
 

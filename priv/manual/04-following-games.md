@@ -66,6 +66,23 @@ If the position is meant (an odds game, say), the arbiter presses "Start from th
 
 Before 0.26.2 a clock started over such a board made it the game's start, saved with the game, and the board said "Ready" from then on. A game like that which has no moves and is not finished goes back to the normal starting position by itself when its board links, and the results site, OpenPairings and the PGN file are told. Nothing recorded which starts the arbiter had chosen before 0.26.2, except the log: a "Set position" for that round and board with that same position keeps it. A game with moves is never touched.
 
+## A piece missing from the start {#missing-from-start}
+
+Sometimes a piece stands on its starting square and the board does not detect it, or nobody set it up and nobody noticed. When one or two pieces are missing from their own starting squares and nothing else is wrong (no king among them, nothing swapped, extra or misplaced), the board still says "Wrong start position" until the first move, as above, and nothing is saved as a new start. Once the first move is made, Alnasl assumes the missing pieces stand on their squares, follows and sends the game as if they did, and shows an orange warning on the board's page, on the Live tile, in the "Ready for round N?" checks and in the debug log: "b2 pawn not detected; assumed to be there".
+
+- The piece appears on its own square: it was there all along. No move, and the warning goes.
+- It appears on a square it can go to, when it is that side's turn (the b2 pawn on b3 or b4): that was its move. The game goes on and the warning goes.
+- A move that is only possible with its square empty, such as the c1 bishop to a3 over an assumed b2 pawn: Alnasl stops there, adds nothing, and the alarm says which move needs which square empty. The arbiter decides.
+- A capture on its square is followed, but the move is marked orange for checking. A piece arriving on that square reads exactly like a move to an empty square, and the mark says so, unless a pawn took diagonally, which it can only do onto something.
+- It never appears: the warning stays, also after the game, until the arbiter answers.
+
+The arbiter answers on the board's page, after a question:
+
+- **Piece not detected**: it stood there. Alnasl keeps assuming it, the warning stops being orange, and the note stays.
+- **Played without this piece (odds)**: the game started without it. Its start becomes the starting position without that piece, and the moves are kept if every one of them is legal from there; the results site, OpenPairings and the PGN file get the new start. If a move is not legal without the piece, nothing changes and the page says which move.
+
+"Start from this position" before the first move remains the way to start an odds game on purpose.
+
 ## Playing without a clock {#no-clock}
 
 When a board of the round has no clock, Live says so ("2 boards have no clock") with a switch, "Play without a clock", for the tournament. With it on, a board without a clock starts its game at the round's start time from OpenPairings, or at once when OpenPairings gives no time for the round; its tile then says "Playing without a clock". A board set up with another position than the starting one starts from it, as a clock would have started it - except a starting position set up wrong (see [above](#wrong-start)), which stays red until it is put right. Press the switch again to wait for clocks instead.

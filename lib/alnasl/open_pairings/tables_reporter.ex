@@ -297,6 +297,19 @@ defmodule Alnasl.OpenPairings.TablesReporter do
         pieces -> [{"pieces_unseen", "#{length(pieces)} piece(s) not seen on the board"}]
       end
 
+    unseen =
+      case for(%{ack: false} = piece <- s[:missing] || [], do: piece) do
+        [] ->
+          unseen
+
+        # One line a kind: a piece out of sight now says enough.
+        pieces when unseen == [] ->
+          [{"pieces_unseen", "#{length(pieces)} piece(s) not detected since the start"}]
+
+        _pieces ->
+          unseen
+      end
+
     pairing =
       if s[:pairing_flag] != nil,
         do: [{"pairing_changed", "The pairing changed under this game"}],

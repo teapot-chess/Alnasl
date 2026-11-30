@@ -25,7 +25,9 @@ defmodule Alnasl.Games do
     "arbiter" => :arbiter,
     "imported" => :imported,
     "capture" => :capture,
-    "memory" => :memory
+    "memory" => :memory,
+    "took_unseen" => :took_unseen,
+    "as_if_empty" => :as_if_empty
   }
 
   # --- finding a game ----------------------------------------------------------
@@ -711,6 +713,88 @@ defmodule Alnasl.Games do
   """
   def choose_start(%Game{start_chosen: true} = game), do: game
   def choose_start(%Game{} = game), do: save(game, %{start_chosen: true})
+
+  # --- a piece missing from the start --------------------------------------------
+
+  @colours %{"w" => :w, "b" => :b}
+  @kinds %{"p" => :p, "n" => :n, "b" => :b, "r" => :r, "q" => :q, "k" => :k}
+
+  @doc """
+  The pieces of the starting position the board never showed and the game
+  was followed as if they stood there (`Alnasl.Tracker`, "A piece missing
+  from the start"): `[%{square, piece, ack}]`, `ack` once the arbiter said
+  "Piece not detected". Kept with the game, so that it outlasts a restart
+  of the box and the end of the game, until the piece turns up, moves, is
+  taken, or the arbiter answers otherwise.
+  """
+  def missing(%Game{missing: nil}), do: []
+
+  def missing(%Game{missing: json}) do
+    case Jason.decode(json) do
+      {:ok, list} when is_list(list) ->
+        for %{"square" => sq, "colour" => c, "piece" => k} = m <- list,
+            is_integer(sq) and is_map_key(@colours, c) and is_map_key(@kinds, k),
+            do: %{square: sq, piece: {@colours[c], @kinds[k]}, ack: m["ack"] == true}
+
+      _broken ->
+        []
+    end
+  end
+
+  @doc """
+  The pieces missing from the start are now `pieces` (`[%{square, piece}]`,
+  the tracker's): an answer the arbiter gave about a piece still missing is
+  kept. Saved only when something changed.
+  """
+  def put_missing(%Game{} = game, pieces) do
+    was = missing(game)
+    acked = for %{ack: true, square: sq} <- was, do: sq
+
+    now =
+      pieces
+      |> Enum.sort_by(& &1.square)
+      |> Enum.map(&%{square: &1.square, piece: &1.piece, ack: &1.square in acked})
+
+    if now == Enum.sort_by(was, & &1.square), do: game, else: save_missing(game, now)
+  end
+
+  @doc "\"Piece not detected\": the arbiter has seen the warning; the fact stays."
+  def ack_missing(%Game{} = game) do
+    case missing(game) do
+      [] -> game
+      list -> save_missing(game, Enum.map(list, &%{&1 | ack: true}))
+    end
+  end
+
+  @doc """
+  "Played without this piece (odds)": the game starts from `fen`, chosen by
+  the arbiter, with the moves it has, as `sans` (the same moves, written as
+  they read from there). Times, flags and everything else about each move
+  stay; "made while a piece stood unseen" goes, there being no such piece.
+  """
+  def play_without(%Game{} = game, fen, sans) do
+    plies =
+      game.plies
+      |> Jason.decode!()
+      |> Enum.zip(sans)
+      |> Enum.map(fn {ply, san} ->
+        %{ply | "san" => san} |> Map.update("flags", [], &(&1 -- ["unseen"]))
+      end)
+
+    save(game, %{plies: plies, start_fen: fen, start_chosen: true, missing: nil})
+  end
+
+  defp save_missing(game, []), do: save(game, %{missing: nil})
+
+  defp save_missing(game, list) do
+    json =
+      Jason.encode!(
+        for %{square: sq, piece: {c, k}, ack: ack} <- list,
+            do: %{"square" => sq, "colour" => to_string(c), "piece" => to_string(k), "ack" => ack}
+      )
+
+    save(game, %{missing: json})
+  end
 
   @doc """
   A game the box began from a starting position set up wrong

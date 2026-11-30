@@ -476,6 +476,9 @@ defmodule AlnaslWeb.RoundLive do
       # not call that waiting for the start, nor draw the position it should be.
       wrong_start: wrong_start(snap, state),
       unseen: (snap && snap[:unseen]) || [],
+      # Pieces missing from the start, followed as if there: also after
+      # the game, until the arbiter answers.
+      missing: (snap && snap[:missing]) || (game && Alnasl.Games.missing(game)) || [],
       dead: (snap && snap[:dead]) || [],
       confused: (snap && snap[:confused]) || [],
       # An alarm that has a name: a move out of turn, a move that is not one.
@@ -1626,6 +1629,11 @@ defmodule AlnaslWeb.RoundLive do
           id={"tile-confused-#{@tile.dom}-#{square}"}
           class="flag plain"
         >{AlnaslWeb.Words.confused(entry)}</span>
+        <span
+          :for={piece <- @tile.missing}
+          id={"tile-missing-#{@tile.dom}-#{piece.square}"}
+          class={["flag", piece.ack && "plain"]}
+        >{AlnaslWeb.Words.missing(piece)}</span>
         <span :for={piece <- @tile.unseen} id={"tile-unseen-#{@tile.dom}"} class="flag">{AlnaslWeb.Words.unseen(
           piece
         )}</span> <.state state={shown_state(@tile)} />

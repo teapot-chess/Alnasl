@@ -176,6 +176,7 @@ defmodule AlnaslWeb.GameLive do
       start_fen: game.start_fen || Chess.start_fen(),
       candidates: [],
       unseen: [],
+      missing: Games.missing(game),
       clock: nil,
       white: game.white,
       black: game.black,
@@ -497,6 +498,47 @@ defmodule AlnaslWeb.GameLive do
 
         {:error, _message} ->
           {:error, gettext("That position cannot be played: each side needs one king.")}
+      end
+    end)
+  end
+
+  # A piece missing from the start: "Piece not detected" - the game goes on
+  # as if it stood there, and the warning has been seen.
+  def handle_event("missing_ack", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.missing_ack(board.id) do
+        :ok ->
+          {:info,
+           gettext(
+             "Noted: the piece was not detected, and the game goes on as if it stood there."
+           )}
+
+        {:error, _other} ->
+          {:error, gettext("No piece is missing from the start of this game any more.")}
+      end
+    end)
+  end
+
+  # "Played without this piece (odds)": the game starts without it.
+  def handle_event("play_without", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.play_without(board.id) do
+        :ok ->
+          {:info,
+           gettext(
+             "The game now starts without that piece. Its moves are kept, and the results site, OpenPairings and the PGN file get the new start."
+           )}
+
+        {:error, {ply, san}} when is_integer(ply) ->
+          {:error,
+           gettext(
+             "Nothing changed: without that piece, move %{n} (%{move}) is not legal, so the game cannot have been played without it.",
+             n: div(ply + 1, 2),
+             move: san
+           )}
+
+        {:error, _other} ->
+          {:error, gettext("No piece is missing from the start of this game any more.")}
       end
     end)
   end
@@ -1214,6 +1256,11 @@ defmodule AlnaslWeb.GameLive do
                 id={"game-unseen-#{index}"}
                 class="flag"
               >{Words.unseen(piece)}</span>
+              <span
+                :for={piece <- @view.snap[:missing] || []}
+                id={"game-missing-#{piece.square}"}
+                class={["flag", piece.ack && "plain"]}
+              >{Words.missing(piece)}</span>
               <span :if={@board} class="note">{@board.name} · {Words.driver(@board.driver)}</span>
             </div>
 
@@ -1350,6 +1397,51 @@ defmodule AlnaslWeb.GameLive do
                   "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
                 )}
               </p>
+            </div>
+          </div>
+
+          <div
+            :if={@view.snap[:missing] not in [nil, []]}
+            id="missing-help"
+            class={["alarm", Enum.any?(@view.snap.missing, &(not &1.ack)) && "warn"]}
+            role="status"
+          >
+            <.icon name={if Enum.any?(@view.snap.missing, &(not &1.ack)), do: "warning", else: "help"} />
+            <div>
+              <b :for={piece <- @view.snap.missing}>{Words.missing(piece)}</b>
+              <p>
+                {gettext(
+                  "The board never showed this piece on its starting square. The game was followed as if it stood there: it is put back when it appears there, and a move by it counts when it appears where it can go."
+                )}
+              </p>
+              <p :if={Enum.all?(@view.snap.missing, & &1.ack)} class="note">
+                {gettext("You said the piece was there but not detected.")}
+              </p>
+              <%= if @may_arbiter do %>
+                <.button
+                  :if={Enum.any?(@view.snap.missing, &(not &1.ack))}
+                  id="missing-ack"
+                  small
+                  phx-click="missing_ack"
+                  data-confirm={
+                    gettext(
+                      "The piece stood on its square and the board did not detect it? The game goes on as if it stands there, and this note stays."
+                    )
+                  }
+                  class="mt-3"
+                >{gettext("Piece not detected")}</.button>
+                <.button
+                  id="play-without"
+                  small
+                  phx-click="play_without"
+                  data-confirm={
+                    gettext(
+                      "The game was played without this piece, as an odds game? The game then starts from the starting position without it, and keeps its moves if they are all legal from there. The results site, OpenPairings and the PGN file get the new start."
+                    )
+                  }
+                  class="mt-3"
+                >{gettext("Played without this piece (odds)")}</.button>
+              <% end %>
             </div>
           </div>
 
@@ -2057,7 +2149,7 @@ defmodule AlnaslWeb.GameLive do
         # `:alone` and `:rewritten` are said in words: the notice, and
         # "read as d3" beside the move.
         flags: ply.flags -- [:long_gap, :unseen, :alone, :rewritten],
-        mark: Enum.find([:guessed, :recovered], &(&1 in ply.flags)),
+        mark: Enum.find([:guessed, :recovered, :took_unseen], &(&1 in ply.flags)),
         read: if(:rewritten in ply.flags, do: ply[:read])
       )
 
@@ -2071,7 +2163,7 @@ defmodule AlnaslWeb.GameLive do
         @index == @at && "at",
         @flags != [] && "flagged",
         @mark == :guessed && "guess",
-        @mark == :recovered && "rec"
+        @mark in [:recovered, :took_unseen] && "rec"
       ]}
       phx-click="goto"
       phx-value-ply={@index}

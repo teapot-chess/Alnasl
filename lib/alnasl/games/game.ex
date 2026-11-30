@@ -37,6 +37,9 @@ defmodule Alnasl.Games.Game do
     # The arbiter chose `start_fen` (`Alnasl.Games.choose_start/1`); the box
     # only ever takes one from the board.
     field :start_chosen, :boolean, default: false
+    # Pieces of the start the board never showed and the game was followed
+    # as if they stood there: JSON (`Alnasl.Games.missing/1`), `nil` for none.
+    field :missing, :string
     field :plies, :string, default: "[]"
     field :status, :string, default: "live"
     field :result, :string
