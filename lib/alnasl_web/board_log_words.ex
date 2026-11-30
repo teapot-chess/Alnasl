@@ -54,6 +54,28 @@ defmodule AlnaslWeb.BoardLogWords do
     gettext("The board says who it is: %{parts}.", parts: parts)
   end
 
+  defp line("line.lost", d) do
+    case d[:why] do
+      :gone ->
+        gettext(
+          "The line to the board went: the cable or the USB adapter is out. Opening it again."
+        )
+
+      :not_answering ->
+        gettext(
+          "The line to the board went: the USB adapter stopped answering. Opening it again."
+        )
+
+      :stopped ->
+        gettext(
+          "The line to the board went: the program that reads the serial port stopped. Opening it again."
+        )
+
+      _other ->
+        gettext("The line to the board went. Opening it again.")
+    end
+  end
+
   defp line("poll.deaf", d),
     do:
       gettext(

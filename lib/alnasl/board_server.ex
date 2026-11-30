@@ -581,6 +581,19 @@ defmodule Alnasl.BoardServer do
     state |> livechess_result() |> dirty()
   end
 
+  # Why the line went (Arkab 0.7.8): the cable, a silent adapter, or the
+  # program between it and us. The arbiter's log already said the board
+  # stopped answering (`:disconnected` comes first); the reason is for the
+  # debug log, so the arbiter does not read one loss twice. Arkab's own
+  # English detail goes along as the technical line. Bridged boards never
+  # hear it: the bridge protocol does not carry it.
+  defp driver_event(state, {:line_lost, %{why: why} = lost}, _t) do
+    why = if why in [:gone, :not_answering, :stopped], do: why, else: :other
+    detail = lost[:detail]
+    dbg(state, :connection, "line.lost", %{why: why}, detail && to_string(detail), :warn)
+    state
+  end
+
   defp driver_event(state, _other, _t), do: state
 
   @decided ["1-0", "0-1", "1/2-1/2"]
