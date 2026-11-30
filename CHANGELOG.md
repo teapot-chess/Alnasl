@@ -19,6 +19,11 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-11-30
+
+- [Fix] **One press is one press again.** Seen in the hall on both boards of a daisy chain: the clock's lever and its times agreed, and its note of whose turn it was said the opposite, all evening. Alnasl worked that out afresh after every press and counted two presses nobody had made each time: "pressed 3 times for 1 move", "4 times for 2 moves", a "Move missing?" for a second after nearly every move. It now learns once that such a clock names the waiting side, and keeps that in mind until the times say otherwise. A single reading that merely looks like two missed presses warns nobody until the next one agrees.
+- [Fix] **And White's time is White's.** The same confusion gave the times to the wrong players: in the recordings, every move on one of those boards carried them swapped, and the other board's, which had been right, were turned round after Black's first move. This holds whichever side of the table the clock stands on. A game already played keeps the times it was saved with; the board's recording still has the true ones.
+
 ## [0.27.0] - 2026-11-30
 
 - [Feature] **A piece missing from the start is assumed out loud.** Seen in the hall: the b2 pawn missing from the start, the game played anyway, and the pawn turning up on b3 twenty-odd minutes later. The box already followed that game, quietly and for one piece only, with a "not seen" warning a restart forgot and nothing the arbiter could say to it. Before the first move nothing changes: one or two pieces missing from their own starting squares are still "Wrong start position", and nothing is saved as a start. Once a move is made over them, Alnasl assumes they stand on their squares, follows and sends the game as if they did, and says so in orange on the board's page, the Live tile, the "Ready for round N?" checks and the debug log: "b2 pawn not detected; assumed to be there". The piece appearing on its square ends it without a move; appearing where it can go, on its side's turn, is its move. Kings, three pieces, and anything swapped, extra or misplaced are setup mistakes exactly as before.

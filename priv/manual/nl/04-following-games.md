@@ -39,6 +39,8 @@ Alleen borden die hier bestaan krijgen een tegel: een bord van deze zaal dat op 
 
 De klok mag op beide manieren staan: Alnasl leidt het af. Voor de eerste zet, met de stukken in de beginstelling, is de kant die gestart wordt die van wit. Tijdens de partij betekenen twee drukken na elkaar die de tijd van de verkeerde speler laten lopen, boven een bord dat met de partij overeenkomt, dat de klok andersom staat: vanaf dan worden zijn tijden andersom gelezen, de zetten sindsdien krijgen hun tijden omgewisseld, en het logboek zegt het. Een zet die het bord miste kan hier niet voor doorgaan, want dan komt het bord niet overeen met de partij.
 
+Een klok zegt ook welke kant loopt, en dat kan fout zijn: sommige noemen de hele partij de wachtende kant. De tijden beslissen: de tijd die daalt, is de tijd die loopt. Alnasl merkt dit binnen enkele seconden na het starten van de klok en onthoudt het, zodat zo'n klok geen extra drukken en geen "Zet ontbreekt?" oplevert.
+
 ## Een partij die de klok start {#clock-starts}
 
 De klok indrukken start de partij vanuit wat er op het bord staat, niet alleen vanuit de beginstelling. Wordt de klok gestart (of ingedrukt) boven een partij zonder zet, op een bord dat iets anders toont, dan geeft Alnasl zichzelf twee seconden om een eerste zet te zien die het begrijpt, en dan:

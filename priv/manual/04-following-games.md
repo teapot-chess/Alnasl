@@ -39,6 +39,8 @@ Only boards that exist here get a tile: a board of this hall seated on that boar
 
 The clock can stand either way round: Alnasl works it out. Before the first move, with the pieces in the starting position, the side that is started is White's. During the game, two presses in a row that leave the wrong player's time running, over a board that matches the game, mean the clock stands the other way round: from then on its times are read the other way, the moves since have their times swapped, and the log says so. A move missed by the board cannot pass for this, because the board then does not match the game.
 
+A clock also says whose side is running, and it can say it wrong: some name the waiting side all game. The times settle it: the one that goes down is the one that runs. Alnasl notices within a few seconds of the clock being started and remembers it, so such a clock adds no presses and no "Move missing?".
+
 ## A game the clock starts {#clock-starts}
 
 Pressing the clock starts the game from whatever stands on the board, not only from the starting position. When the clock is started (or pressed) over a game without a move, on a board that shows something else, Alnasl gives itself two seconds to see a first move it understands, then:

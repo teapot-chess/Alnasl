@@ -82,8 +82,9 @@ defmodule Alnasl.Session do
 
   def handle(%__MODULE__{} = session, t, {:clock, reading}) do
     {session, reading, reoriented?} = orient_at_start(session, reading)
-    counted = session.clock.presses
+    counted = Clock.sure_presses(session.clock)
     {clock, pressed?} = Clock.update(session.clock, t, reading)
+    {session, clock} = orient_learned(session, clock)
 
     # The press that puts a wrongly started clock right before the first
     # move is somebody setting the clock, not a move: it is not counted
@@ -106,7 +107,7 @@ defmodule Alnasl.Session do
         tracker:
           Tracker.presses(
             session.tracker,
-            if(Clock.present?(clock), do: clock.presses),
+            if(Clock.present?(clock), do: Clock.sure_presses(clock)),
             t
           )
     }
@@ -114,7 +115,7 @@ defmodule Alnasl.Session do
     # Presses the lever did not show but the times did (two between two
     # readings, `Clock.hidden_presses/2`) are presses all the same: the
     # board is looked at again as on any press.
-    pressed? = pressed? or clock.presses > counted
+    pressed? = pressed? or Clock.sure_presses(clock) > counted
 
     {session, events} =
       cond do
@@ -186,7 +187,7 @@ defmodule Alnasl.Session do
         else: {session.swapped?, clock}
 
     started = if clock.running in [:white, :black], do: clock.running
-    clock = %{clock | presses: 0, started: started}
+    clock = %{clock | presses: 0, suspect?: false, started: started}
 
     events =
       if(session.missing?, do: [{:warning_cleared, :move_missing}], else: []) ++
@@ -247,7 +248,7 @@ defmodule Alnasl.Session do
   defp orient_at_start(session, reading) do
     reading = turn(reading, session.swapped?)
     tracker = session.tracker
-    running = Map.get(reading, :running, :none)
+    running = Clock.named(session.clock, Map.get(reading, :running, :none))
 
     if tracker.plies == [] and tracker.raw != nil and tracker.raw == tracker.pos.board and
          running in [:white, :black] and running != to_move(tracker) do
@@ -265,6 +266,24 @@ defmodule Alnasl.Session do
       {session, reading, false}
     end
   end
+
+  # The clock has just learned that its flag names the waiting side
+  # (`Alnasl.Clock`), so the side that is running is not the one the
+  # orientation above was decided on. Over a game that has not begun it is
+  # decided again at once, before the clock alarm can look at a half-turned
+  # clock.
+  defp orient_learned(%{tracker: %{plies: []} = tracker} = session, clock) do
+    if clock.crossed? != session.clock.crossed? and tracker.raw != nil and
+         tracker.raw == tracker.pos.board and clock.running in [:white, :black] and
+         clock.running != to_move(tracker) do
+      session = %{session | swapped?: not session.swapped?, mismatches: 0, oriented_from: 0}
+      {session, swap_clock(clock)}
+    else
+      {session, clock}
+    end
+  end
+
+  defp orient_learned(session, clock), do: {session, clock}
 
   defp watch_sides(session, events) do
     tracker = session.tracker
@@ -391,7 +410,7 @@ defmodule Alnasl.Session do
   end
 
   defp check_missing(session, events) do
-    presses = session.clock.presses
+    presses = Clock.sure_presses(session.clock)
     plies = length(session.tracker.plies)
     missing? = Clock.present?(session.clock) and presses >= plies + 2
 
