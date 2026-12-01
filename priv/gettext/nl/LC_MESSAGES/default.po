@@ -11889,7 +11889,7 @@ msgstr[1] "nog %{count} borden"
 #: lib/alnasl_web/components/attention_components.ex:209
 #, elixir-autogen, elixir-format
 msgid "%{h} h %{m} min"
-msgstr "%{h} u %{m} min"
+msgstr "%{h} uur %{m} min"
 
 #: lib/alnasl_web/components/attention_components.ex:206
 #, elixir-autogen, elixir-format
