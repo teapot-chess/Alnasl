@@ -19,7 +19,7 @@ defmodule AlnaslWeb.PgnLive do
 
   use AlnaslWeb, :live_view
 
-  alias Alnasl.{Boards, Games, Pgn, Tournaments}
+  alias Alnasl.{Boards, Games, Pgn, PgnMatch, Tournaments}
   alias AlnaslWeb.Scope
 
   # Boards speak several times a second between them; the list of stored games
@@ -44,6 +44,11 @@ defmodule AlnaslWeb.PgnLive do
        round: first.round,
        confirm: nil,
        verdicts: %{},
+       matches: %{},
+       done: %{},
+       by: :names,
+       confirm_all: nil,
+       paired?: false,
        refresh_due?: false
      )
      |> assign(paste_form: to_form(%{"text" => ""}, as: :paste), targets: %{})
@@ -59,6 +64,7 @@ defmodule AlnaslWeb.PgnLive do
       stored: Games.list(tid, round),
       rounds: Enum.uniq(Tournaments.rounds(tid) ++ Games.rounds(tid) ++ [round]) |> Enum.sort(),
       numbers: tid |> Tournaments.boards(round) |> Enum.map(& &1.board),
+      paired?: Tournaments.rounds(tid) != [],
       shown: shown,
       names:
         Map.new(shown, &{&1.id, Tournaments.title(&1) || gettext("The hall's own tournament")})
@@ -72,7 +78,53 @@ defmodule AlnaslWeb.PgnLive do
       Enum.with_index(socket.assigns.games |> Enum.map(&elem(&1, 0)) |> Kernel.++(games), 1)
       |> Enum.map(fn {g, i} -> {g, i} end)
 
-    assign(socket, games: indexed, problems: socket.assigns.problems ++ problems, confirm: nil)
+    socket
+    |> assign(games: indexed, problems: socket.assigns.problems ++ problems, confirm: nil)
+    |> rematch()
+  end
+
+  # Every game held is looked up among the pairings. The page moves to the
+  # round most of them belong to, and the boards they surely have are chosen
+  # for them: what is left to do is to look and say yes.
+  defp rematch(socket) do
+    %{tid: tid, round: round, games: games, by: by} = socket.assigns
+    matches = PgnMatch.match(tid, games, round, by)
+
+    case PgnMatch.dominant_round(matches) do
+      found when is_integer(found) and found != round ->
+        socket |> assign(matches: matches, round: found, confirm: nil) |> load() |> chosen()
+
+      _same ->
+        chosen(assign(socket, matches: matches))
+    end
+  end
+
+  # The boards of the round on the page that the matches settle, under what
+  # the arbiter has chosen by hand.
+  defp chosen(socket) do
+    auto = auto_targets(socket.assigns.matches, socket.assigns.round)
+    assign(socket, targets: Map.merge(auto, socket.assigns.targets))
+  end
+
+  defp auto_targets(matches, round),
+    do:
+      for({i, %{sure?: true, round: ^round, board: board}} <- matches, into: %{}, do: {i, board})
+
+  # What `attach_all` would do: `[{index, game, round, board}]` for every game
+  # not yet attached that has a board - chosen by hand, or surely found.
+  defp placements(assigns) do
+    for {game, i} <- assigns.games,
+        not is_map_key(assigns.done, i),
+        {round, board} <- [place(assigns, i)],
+        do: {i, game, round, board}
+  end
+
+  defp place(assigns, i) do
+    case {assigns.targets[i], assigns.matches[i]} do
+      {board, _match} when is_integer(board) -> {assigns.round, board}
+      {_none, %{sure?: true, round: round, board: board}} -> {round, board}
+      _unplaced -> nil
+    end
   end
 
   # --- events ------------------------------------------------------------------
@@ -118,21 +170,50 @@ defmodule AlnaslWeb.PgnLive do
   end
 
   def handle_event("clear", _params, socket),
-    do: {:noreply, assign(socket, games: [], problems: [], confirm: nil, verdicts: %{})}
+    do:
+      {:noreply,
+       assign(socket,
+         games: [],
+         problems: [],
+         confirm: nil,
+         confirm_all: nil,
+         verdicts: %{},
+         matches: %{},
+         done: %{}
+       )}
 
   def handle_event("pick_tournament", %{"tournament_id" => value}, socket) do
     with {tid, ""} <- Integer.parse(value), %{} = tournament <- Tournaments.get(tid) do
       {:noreply,
        socket
-       |> assign(tid: tournament.id, round: tournament.round, confirm: nil, targets: %{})
-       |> load()}
+       |> assign(
+         tid: tournament.id,
+         round: tournament.round,
+         confirm: nil,
+         confirm_all: nil,
+         targets: %{},
+         matches: %{},
+         done: %{}
+       )
+       |> load()
+       |> rematch()}
     else
       _none -> {:noreply, socket}
     end
   end
 
   def handle_event("round", %{"round" => round}, socket) do
-    {:noreply, socket |> assign(round: int(round, socket.assigns.round), confirm: nil) |> load()}
+    round = int(round, socket.assigns.round)
+
+    {:noreply,
+     socket
+     |> assign(
+       round: round,
+       confirm: nil,
+       confirm_all: nil,
+       targets: auto_targets(socket.assigns.matches, round)
+     )
+     |> load()}
   end
 
   def handle_event("target", %{"index" => index, "board_no" => board_no}, socket) do
@@ -221,7 +302,10 @@ defmodule AlnaslWeb.PgnLive do
 
     {:noreply,
      socket
-     |> assign(confirm: nil)
+     |> assign(
+       confirm: nil,
+       done: Map.put(socket.assigns.done, i, {socket.assigns.round, number})
+     )
      |> put_flash(
        :info,
        gettext(
@@ -234,6 +318,61 @@ defmodule AlnaslWeb.PgnLive do
   end
 
   def handle_event("attach", _params, socket), do: {:noreply, socket}
+
+  # Every game that has a board, in one go - after saying how many boards
+  # already hold a game that this replaces.
+  def handle_event("ask_attach_all", _params, socket) do
+    case placements(socket.assigns) do
+      [] ->
+        {:noreply, put_flash(socket, :error, gettext("No game has a board yet."))}
+
+      placed ->
+        asked =
+          for {i, _game, round, board} <- placed,
+              do: {i, round, board, Games.current(socket.assigns.tid, round, board)}
+
+        {:noreply, assign(socket, confirm: nil, confirm_all: asked)}
+    end
+  end
+
+  # Who plays, or what the game's own Round and Board tags say.
+  def handle_event("match_by", %{"by" => by}, socket) when by in ~w(names tag) do
+    {:noreply,
+     socket
+     |> assign(by: String.to_existing_atom(by), targets: %{}, confirm_all: nil, confirm: nil)
+     |> rematch()}
+  end
+
+  def handle_event("cancel_attach_all", _params, socket),
+    do: {:noreply, assign(socket, confirm_all: nil)}
+
+  def handle_event("attach_all", _params, %{assigns: %{confirm_all: [_ | _] = asked}} = socket) do
+    done =
+      Enum.reduce(asked, socket.assigns.done, fn {i, round, board, _existing}, done ->
+        case Enum.find(socket.assigns.games, fn {_game, n} -> n == i end) do
+          {game, _i} ->
+            {:ok, _stored} = Boards.attach_pgn(socket.assigns.tid, round, board, game)
+            Map.put(done, i, {round, board})
+
+          nil ->
+            done
+        end
+      end)
+
+    {:noreply,
+     socket
+     |> assign(confirm_all: nil, done: done)
+     |> put_flash(
+       :info,
+       gettext(
+         "%{n} game(s) are now boards of their rounds, and on their way to the results site.",
+         n: map_size(done) - map_size(socket.assigns.done)
+       )
+     )
+     |> load()}
+  end
+
+  def handle_event("attach_all", _params, socket), do: {:noreply, socket}
 
   def handle_event("compare", %{"index" => index}, socket) do
     with {game, i} <- find(socket, index),
@@ -278,6 +417,12 @@ defmodule AlnaslWeb.PgnLive do
   `simulate_all` the run of numbers it is about to take.
   """
   def board_numbers("attach", _params, %{confirm: {_i, number, _existing}}), do: [number]
+
+  def board_numbers("ask_attach_all", _params, assigns),
+    do: assigns |> placements() |> Enum.map(&elem(&1, 3))
+
+  def board_numbers("attach_all", _params, %{confirm_all: [_ | _] = asked}),
+    do: Enum.map(asked, &elem(&1, 2))
 
   def board_numbers("ask_attach", %{"index" => index}, assigns) do
     case assigns.targets[int(index, 0)] do
@@ -325,6 +470,8 @@ defmodule AlnaslWeb.PgnLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, ready: placements(assigns))
+
     ~H"""
     <Layouts.app
       flash={@flash}
@@ -498,6 +645,42 @@ defmodule AlnaslWeb.PgnLive do
       </div>
 
       <div
+        :if={@confirm_all}
+        id="attach-all-confirm"
+        class="alarm warn"
+        role="alertdialog"
+        aria-labelledby="attach-all-title"
+      >
+        <.icon name="warning" />
+        <div>
+          <% replaced =
+            Enum.count(@confirm_all, fn {_i, _r, _b, existing} ->
+              existing && existing.plies != "[]"
+            end) %>
+          <b id="attach-all-title">{gettext("Attach %{n} games to their boards?",
+            n: length(@confirm_all)
+          )}</b>
+          <p :if={replaced > 0}>
+            {gettext(
+              "%{n} of those boards already hold a game with moves. It will be replaced, here and on the results site.",
+              n: replaced
+            )}
+          </p>
+
+          <p :if={replaced == 0}>
+            {gettext("They will be sent to the results site as those boards' games.")}
+          </p>
+
+          <div class="row mt-3">
+            <.button :if={@may_arbiter} id="attach-all-yes" variant="primary" phx-click="attach_all">{gettext(
+              "Yes, attach them"
+            )}</.button>
+            <.button id="attach-all-no" phx-click="cancel_attach_all">{gettext("No")}</.button>
+          </div>
+        </div>
+      </div>
+
+      <div
         :if={@confirm}
         id="attach-confirm"
         class="alarm warn"
@@ -547,6 +730,46 @@ defmodule AlnaslWeb.PgnLive do
           <.button id="clear-games" small phx-click="clear">{gettext("Clear")}</.button>
         </:actions>
 
+        <div id="pgn-match" class="callout pad">
+          <form id="match-by-form" phx-change="match_by" class="row">
+            <label for="match-by" class="note">{gettext("Find the board by")}</label>
+            <select id="match-by" name="by" class="input fit">
+              <option value="names" selected={@by == :names}>{gettext("who plays")}</option>
+              <option value="tag" selected={@by == :tag}>
+                {gettext("the game's Round tag (round and board)")}
+              </option>
+            </select>
+          </form>
+
+          <%= cond do %>
+            <% @ready != [] -> %>
+              <p>
+                <.icon name="ok" />
+                {gettext("%{n} of %{total} game(s) found their board, in round %{rounds}.",
+                  n: length(@ready),
+                  total: length(@games),
+                  rounds:
+                    @ready |> Enum.map(&elem(&1, 2)) |> Enum.uniq() |> Enum.sort() |> Enum.join(", ")
+                )}
+              </p>
+              <.button :if={@may_arbiter} id="attach-all" variant="primary" phx-click="ask_attach_all">
+                {gettext("Attach %{n} games to their boards", n: length(@ready))}
+              </.button>
+            <% @paired? and map_size(@done) < length(@games) -> %>
+              <p>
+                {gettext(
+                  "None of these games could be matched to a board of the pairings. Choose the boards below."
+                )}
+              </p>
+            <% @paired? -> %>
+              <p><.icon name="ok" /> {gettext("Every game is attached.")}</p>
+            <% true -> %>
+              <p>
+                {gettext("This tournament has no pairings to match against. Choose the boards below.")}
+              </p>
+          <% end %>
+        </div>
+
         <div class="table-wrap">
           <table id="games-table">
             <thead>
@@ -572,6 +795,13 @@ defmodule AlnaslWeb.PgnLive do
                 <td>
                   {game.headers["White"] || "?"} - {game.headers["Black"] || "?"}
                   <div class="note">{game.headers["Event"]} {game.headers["Date"]}</div>
+                  <.found
+                    id={"match-#{i}"}
+                    found={@matches[i]}
+                    done={@done[i]}
+                    paired?={@paired?}
+                    tid={@tid}
+                  />
                   <.verdict :if={@verdicts[i]} id={"verdict-#{i}"} verdict={@verdicts[i]} />
                 </td>
 
@@ -626,6 +856,98 @@ defmodule AlnaslWeb.PgnLive do
     </Layouts.app>
     """
   end
+
+  # What the page made of one game: where it belongs, or why it does not know.
+  attr :id, :string, required: true
+  attr :found, :any, default: nil
+  attr :done, :any, default: nil
+  attr :paired?, :boolean, default: false
+  attr :tid, :integer, default: nil
+
+  defp found(%{done: {round, board}} = assigns) do
+    assigns = assign(assigns, round: round, board: board)
+
+    ~H"""
+    <div id={@id}>
+      <.badge tone="ok" icon="ok">
+        {gettext("Attached: board %{b} of round %{r}", b: @board, r: @round)}
+      </.badge>
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: how, round: round, board: board}} = assigns)
+       when how in [:straight, :reversed] do
+    assigns = assign(assigns, how: how, round: round, board: board)
+
+    ~H"""
+    <div id={@id}>
+      <.badge :if={@how == :straight} tone="ok" icon="ok">
+        {gettext("Round %{r}, board %{b}", r: @round, b: @board)}
+      </.badge>
+      <.badge :if={@how == :reversed} tone="warn" icon="warning">
+        {gettext("Round %{r}, board %{b}, colours reversed", r: @round, b: @board)}
+      </.badge>
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: :tag, sure?: true, round: round, board: board}} = assigns) do
+    assigns = assign(assigns, round: round, board: board)
+
+    ~H"""
+    <div id={@id}>
+      <.badge tone="ok" icon="ok">
+        {gettext("Round %{r}, board %{b}, as the PGN says", r: @round, b: @board)}
+      </.badge>
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: :tag, board: board}} = assigns) do
+    assigns = assign(assigns, board: board)
+
+    ~H"""
+    <div id={@id} class="note">
+      {gettext("The PGN says board %{b}, but its players are not paired there.", b: @board)}
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: :ambiguous, options: options}} = assigns) do
+    assigns =
+      assign(assigns, rounds: options |> Enum.map(&elem(&1, 0)) |> Enum.sort() |> Enum.join(", "))
+
+    ~H"""
+    <div id={@id}>
+      <.badge tone="warn" icon="warning">
+        {gettext("These two play in rounds %{rounds}: choose the round, then the board",
+          rounds: @rounds
+        )}
+      </.badge>
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: :duplicate, with: others}} = assigns) do
+    assigns = assign(assigns, others: Enum.join(others, ", "))
+
+    ~H"""
+    <div id={@id}>
+      <.badge tone="warn" icon="warning">
+        {gettext("Game %{others} fits the same board: choose one by hand", others: @others)}
+      </.badge>
+    </div>
+    """
+  end
+
+  defp found(%{found: %{how: :none}, paired?: true} = assigns) do
+    ~H"""
+    <div id={@id} class="note">{gettext("No pairing has these two players.")}</div>
+    """
+  end
+
+  defp found(assigns), do: ~H"<span></span>"
 
   attr :id, :string, required: true
   attr :verdict, :any, required: true

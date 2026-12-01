@@ -41,7 +41,7 @@ The connections, honestly: for the results site and for every other destination,
 
 ## PGN {#pgn}
 
-Read PGN files or paste moves (they are checked for legality). Attach a game that was not captured to its board, after asking. Compare a scoresheet with the captured game and see the first difference. Export a game, or "Whole round as PGN" for the bulletin, or "All games as PGN" for the whole tournament. The games listed there follow the boards: moves count up without reloading the page. Every PGN Alnasl writes carries the players' Elo, titles and FIDE IDs when the pairing program gave them.
+Read PGN files or paste moves (they are checked for legality). Attach a game that was not captured to its board, after asking. Alnasl looks each game up in the pairings first: it moves the page to the round the games belong to, chooses their boards and says what it found for each (the board, colours reversed, two boards that fit, nobody paired like that). **Attach N games to their boards** attaches them all after saying how many boards already hold a game. **Find the board by** can follow the game's own Round tag instead (`1.4` is round 1, board 4), whoever the players are. A game it could not place is attached board by board, as before. Compare a scoresheet with the captured game and see the first difference. Export a game, or "Whole round as PGN" for the bulletin, or "All games as PGN" for the whole tournament. The games listed there follow the boards: moves count up without reloading the page. Every PGN Alnasl writes carries the players' Elo, titles and FIDE IDs when the pairing program gave them.
 
 ## When something is wrong {#when-something-is-wrong}
 
