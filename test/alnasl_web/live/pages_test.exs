@@ -608,6 +608,11 @@ defmodule AlnaslWeb.PagesTest do
       assert Alnasl.Boards.Board.options(board)["moves"] == ~w(e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5)
       eventually(fn -> sans(board.id) == ~w(e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5) end, 20_000)
 
+      # The list of stored games goes along, with nobody reloading the page.
+      eventually_html(view, fn _ ->
+        view |> element("#stored-4 td.num") |> render() =~ ~r/>\s*4\s*</
+      end)
+
       view |> element("#simulate-all") |> render_click()
       assert length(Boards.list()) == 2
       view |> element("#clear-games") |> render_click()
