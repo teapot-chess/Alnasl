@@ -37,7 +37,11 @@ defmodule Alnasl.DataCase do
   """
   def setup_sandbox(tags) do
     pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Alnasl.Repo, shared: not tags[:async])
-    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+
+    on_exit(fn ->
+      drain_finder()
+      Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
+    end)
 
     # The tests of the pages were written for every page, as an installation
     # that was in use before simple mode came along sees them. A test about
@@ -49,6 +53,15 @@ defmodule Alnasl.DataCase do
     end
 
     :ok
+  end
+
+  # A board that goes tells `Alnasl.Finder`, which belongs to the application
+  # and outlives the test, and which then reads the database on the test's
+  # connection. Taken away in the middle of that, the connection keeps SQLite's
+  # write lock, and some later test fails with `Database busy`. So it is
+  # allowed to finish first.
+  defp drain_finder do
+    if finder = Process.whereis(Alnasl.Finder), do: :sys.get_state(finder, 30_000)
   end
 
   @doc "The box's own tournament: where a test's results page, round and Lichess round are kept."

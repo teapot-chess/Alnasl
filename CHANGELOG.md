@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-01
+
+- [Feature] **Pieces lifted and put back are written down.** Asked for in the hall. A piece picked up in a game and returned to its own square left two lines in the debug log, if anybody had it switched on, and nothing at all if not. The board's page now lists them in blue for whoever may arbitrate: which piece, which square, how long it was in the air, the move number and whose move it was. They are kept across restarts, show blue in the debug log, and are in the Log under **Lifted and put back**, which is the only way to list them there: by the dozen, they would bury everything else. Setting up before the clock runs does not count, nor does anything shorter than a third of a second, nor a hand clearing half the board. The board still cannot tell an adjustment from second thoughts, and a touch without a lift it does not see at all.
+
 ## [0.27.1] - 2026-11-30
 
 - [Fix] **One press is one press again.** Seen in the hall on both boards of a daisy chain: the clock's lever and its times agreed, and its note of whose turn it was said the opposite, all evening. Alnasl worked that out afresh after every press and counted two presses nobody had made each time: "pressed 3 times for 1 move", "4 times for 2 moves", a "Move missing?" for a second after nearly every move. It now learns once that such a clock names the waiting side, and keeps that in mind until the times say otherwise. A single reading that merely looks like two missed presses warns nobody until the next one agrees.

@@ -47,13 +47,17 @@ defmodule Alnasl.Log do
     end
   end
 
-  @doc "The newest lines first. Filters: `:level` (that level and worse), `:kind`, `:board_no`, `:limit`."
+  @doc """
+  The newest lines first. Filters: `:level` (that level and worse), `:kind`,
+  `:except` (a kind's beginning to leave out), `:board_no`, `:limit`.
+  """
   def list(filters \\ []) do
     Event
     |> order_by([e], desc: e.at, desc: e.id)
     |> limit(^Keyword.get(filters, :limit, 300))
     |> filter_level(filters[:level])
     |> filter_kind(filters[:kind])
+    |> filter_except(filters[:except])
     |> filter_board(filters[:board_no])
     |> Repo.all()
   end
@@ -70,6 +74,11 @@ defmodule Alnasl.Log do
     do: where(query, [e], like(e.kind, ^(kind <> "%")))
 
   defp filter_kind(query, _all), do: query
+
+  defp filter_except(query, kind) when is_binary(kind),
+    do: where(query, [e], not like(e.kind, ^(kind <> "%")))
+
+  defp filter_except(query, _none), do: query
 
   defp filter_board(query, no) when is_integer(no), do: where(query, [e], e.board_no == ^no)
   defp filter_board(query, _all), do: query

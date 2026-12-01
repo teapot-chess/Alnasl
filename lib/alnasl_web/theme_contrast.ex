@@ -38,6 +38,7 @@ defmodule AlnaslWeb.ThemeContrast do
     {"ink", "bad-bg"},
     {"reconstructed", "reconstructed-bg"},
     {"guessed", "guessed-bg"},
+    {"touch", "touch-bg"},
     {"reconstructed", "panel"},
     {"guessed", "panel"},
     {"reconstructed", "bg"},

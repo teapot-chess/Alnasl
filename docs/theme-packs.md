@@ -137,6 +137,7 @@ puts it level with the built-in blocks it has to beat:
   --idle: ...; --idle-bg: ...;   /* Waiting, Not set up */
   --reconstructed: ...; --reconstructed-bg: ...; /* a move worked out (orange) */
   --guessed: ...;       --guessed-bg: ...;       /* a move assumed (red) */
+  --touch: ...;         --touch-bg: ...;         /* a piece lifted and put back (blue) */
   --sq-light: ...;  /* the board's light squares */
   --sq-dark: ...;   /* and dark ones */
   --sq-mark: ...;   /* the last move, translucent */

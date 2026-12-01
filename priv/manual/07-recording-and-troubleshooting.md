@@ -16,7 +16,7 @@ The Recordings page shows the boards of the hall you are looking at; tick **All 
 
 ## The Log {#the-log}
 
-What happened, in sentences, with filters: board connected, moves recovered, out of sync, repaired by the arbiter, offline, back. Everything you do on a board's page, a repair or a correction, is in it with the time. It shows this hall's lines (**All my halls** shows the rest), fifty a page, and a search box finds a word in them.
+What happened, in sentences, with filters: board connected, moves recovered, out of sync, repaired by the arbiter, offline, back. Everything you do on a board's page, a repair or a correction, is in it with the time. It shows this hall's lines (**All my halls** shows the rest), fifty a page, and a search box finds a word in them. Pieces lifted and put back ([Lifted and put back](04-following-games.md#lifted)) are left out until you choose **Lifted and put back** in the second filter, and only arbiters are offered it.
 
 ## The board debug log {#board-debug-log}
 

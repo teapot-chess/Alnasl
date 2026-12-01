@@ -97,6 +97,14 @@ De stelling groot, de zettenlijst, en het gereedschap. De pijltoetsen links en r
 
 Als bord en partij uit elkaar gelopen zijn, toont de pagina wat het bord leest naast wat zeker is. Eén geval krijgt een naam: het bord staat in de beginstelling terwijl de partij al zetten heeft. Dat is bijna altijd een nieuwe partij, opgezet op een bord dat nog aan de oude gekoppeld is; start een nieuwe partij met "Nieuwe partij", of zet de stelling terug als de stukken omgevallen zijn.
 
+### Opgetild en teruggezet {#lifted}
+
+Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat onder de zettenlijst bij **Opgetild en teruggezet**, het nieuwste bovenaan en in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Alleen wie in de zaal mag arbitreren ziet dit. De lijst hoort bij de partij en blijft na een herstart bestaan.
+
+Ze telt vanaf het moment dat de klok loopt of de eerste zet gespeeld is, tot de partij een uitslag heeft; stukken die bij het opzetten worden goedgezet, staan er niet in. Ook niet wat korter dan een derde van een seconde van het bord is, en niets zolang er meer dan drie velden tegelijk leeg zijn gemaakt: dan is iemand aan het opruimen. Een teruggenomen zet is een terugname, geen aanraking.
+
+Het bord meldt wat het zag en niets over het waarom: een stuk goedzetten ("j'adoube"), je bedenken en een mouw zien er hetzelfde uit. Een stuk dat aangeraakt maar niet opgetild wordt, ziet het bord niet. Of de regel "aanraken is zetten" geldt, beslist de arbiter, met wat er in de zaal gezien is.
+
 ## Namen op een box zonder OpenPairings {#names}
 
 Een box zonder OpenPairings speelt zijn borden in het eigen toernooi van de box, dus daar vult niets de spelers in. Typ ze op de pagina van het bord: open het bord (klik erop op Live of op Borden), en vul in het paneel "Deze partij", onder "Spelers", "Wit" en "Zwart" in en druk op "De namen opslaan". Alleen een arbiter of de eigenaar ziet het paneel. Op een box zonder accounts ziet iedereen het, wat de schakelaar "Geavanceerde functies tonen" ook zegt. De partij draagt die namen dan overal mee: de uitslagensite, Lichess en de PGN.

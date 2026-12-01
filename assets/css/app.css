@@ -50,6 +50,8 @@
   --reconstructed-bg: #fde6d2;
   --guessed: #b3002d;
   --guessed-bg: #fbdde3;
+  --touch: #14539a;
+  --touch-bg: #e0edfb;
   --sq-light: #ece8dc;
   --sq-dark: #a5b1b8;
   --sq-mark: rgba(214, 178, 30, 0.55);
@@ -93,6 +95,8 @@
     --reconstructed-bg: #3a2210;
     --guessed: #ff8ca0;
     --guessed-bg: #3d141c;
+    --touch: #8cc2f5;
+    --touch-bg: #12293f;
     --sq-light: #c9c6ba;
     --sq-dark: #6f7d86;
     --sq-mark: rgba(238, 200, 60, 0.5);
@@ -123,6 +127,8 @@
   --reconstructed-bg: #fde6d2;
   --guessed: #b3002d;
   --guessed-bg: #fbdde3;
+  --touch: #14539a;
+  --touch-bg: #e0edfb;
   --sq-light: #ece8dc;
   --sq-dark: #a5b1b8;
   --sq-mark: rgba(214, 178, 30, 0.55);
@@ -152,6 +158,8 @@
   --reconstructed-bg: #3a2210;
   --guessed: #ff8ca0;
   --guessed-bg: #3d141c;
+  --touch: #8cc2f5;
+  --touch-bg: #12293f;
   --sq-light: #c9c6ba;
   --sq-dark: #6f7d86;
   --sq-mark: rgba(238, 200, 60, 0.5);
@@ -181,6 +189,8 @@
   --reconstructed-bg: #f8dcc0;
   --guessed: #a8123a;
   --guessed-bg: #f5d9d9;
+  --touch: #14539a;
+  --touch-bg: #e0edfb;
   --sq-light: #eeeed2;
   --sq-dark: #7a9a5e;
   --sq-mark: rgba(214, 178, 30, 0.55);
@@ -210,6 +220,8 @@
   --reconstructed-bg: #352314;
   --guessed: #ff8fa3;
   --guessed-bg: #3a1722;
+  --touch: #8cc2f5;
+  --touch-bg: #12293f;
   --sq-light: #c3cad3;
   --sq-dark: #62748a;
   --sq-mark: rgba(238, 200, 60, 0.5);
@@ -239,6 +251,8 @@
   --reconstructed-bg: #ffe0c2;
   --guessed: #8f0014;
   --guessed-bg: #ffd6dc;
+  --touch: #003a8c;
+  --touch-bg: #d6e6ff;
   --sq-light: #f2f2f2;
   --sq-dark: #7d7d7d;
   --sq-mark: rgba(255, 190, 0, 0.7);
@@ -2216,6 +2230,30 @@ td .mini {
 .log .error .what {
   color: var(--bad);
   font-weight: 650;
+}
+
+/* A piece lifted and put back: blue, with a bar, and the words say it too. */
+.log li.touch {
+  background: var(--touch-bg);
+  box-shadow: inset 4px 0 0 var(--touch);
+}
+
+.log li.touch .what {
+  color: var(--touch);
+  font-weight: 600;
+}
+
+.touch-list {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.log.touch-list li {
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+}
+
+.touch-why {
+  padding: 0 0.95rem;
 }
 
 .log .hidden {

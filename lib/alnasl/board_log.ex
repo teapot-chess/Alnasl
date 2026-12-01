@@ -102,6 +102,7 @@ defmodule Alnasl.BoardLog do
   def cat_of("bridge." <> _), do: :connection
   def cat_of("move." <> _), do: :move
   def cat_of("piece." <> _), do: :move
+  def cat_of("touch." <> _), do: :move
   def cat_of("square." <> _), do: :move
   def cat_of("repair." <> _), do: :move
   def cat_of("clock." <> _), do: :clock

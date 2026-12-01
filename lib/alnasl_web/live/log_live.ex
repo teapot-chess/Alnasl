@@ -36,6 +36,7 @@ defmodule AlnaslWeb.LogLive do
         level: filter["level"],
         kind: filter["kind"],
         board_no: board_no(filter),
+        except: left_out(filter, socket.assigns.may_arbiter),
         limit: @reach
       ]
       |> Log.list()
@@ -55,6 +56,16 @@ defmodule AlnaslWeb.LogLive do
   end
 
   defp all?(filter), do: filter["all"] == "1"
+
+  # Pieces lifted and put back come by the dozen and would push everything
+  # else off the end: listed when asked for by name, and to arbiters only.
+  defp left_out(%{"kind" => "touch." <> _}, true), do: nil
+  defp left_out(_filter, _may_arbiter), do: "touch."
+
+  defp shown?(event, filter, may_arbiter) do
+    left = left_out(filter, may_arbiter)
+    left == nil or not String.starts_with?(event.kind, left)
+  end
 
   # Which boards' lines are shown: those of this hall, or of every hall the
   # account may see (`:all` for whoever sees everything, the box's own lines
@@ -109,7 +120,8 @@ defmodule AlnaslWeb.LogLive do
   @impl true
   def handle_info({:log, event}, socket) do
     if event.id && socket.assigns.page == 1 &&
-         matches?(event, socket.assigns.filter, socket.assigns.board_ids),
+         matches?(event, socket.assigns.filter, socket.assigns.board_ids) &&
+         shown?(event, socket.assigns.filter, socket.assigns.may_arbiter),
        do:
          {:noreply,
           socket
@@ -165,7 +177,10 @@ defmodule AlnaslWeb.LogLive do
             </select>
             <label class="sr-only" for="log-kind">{gettext("About")}</label>
             <select id="log-kind" name="filter[kind]" class="input fit">
-              {Phoenix.HTML.Form.options_for_select(Words.log_kinds(), @form[:kind].value)}
+              {Phoenix.HTML.Form.options_for_select(
+                Words.log_kinds(@may_arbiter),
+                @form[:kind].value
+              )}
             </select>
             <label class="sr-only" for="log-board">{gettext("Board number")}</label>
             <input
@@ -212,7 +227,11 @@ defmodule AlnaslWeb.LogLive do
             </span>
           </li>
 
-          <li :for={{id, event} <- @streams.events} id={id} class={event.level}>
+          <li
+            :for={{id, event} <- @streams.events}
+            id={id}
+            class={[event.level, String.starts_with?(event.kind, "touch.") && "touch"]}
+          >
             <time datetime={DateTime.to_iso8601(event.at)}>{Words.time(event.at)}</time>
             <span class="where">{where(event)}</span>
             <span class="what">

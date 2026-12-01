@@ -16,7 +16,7 @@ De pagina Opnames toont de borden van de zaal waar je naar kijkt; vink **Al mijn
 
 ## Het Logboek {#the-log}
 
-Wat er gebeurd is, in zinnen, met filters: bord aangesloten, zetten hersteld, niet synchroon, hersteld door de arbiter, offline, terug. Alles wat je op de pagina van een bord doet, een herstel of een correctie, staat er met het tijdstip in. Het toont de regels van deze zaal (**Al mijn zalen** toont de rest), vijftig per pagina, en met het zoekvak vind je een woord erin.
+Wat er gebeurd is, in zinnen, met filters: bord aangesloten, zetten hersteld, niet synchroon, hersteld door de arbiter, offline, terug. Alles wat je op de pagina van een bord doet, een herstel of een correctie, staat er met het tijdstip in. Het toont de regels van deze zaal (**Al mijn zalen** toont de rest), vijftig per pagina, en met het zoekvak vind je een woord erin. Opgetilde en teruggezette stukken ([Opgetild en teruggezet](04-following-games.md#lifted)) blijven weg tot je in de tweede filter **Opgetild en teruggezet** kiest, en alleen arbiters krijgen die keuze.
 
 ## Het debuglog van een bord {#board-debug-log}
 
