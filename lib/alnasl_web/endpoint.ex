@@ -75,6 +75,7 @@ defmodule AlnaslWeb.Endpoint do
   plug Plug.MethodOverride
   plug Plug.Head
   plug :session
+  plug AlnaslWeb.Plugs.SaneNumbers
   plug AlnaslWeb.Router
 
   @doc false
