@@ -312,9 +312,10 @@ defmodule Alnasl.Updates do
   without a result. `[%{board_no, table_no, round}]`.
   """
   def games_in_progress do
+    # A running board without a game carries no `:game_status` at all.
     for board <- Boards.snapshots(),
         board.running?,
-        board.game_status == "live",
+        board[:game_status] == "live",
         board.plies != [],
         board.result in [nil, "*"] do
       %{board_no: board.board_no, table_no: board.table_no, round: board.round}

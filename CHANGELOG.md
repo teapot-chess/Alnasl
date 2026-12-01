@@ -19,6 +19,9 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-01
+
+- [Fix] **The update button updates.** Reported from a box. With a board plugged in that was not linked to a game, the update button crashed the page before it asked anything, and the page came back looking as if nobody had pressed it. A board without a game has no game to interrupt, and is now treated that way.
 - [Fix] **"Show which board" shows which board.** Reported from the hall. For a board that did not answer it asked you to lift a piece on it, which a board that does not answer is in no position to notice. It now says where to look: table and serial or loop number, the game it stands at, the bridge or port that reads it, whether that bridge is connected, and when it was last heard from. "Show me" on a row far down also brings the answer into view, and a bridge's board without a serial number is called by its number on the loop instead of by a port name on somebody else's computer.
 - [Fix] **The clocks count down between updates, as announced in 0.26.3.** They never did: the browser was asked for a counter under a name it did not know, and each clock stood still until the box sent the next time.
 - [Fix] The table of every board on Boards scrolls sideways inside its own frame again, and no longer takes the whole page with it.
