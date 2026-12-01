@@ -73,6 +73,8 @@ De lijst houdt haar volgorde terwijl je nummert: een bord schuift niet op of nee
 
 Druk op "Welk bord is dit?" op de pagina Borden en til een stuk op het bord dat je bedoelt: zijn rij licht een paar seconden op. Omgekeerd zegt "Toon mij" op een rij naar welk serienummer je moet zoeken, en of het bord dat je dan aanraakt het juiste is. Het kastje kan een bord niet laten piepen of knipperen; een aanraking is het signaal.
 
+Een bord dat niet antwoordt, voelt ook geen aanraking. "Toon welk bord" (of "Toon mij" op zijn rij) zegt dan waar je moet zoeken: zijn tafel en serienummer of nummer op de lus, de partij waar het bij staat, de brug of de poort die het leest en of die brug verbonden is, en wanneer er voor het laatst iets van gehoord is.
+
 ## Nummeren met je telefoon {#phone-numbering}
 
 Met een telefoon in je hand langs de tafels lopen is makkelijker dan heen en weer naar het kastje.

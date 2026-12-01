@@ -73,6 +73,8 @@ The list keeps its order while you number: a board does not move up or down beca
 
 Press "Which board is this?" on the Boards page and lift a piece on the board you mean: its row lights up for a few seconds. The other way round, "Show me" on a row tells you which serial to look for, and says whether the board you then touch is the right one. The box cannot make a board beep or blink; a touch is the signal.
 
+A board that does not answer cannot feel a touch either. "Show which board" (or "Show me" on its row) then says where to look instead: its table and serial or loop number, the game it stands at, the bridge or port that reads it and whether that bridge is connected, and when it was last heard from.
+
 ## Numbering with your phone {#phone-numbering}
 
 Walking along the tables with a phone in your hand is easier than going back and forth to the box.

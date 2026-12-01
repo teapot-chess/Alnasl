@@ -706,9 +706,13 @@ defmodule AlnaslWeb.BoardsLive do
   end
 
   # "Show me": the arbiter goes looking for this one; touching it confirms.
+  # Pressed on a row far down, the answer is at the top: bring it into view.
   def handle_event("show_me", %{"id" => id}, socket) do
     with_board(socket, id, fn board ->
-      {:noreply, assign(socket, seeking: board.id, missed: nil)}
+      {:noreply,
+       socket
+       |> assign(seeking: board.id, missed: nil)
+       |> push_event("boards:found", %{id: "seeking-banner"})}
     end)
   end
 
@@ -998,6 +1002,123 @@ defmodule AlnaslWeb.BoardsLive do
 
   defp touched_at(ms), do: ms |> DateTime.from_unix!(:millisecond) |> Words.time()
 
+  # --- the board being looked for ---------------------------------------------
+
+  attr :seeking, :integer, required: true, doc: "the id of the board looked for"
+  attr :missed, :integer, default: nil, doc: "the id of the board touched instead"
+  attr :snapshots, :list, required: true
+  attr :pairings, :map, required: true
+  attr :tid, :integer, required: true
+  attr :round, :integer, required: true
+  attr :bridges, :list, required: true
+
+  # A board that answers is found by touching it. One that does not cannot
+  # feel a thing, so what is known about its whereabouts is said instead.
+  defp seeking(assigns) do
+    assigns = assign(assigns, board: Enum.find(assigns.snapshots, &(&1.id == assigns.seeking)))
+
+    ~H"""
+    <div
+      :if={@board}
+      id="seeking-banner"
+      class={["callout", !@board.connected? && "bad"]}
+      role="status"
+    >
+      <%= if @board.connected? do %>
+        <b>
+          {gettext("Look for \"%{name}\": %{sticker}.",
+            name: @board.name,
+            sticker: TableWords.sticker(@board)
+          )}
+        </b>
+
+        <span>
+          {gettext(
+            "An electronic board carries its serial number on a label underneath. Lift a piece on the board you think it is: Alnasl says whether you are right."
+          )}
+        </span>
+
+        <span :if={@missed} id="seeking-missed" class="flag">
+          <% other = Enum.find(@snapshots, &(&1.id == @missed)) %> {gettext(
+            "Not that one - that was \"%{name}\".",
+            name: (other && other.name) || "?"
+          )}
+        </span>
+        <.button id="stop-seeking" small phx-click="stop_seeking">{gettext("Stop looking")}</.button>
+      <% else %>
+        <b>
+          {gettext("\"%{name}\" does not answer, so it cannot show which board it is.",
+            name: @board.name
+          )}
+        </b>
+
+        <ul id="seeking-where" class="seeking-where">
+          <li id="seeking-sticker">
+            {gettext("Look for %{sticker}.", sticker: TableWords.sticker(@board))}
+          </li>
+          <li :if={plays = plays(@board, @pairings, @tid, @round)} id="seeking-plays">{plays}</li>
+          <li :if={through = through(@board, @bridges)} id="seeking-through">{through}</li>
+          <li :if={@board.last_seen} id="seeking-heard">
+            {gettext("Last heard from at %{t}.", t: Words.hm(@board.last_seen))}
+          </li>
+          <li :if={!@board.running?} id="seeking-off">
+            {gettext("It is disconnected here: \"Connect\" on its row below brings it back.")}
+          </li>
+        </ul>
+
+        <span class="note">
+          {gettext("When it answers again, lift a piece on it to be sure it is the one.")}
+        </span>
+        <.button id="stop-seeking" small phx-click="stop_seeking">{gettext("Close")}</.button>
+      <% end %>
+    </div>
+    """
+  end
+
+  # The game the board stands at, when it is one of the round on the page.
+  defp plays(%{tournament_id: tid, round: round, board_no: no}, pairings, tid, round)
+       when no != nil do
+    case pairings[no] do
+      %{white: white, black: black} when is_binary(white) and is_binary(black) ->
+        gettext("It stands at board %{n}: %{white} - %{black}.",
+          n: no,
+          white: white,
+          black: black
+        )
+
+      _unnamed ->
+        gettext("It stands at board %{n}.", n: no)
+    end
+  end
+
+  defp plays(_board, _pairings, _tid, _round), do: nil
+
+  # Which computer has the cable.
+  defp through(%{driver: "remote", port: "bridge-" <> rest}, bridges) do
+    with {id, ":" <> _name} <- Integer.parse(rest),
+         %{bridge: bridge, live: live} <- Enum.find(bridges, &(&1.bridge.id == id)) do
+      if live,
+        do:
+          gettext(
+            "The bridge \"%{name}\" is connected: check this board's cable and power at that computer.",
+            name: bridge.name
+          ),
+        else:
+          gettext(
+            "The bridge \"%{name}\" is not connected: look at that computer and its network first.",
+            name: bridge.name
+          )
+    else
+      _unknown -> nil
+    end
+  end
+
+  defp through(%{driver: driver, port: port}, _bridges)
+       when driver in ["dgt_serial", "dgt_bus"] and port != nil,
+       do: gettext("It is read on port %{p}.", p: port)
+
+  defp through(_board, _bridges), do: nil
+
   # --- page --------------------------------------------------------------------
 
   # A board on a loop is asked dozens of times a second, so answered against
@@ -1093,29 +1214,16 @@ defmodule AlnaslWeb.BoardsLive do
         <.link :if={!@simple?} navigate={~p"/boards/find"}>{gettext("Open this on a phone-sized page")}</.link>
       </div>
 
-      <div :if={@seeking} id="seeking-banner" class="callout" role="status">
-        <% target = Enum.find(@snapshots, &(&1.id == @seeking)) %>
-        <b :if={target}>
-          {gettext("Look for \"%{name}\": %{sticker}.",
-            name: target.name,
-            sticker: TableWords.sticker(target)
-          )}
-        </b>
-
-        <span>
-          {gettext(
-            "An electronic board carries its serial number on a label underneath. Lift a piece on the board you think it is: Alnasl says whether you are right."
-          )}
-        </span>
-
-        <span :if={@missed} id="seeking-missed" class="flag">
-          <% other = Enum.find(@snapshots, &(&1.id == @missed)) %> {gettext(
-            "Not that one - that was \"%{name}\".",
-            name: (other && other.name) || "?"
-          )}
-        </span>
-        <.button id="stop-seeking" small phx-click="stop_seeking">{gettext("Stop looking")}</.button>
-      </div>
+      <.seeking
+        :if={@seeking}
+        seeking={@seeking}
+        missed={@missed}
+        snapshots={@snapshots}
+        pairings={@pairings}
+        tid={@tid}
+        round={@round}
+        bridges={@bridges}
+      />
 
       <div :if={@wizard?} id="wizard-banner" class="callout" role="status">
         <b>{gettext("Numbering by touch is running.")}</b>
