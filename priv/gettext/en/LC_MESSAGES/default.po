@@ -12275,7 +12275,7 @@ msgid "When it answers again, lift a piece on it to be sure it is the one."
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:367
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{n} game(s) are now boards of their rounds, and on their way to the results site."
 msgstr ""
 
@@ -12285,7 +12285,7 @@ msgid "%{n} of %{total} game(s) found their board, in round %{rounds}."
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:664
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "%{n} of those boards already hold a game with moves. It will be replaced, here and on the results site."
 msgstr ""
 
@@ -12310,7 +12310,7 @@ msgid "Every game is attached."
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:735
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Find the board by"
 msgstr ""
 
@@ -12335,17 +12335,17 @@ msgid "None of these games could be matched to a board of the pairings. Choose t
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:886
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Round %{r}, board %{b}"
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:901
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Round %{r}, board %{b}, as the PGN says"
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:889
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Round %{r}, board %{b}, colours reversed"
 msgstr ""
 
@@ -12370,7 +12370,7 @@ msgid "This tournament has no pairings to match against. Choose the boards below
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:675
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Yes, attach them"
 msgstr ""
 
@@ -12380,6 +12380,6 @@ msgid "the game's Round tag (round and board)"
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:737
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "who plays"
 msgstr ""
