@@ -1184,8 +1184,7 @@ defmodule AlnaslWeb.GameLive do
       <:actions>
         <.button id="back-to-round" small icon="back" navigate={Scope.round_path(@tid, @round)}>{gettext(
           "All boards"
-        )}</.button>
-        <.state :if={@view} id="game-state" state={@view.snap.status} />
+        )}</.button> <.state :if={@view} id="game-state" state={@view.snap.status} />
         <.button
           :if={@next_needing}
           id="next-needing"
@@ -1198,6 +1197,7 @@ defmodule AlnaslWeb.GameLive do
           </span>
           <span class="next-short">{gettext("Next: %{n}", n: @next_needing.no)}</span>
         </.button>
+
         <.button
           :if={@game}
           id="download-pgn"
@@ -1464,6 +1464,7 @@ defmodule AlnaslWeb.GameLive do
                 >{gettext("Set it aside, begin again")}</.button>
               </div>
             </div>
+
             <div
               :if={@view.snap[:draft]}
               id="memory-draft"
@@ -1472,6 +1473,7 @@ defmodule AlnaslWeb.GameLive do
             >
               <b>{Words.draft_title(@view.snap.draft.reason)}</b>
               <p>{Words.draft_text(@view.snap.draft)}</p>
+
               <p id="memory-draft-moves" class="note">
                 {Words.draft_moves(@view.snap.draft)}
               </p>
@@ -1499,6 +1501,7 @@ defmodule AlnaslWeb.GameLive do
                 >{gettext("Keep the game as it is")}</.button>
               </div>
             </div>
+
             <.help_box
               state={@view.snap.status}
               detail={help_detail(@view.snap)}
@@ -1537,9 +1540,11 @@ defmodule AlnaslWeb.GameLive do
                     "The board never showed this piece on its starting square. The game was followed as if it stood there: it is put back when it appears there, and a move by it counts when it appears where it can go."
                   )}
                 </p>
+
                 <p :if={Enum.all?(@view.snap.missing, & &1.ack)} class="note">
                   {gettext("You said the piece was there but not detected.")}
                 </p>
+
                 <%= if @may_arbiter do %>
                   <.button
                     :if={Enum.any?(@view.snap.missing, &(not &1.ack))}
@@ -1579,9 +1584,11 @@ defmodule AlnaslWeb.GameLive do
                 <b :if={@view.snap[:standard_start?] != false}>
                   {gettext("The starting position is not right")}
                 </b>
+
                 <b :if={@view.snap[:standard_start?] == false}>
                   {gettext("The board does not show the position this game starts from")}
                 </b>
+
                 <ul class="callout-list">
                   <li :for={problem <- Enum.take(start_findings(@view.snap), 8)}>
                     {Words.problem(problem)}
@@ -1598,6 +1605,7 @@ defmodule AlnaslWeb.GameLive do
                       "To start from this position anyway, turn the board round first (\"Turn the board round\" under the tools)."
                     )}
                   </p>
+
                   <.button
                     :if={List.first(@view.snap.wrong_start) != :turned}
                     id="start-from-board"
@@ -1726,6 +1734,7 @@ defmodule AlnaslWeb.GameLive do
                   </details>
                 </li>
               </ol>
+
               <script :type={Phoenix.LiveView.ColocatedHook} name=".DebugFocus">
                 // The line the move on the board came from, in orange: the
                 // newest line that made that move ("current"), and the
@@ -1776,6 +1785,7 @@ defmodule AlnaslWeb.GameLive do
                   }
                 }
               </script>
+
               <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLog">
                 export default {
                   mounted() {
@@ -1835,7 +1845,6 @@ defmodule AlnaslWeb.GameLive do
                   <.ply ply={black} last={length(@view.snap.plies)} at={@at} />
                   <.touch_line :for={touch <- Map.get(@touch_rows, number, [])} touch={touch} />
                 <% end %>
-
                 <.touch_line :for={touch <- later_touches(@touch_rows, @view.rows)} touch={touch} />
               </div>
 
@@ -1943,6 +1952,7 @@ defmodule AlnaslWeb.GameLive do
                 marked(@view.snap.plies, :recovered)
               )}: {gettext("not seen one by one, and only one line of moves fits.")}
             </div>
+
             <div
               :if={marked(@view.snap.plies, :memory) > 0}
               id="memory-notice"
@@ -1968,6 +1978,7 @@ defmodule AlnaslWeb.GameLive do
                       "Search deeper for the moves between the last certain position and what the board reads now."
                     )}
                   </p>
+
                   <.button :if={@may_arbiter} id="tool-resync" phx-click="resync">{gettext(
                     "Resync from here"
                   )}</.button>
@@ -1981,7 +1992,6 @@ defmodule AlnaslWeb.GameLive do
                   edit_ply={edit_ply(assigns)}
                   typed={form_params(@moves_form)["moves"]}
                 />
-
                 <div class="tool">
                   <b>{gettext("Type the moves")}</b>
                   <.form
@@ -2057,7 +2067,7 @@ defmodule AlnaslWeb.GameLive do
                   </.form>
                 </div>
 
-                <div class="tool">
+                <div :if={!@simple?} id="fen-tool" class="tool">
                   <b>{gettext("Start from a position")}</b>
                   <p>
                     {gettext(
@@ -2104,13 +2114,13 @@ defmodule AlnaslWeb.GameLive do
                 <div class="tool">
                   <b>{gettext("This board")}</b>
                   <.button
-                    :if={@may_arbiter and !@view.snap[:paused]}
+                    :if={@may_arbiter and !@simple? and !@view.snap[:paused]}
                     id="tool-pause"
                     phx-click="pause"
                     phx-value-paused="true"
                   >{gettext("Pause sending")}</.button>
                   <.button
-                    :if={@may_arbiter and @view.snap[:paused]}
+                    :if={@may_arbiter and !@simple? and @view.snap[:paused]}
                     id="tool-resume"
                     variant="primary"
                     phx-click="pause"
@@ -2119,7 +2129,7 @@ defmodule AlnaslWeb.GameLive do
                   <.button :if={@may_arbiter} id="tool-flip" icon="flip" phx-click="flip">{gettext(
                     "Turn the board round"
                   )}</.button>
-                  <%= if @view.snap[:player] do %>
+                  <%= if @view.snap[:player] && !@simple? do %>
                     <.button
                       :if={@may_arbiter and !@view.snap.player.paused?}
                       id="tool-sim-pause"
@@ -2135,6 +2145,15 @@ defmodule AlnaslWeb.GameLive do
                   <% end %>
                 </div>
               </div>
+
+              <p :if={@simple?} id="more-tools-note" class="note">
+                {gettext(
+                  "More repair tools (start from a position, pause sending) are part of the advanced features."
+                )}
+                <.button id="more-tools-switch" small phx-click="ui_mode" phx-value-mode="full">
+                  {gettext("Show advanced features")}
+                </.button>
+              </p>
             </.panel>
           </div>
 
@@ -2219,9 +2238,11 @@ defmodule AlnaslWeb.GameLive do
                   data-confirm={delete_game_question(@game)}
                 >{gettext("Delete this game")}</.button>
               </div>
+
               <p :if={@game && reading?(assigns)} id="delete-game-why" class="note">
                 {gettext("To delete this game, disconnect its board first.")}
               </p>
+
               <.form
                 :if={@may_arbiter and @tournament.kind == "local"}
                 for={@names_form}
@@ -2319,8 +2340,9 @@ defmodule AlnaslWeb.GameLive do
   defp touch_line(assigns) do
     ~H"""
     <span id={"touch-#{@touch.id}"} class="move-touch touch">
-      <time datetime={DateTime.to_iso8601(@touch.at)}>{Words.time(@touch.at)}</time>
-      {Words.log(@touch)}
+      <time datetime={DateTime.to_iso8601(@touch.at)}>{Words.time(@touch.at)}</time> {Words.log(
+        @touch
+      )}
     </span>
     """
   end
@@ -2552,6 +2574,7 @@ defmodule AlnaslWeb.GameLive do
             <span class={["arrow-key", "tone-#{rem(index, 6)}"]} aria-hidden="true">
               {index + 1}
             </span>
+
             <.board
               position={option.position}
               last={option.squares}
@@ -2651,7 +2674,6 @@ defmodule AlnaslWeb.GameLive do
     ~H"""
     <div id="play-tool" class="tool play-tool">
       <b>{gettext("Play the moves on the board")}</b>
-
       <div class="seg play-seg" role="group" aria-label={gettext("What the taps do")}>
         <button
           id="play-on-append"
@@ -2725,6 +2747,7 @@ defmodule AlnaslWeb.GameLive do
               class="tap-ring"
             />
           <% end %>
+
           <rect
             :for={square <- 0..63}
             id={"play-#{Chess.name(square)}"}

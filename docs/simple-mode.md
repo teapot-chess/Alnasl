@@ -48,6 +48,14 @@ badge, not a link: the outbox it led to is full mode's.
 | Theme packs | Installed packs are left out of the colour picker; the six built-in themes stay. A pack chosen earlier keeps working |
 | The tour's steps on hidden pages | The tour walks what is in the menu |
 
+Inside the pages that stay, a few specialist tools are left out too, and
+the page says so with the switch: on a board's page the repair tools
+"Start from a position", "Pause sending" and stopping a simulated game
+(resync, typing or playing moves, undo/change and turning the board stay,
+and the alarm flows that point to them work as before), and on Boards the
+Simulator kind of "Add a board" (simple mode starts the form on the serial
+port). Nothing is blocked server-side: only what is drawn changes.
+
 Hidden is not removed. Every hidden page still answers its address. In
 simple mode the frame draws a calm note instead of the page ("This page is
 part of full mode", with the switch and a way back to Live). The page has

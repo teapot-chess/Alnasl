@@ -206,6 +206,38 @@ defmodule AlnaslWeb.SimpleModeTest do
     end
   end
 
+  describe "tools inside a page" do
+    test "the board page keeps the everyday repairs and leaves the specialist ones", %{conn: conn} do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 1})
+      eventually(fn -> Alnasl.Boards.snapshot(board.id).connected? end)
+
+      {:ok, view, _html} = live(conn, ~p"/round/1/board/1")
+
+      for id <- ~w(tool-resync type-moves-form tool-undo edit-move-form tool-flip) do
+        assert has_element?(view, "##{id}"), id
+      end
+
+      for id <- ~w(set-fen-form tool-pause tool-sim-pause) do
+        refute has_element?(view, "##{id}"), id
+      end
+
+      assert has_element?(view, "#more-tools-note")
+      view |> element("#more-tools-switch") |> render_click()
+      assert has_element?(view, "#set-fen-form")
+      assert has_element?(view, "#tool-pause")
+      refute has_element?(view, "#more-tools-note")
+    end
+
+    test "Add a board offers real boards, not the simulator, until advanced is on", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/boards")
+      refute has_element?(view, "#add-driver option[value=simulator]")
+      assert has_element?(view, "#add-driver option[value=dgt_serial][selected]")
+
+      Settings.put("ui_mode", "full")
+      eventually(fn -> has_element?(view, "#add-driver option[value=simulator]") end)
+    end
+  end
+
   describe "the tour" do
     test "walks only the pages simple mode shows" do
       who = %{role: "owner", fair_play?: true, hall_id: Halls.own_id()}
