@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-01
+
+- [Change] **Connecting an OpenPairings account opens a new tab.** Setup, Connections used to send the whole page to OpenPairings and leave you to find your way back. Alnasl now stays where it is, and the new tab returns to Alnasl once you have allowed it.
+
 ## [0.29.0] - 2026-12-01
 
 - [Fix] **The update button updates.** Reported from a box. With a board plugged in that was not linked to a game, the update button crashed the page before it asked anything, and the page came back looking as if nobody had pressed it. A board without a game has no game to interrupt, and is now treated that way.

@@ -32,7 +32,7 @@ Het adres waarmee je verbindt wordt per zaal onthouden, en pas als een account e
 In plaats van een code per toernooi koppel je een heel OpenPairings-account:
 
 1. In Alnasl: Instellingen, Koppelingen, "+ Toevoegen", **Een OpenPairings-account koppelen**. Typ het adres van je OpenPairings (of `http://127.0.0.1:4000` voor een kopie op deze computer). Het wordt onthouden; op de gehoste server staat het er al.
-2. OpenPairings gaat open. Meld je aan als het dat vraagt, kijk welke Alnasl het vraagt, en druk op **Toestaan**. Je bent terug in Alnasl.
+2. OpenPairings gaat open in een nieuw tabblad. Meld je aan als het dat vraagt, kijk welke Alnasl het vraagt, en druk op **Toestaan**. Dat tabblad staat daarna weer in Alnasl.
 3. Alnasl heeft nu elk lopend toernooi dat je in OpenPairings mag bewerken, als eigenaar of medewerker - ook de toernooien die je later maakt. Meer dan 14 dagen geleden afgelopen, gearchiveerd of overgedragen: niet. De lijst toont het als *Al je toernooien op* de server, met het aantal. Een zaal speelt er één van, of één groep: bij meerdere vraagt Instellingen welke, en een toernooi dat later komt, wacht op de vraag (zie [Eén zaal, één toernooi of één groep](#one-hall)).
 
 Eigenaars en arbiters van de zaal kunnen dit. Stoppen doe je in OpenPairings (je accountpagina, Live borden) of door het hier te verwijderen. Aan een account hangen hoogstens 8 keer Alnasl. De luisteraar voor het zaalnetwerk van een desktopkopie biedt dit niet aan: daar blijven de gewone codes werken.
