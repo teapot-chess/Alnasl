@@ -4,7 +4,9 @@ Everything about getting the boards recognised: plugging them in, putting severa
 
 ## What the Boards page shows {#the-boards-page}
 
-One row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. At the top: "Ready for round N?", the address and QR code for a phone, and a sheet of printable labels. A board that is not plugged in keeps its row and says "No signal" and why.
+The page opens on the round: **Ready for round N: 8 of 12**, then **To sort out**, one line per finding, the worst first, with the button that goes with it ("Give a number", "Choose a board", "Show which board", "Open board"); the boards that are ready follow, a line each, with "Change". **Setting up the hall**, beside it (under it on a phone), has the numbering, "Which board is this?", swapping two boards and the labels.
+
+The table of every board is folded away until you press **Numbers, cables and signal**, or until a board is being looked for, or "Change" opens its row. It has one row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. Further down are the address and QR code for a phone. A board that is not plugged in keeps its row and says "No signal" and why.
 
 ## Adding a board {#adding-a-board}
 
@@ -57,11 +59,11 @@ The same is tried, once each time, when a board stays out of sync with nothing o
 
 ### Giving the table numbers {#giving-numbers}
 
-Three ways, side by side in the panel "Number the boards" on the Boards page:
+Three ways, under "Setting up the hall" on the Boards page:
 
 - **Number boards by touching them.** Press the button, then Start, then lift a piece on table 1's board, then on table 2's, and so on. Each board gets the next number the moment it feels the piece go. Undo takes the last one back, Skip leaves a number out, Stop ends it.
-- **Number in order.** One click: every board, in the order the list shows them - the order they were connected in. Handy when the boards were connected in the order of the tables.
-- **By hand.** Type the number in the column "Table".
+- **Number boards in order.** One click: every board, in the order they were connected in. Handy when the boards were connected in the order of the tables.
+- **By hand.** "Give a number" or "Change" on a board opens its row; type the number in the column "Table".
 
 "Show me" on a row is none of these: it helps you find that board in the hall, and gives no number.
 

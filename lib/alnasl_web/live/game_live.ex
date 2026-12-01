@@ -6,6 +6,15 @@ defmodule AlnaslWeb.GameLive do
 
   Every tool here is a statement by the arbiter and is logged as one.
 
+  ## The page
+
+  The board and its clocks stand on the left. Beside them, first, whatever
+  needs somebody (`#board-needs`), each with its button; then the moves, the
+  repair tools and the game as three tabs, one at a time (`@tab`; all of it
+  stays in the page); and at the foot the result, which asks before it is
+  taken. The header says what state the board is in, and leads to the next
+  board that needs somebody (`Alnasl.Attention`).
+
   ## Looking back
 
   The board follows the game. Left and Right (and the buttons under the
@@ -24,9 +33,14 @@ defmodule AlnaslWeb.GameLive do
 
   use AlnaslWeb, :live_view
 
-  alias Alnasl.{BoardLog, Boards, Chess, Games, Position, ResultsSite, Tournaments}
-  alias AlnaslWeb.Scope
-  alias AlnaslWeb.{BoardLogWords, Choice, Tap, Words}
+  alias Alnasl.{Attention, BoardLog, Boards, Chess, Games, Halls, Log, Position}
+  alias Alnasl.{ResultsSite, Tournaments}
+  alias AlnaslWeb.{AttentionComponents, BoardLogWords, Choice, Scope, Tap, Words}
+
+  # How often "the next board needing you" is looked up again: this page
+  # listens to its own board only.
+  @next_ms 5_000
+  @tabs ~w(moves fix game)
 
   @impl true
   def mount(%{"round" => round, "board" => board} = params, _session, socket) do
@@ -34,13 +48,16 @@ defmodule AlnaslWeb.GameLive do
     with {round, ""} <- Integer.parse(round),
          {board, ""} <- Integer.parse(board),
          %{} = tournament <- Scope.tournament(params, socket.assigns.current_scope) do
-      if connected?(socket), do: Boards.subscribe()
+      if connected?(socket) do
+        Boards.subscribe()
+        Process.send_after(self(), :next_needing, @next_ms)
+      end
 
       {:ok,
        socket
        |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
        |> assign(tid: tournament.id, tournament: tournament)
-       |> assign(at: nil, choice: nil)
+       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false)
        |> assign(debug_on?: debug_on?(socket), debug_board: nil, debug_cat: :all)
        |> stream(:debug_log, [])
        |> assign(page_title: gettext("Board %{n}", n: board))
@@ -129,7 +146,8 @@ defmodule AlnaslWeb.GameLive do
       site_why: ResultsSite.why_not(socket.assigns.tournament)
     )
     |> assign(at: if(fresh?, do: nil, else: at), history: Games.history(tid, round, no))
-    |> assign(touches: touches(socket, game))
+    |> assign_touches(game)
+    |> assign_next()
     |> assign(
       names_form:
         to_form(
@@ -235,6 +253,12 @@ defmodule AlnaslWeb.GameLive do
     end
   end
 
+  def handle_event("tab", %{"to" => to}, socket) when to in @tabs,
+    do: {:noreply, assign(socket, tab: to)}
+
+  def handle_event("show_read", _params, socket),
+    do: {:noreply, assign(socket, show_read?: not socket.assigns.show_read?)}
+
   def handle_event("nav", %{"to" => to}, socket) do
     count = if socket.assigns.view, do: length(socket.assigns.view.snap.plies), else: 0
     at = socket.assigns.at || count
@@ -288,8 +312,9 @@ defmodule AlnaslWeb.GameLive do
 
   # "A move is missing before this", under an alarm that names what the
   # board shows: to the tool where moves are typed.
-  def handle_event("missing_move", _params, socket),
-    do: {:noreply, push_event(socket, "alnasl:go", %{to: "type-moves-form"})}
+  def handle_event("missing_move", _params, socket) do
+    {:noreply, socket |> assign(tab: "fix") |> push_event("alnasl:go", %{to: "type-moves-form"})}
+  end
 
   # "Take them back": the marked moves, when they are the last of the game.
   def handle_event("choice_undo", _params, %{assigns: %{choice: %{alt: alt}}} = socket) do
@@ -310,7 +335,7 @@ defmodule AlnaslWeb.GameLive do
   def handle_event("choice_type", _params, %{assigns: %{choice: %{alt: alt}}} = socket) do
     {:noreply,
      socket
-     |> assign(choice: nil, play_on: :edit, tap: Tap.new())
+     |> assign(choice: nil, play_on: :edit, tap: Tap.new(), tab: "fix")
      |> assign(edit_form: to_form(%{"ply" => to_string(alt.from), "san" => ""}, as: :edit))
      |> push_event("alnasl:go", %{to: "play-tool"})}
   end
@@ -799,7 +824,7 @@ defmodule AlnaslWeb.GameLive do
   defp review(%{assigns: %{board: %{id: id}}} = socket, number) do
     case Boards.alternatives(id, number) do
       %{options: [_ | _]} = alt ->
-        assign(socket, choice: %{ply: number, alt: alt, picked: []})
+        assign(socket, choice: %{ply: number, alt: alt, picked: []}, tab: "moves")
 
       {:error, :not_running} ->
         socket
@@ -990,6 +1015,11 @@ defmodule AlnaslWeb.GameLive do
 
   def handle_info(:refresh, socket), do: {:noreply, load(socket)}
 
+  def handle_info(:next_needing, socket) do
+    Process.send_after(self(), :next_needing, @next_ms)
+    {:noreply, assign_next(socket)}
+  end
+
   # The board debug log (`Alnasl.BoardLog`): a line of the board shown here.
   def handle_info({:board_log, id, entry}, %{assigns: %{debug_board: id}} = socket) do
     if shown?(entry, socket.assigns.debug_cat),
@@ -1003,6 +1033,37 @@ defmodule AlnaslWeb.GameLive do
 
   def handle_info(_other, socket), do: {:noreply, socket}
 
+  # --- the next board needing somebody -------------------------------------
+
+  defp assign_next(socket), do: assign(socket, next_needing: next_needing(socket.assigns))
+
+  defp next_needing(%{tid: tid, round: round, no: no, current_scope: scope}) do
+    hall = Alnasl.Accounts.Scope.hall_id(scope) || Halls.own_id()
+    here = scope |> Halls.active() |> MapSet.new(& &1.id)
+
+    Boards.snapshots()
+    |> Enum.filter(fn s ->
+      Halls.of(s) == hall and MapSet.member?(here, s[:tournament_id]) and s.board_no != nil and
+        {s.tournament_id, s.round, s.board_no} != {tid, round, no}
+    end)
+    |> Enum.flat_map(fn s ->
+      case Attention.of(Attention.facts(s)) do
+        [] ->
+          []
+
+        needs ->
+          path = Scope.game_path(s.tournament_id, s.round, s.board_no)
+          tile = %{no: s.board_no, path: path, needs: needs, since: s[:since] || %{}}
+          [AttentionComponents.item(tile, s.tournament_id, nil)]
+      end
+    end)
+    |> AttentionComponents.sort()
+    |> case do
+      [first | _rest] -> first.tile
+      [] -> nil
+    end
+  end
+
   # --- the board debug log ----------------------------------------------------
 
   @debug_cats ~w(all move clock result connection sent)a
@@ -1010,6 +1071,27 @@ defmodule AlnaslWeb.GameLive do
   # The arbiter's to see, nobody else's.
   defp touches(%{assigns: %{may_arbiter: true}}, %{} = game), do: Alnasl.Touches.list(game)
   defp touches(_socket, _game), do: []
+
+  # The touches, and the same by the move each stands under in the list, the
+  # oldest first.
+  defp assign_touches(socket, game) do
+    found = touches(socket, game)
+
+    assign(socket,
+      touches: found,
+      touch_rows: found |> Enum.reverse() |> Enum.group_by(&Log.data(&1)["move"])
+    )
+  end
+
+  # Touches of a move that has no row yet: after the last one.
+  defp later_touches(by_move, rows) do
+    listed = Enum.map(rows, &elem(&1, 0))
+
+    by_move
+    |> Map.drop(listed)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.flat_map(&elem(&1, 1))
+  end
 
   defp debug_touch?(%{data: %{event: %{kind: "touch." <> _}}}), do: true
   defp debug_touch?(_entry), do: false
@@ -1103,6 +1185,19 @@ defmodule AlnaslWeb.GameLive do
         <.button id="back-to-round" small icon="back" navigate={Scope.round_path(@tid, @round)}>{gettext(
           "All boards"
         )}</.button>
+        <.state :if={@view} id="game-state" state={@view.snap.status} />
+        <.button
+          :if={@next_needing}
+          id="next-needing"
+          class="next-needing"
+          small
+          navigate={@next_needing.path}
+        >
+          <span class="next-long">
+            {gettext("Next board needing you: %{n}", n: @next_needing.no)}
+          </span>
+          <span class="next-short">{gettext("Next: %{n}", n: @next_needing.no)}</span>
+        </.button>
         <.button
           :if={@game}
           id="download-pgn"
@@ -1122,57 +1217,6 @@ defmodule AlnaslWeb.GameLive do
           <.button id="game-empty-boards" navigate={~p"/boards"} variant="primary">{gettext(
             "Go to Boards"
           )}</.button>
-        </div>
-      </div>
-
-      <div :if={@game && @game.pairing_flag} id="pairing-changed" class="callout bad" role="alert">
-        <b>{gettext("The pairing changed in OpenPairings")}</b>
-        <p>
-          <%= if @pairing[:game] do %>
-            {gettext(
-              "This game was begun as %{white} - %{black}. The pairing program now has %{new_white} - %{new_black} on this board.",
-              white: @game.white || "?",
-              black: @game.black || "?",
-              new_white: @pairing[:white] || "?",
-              new_black: @pairing[:black] || "?"
-            )}
-          <% else %>
-            {gettext(
-              "This game was begun as %{white} - %{black}. The pairing program no longer has a game on this board.",
-              white: @game.white || "?",
-              black: @game.black || "?"
-            )}
-          <% end %>
-        </p>
-
-        <p class="note">
-          {gettext(
-            "Nothing was thrown away: the game is kept as it is, and is not reported to the pairing program until you say what it is. The results site and Lichess still get its moves, under the names it had."
-          )}
-        </p>
-
-        <div class="row">
-          <.button
-            :if={@may_arbiter and @pairing[:game]}
-            id="pairing-adopt"
-            variant="primary"
-            phx-click="adopt_pairing"
-            data-confirm={
-              gettext(
-                "Keep the moves and give the game the names of the pairing as it is now? Use this when the players are the ones in the new pairing - a colour switch, a corrected name."
-              )
-            }
-          >{gettext("These moves are that game")}</.button>
-          <.button
-            :if={@may_arbiter}
-            id="pairing-set-aside"
-            phx-click="set_aside"
-            data-confirm={
-              gettext(
-                "Set this game aside (it is kept, with its PGN) and begin a new one on this board for the pairing as it is now?"
-              )
-            }
-          >{gettext("Set it aside, begin again")}</.button>
         </div>
       </div>
 
@@ -1202,47 +1246,10 @@ defmodule AlnaslWeb.GameLive do
         </div>
       </div>
 
-      <div
-        :if={@view && @view.snap[:draft]}
-        id="memory-draft"
-        class="callout warn"
-        role="status"
-      >
-        <b>{Words.draft_title(@view.snap.draft.reason)}</b>
-        <p>{Words.draft_text(@view.snap.draft)}</p>
-        <p id="memory-draft-moves" class="note">
-          {Words.draft_moves(@view.snap.draft)}
-        </p>
-
-        <div class="row">
-          <.button
-            :if={@may_arbiter}
-            id="draft-accept"
-            variant="primary"
-            phx-click="draft"
-            phx-value-do="accept"
-            phx-value-id={@view.snap.draft.id}
-            data-confirm={
-              gettext(
-                "Play the board's version into the game? The moves after the point where the two part are replaced, and the game is sent again in full."
-              )
-            }
-          >{gettext("Use the board's version")}</.button>
-          <.button
-            :if={@may_arbiter}
-            id="draft-dismiss"
-            phx-click="draft"
-            phx-value-do="dismiss"
-            phx-value-id={@view.snap.draft.id}
-          >{gettext("Keep the game as it is")}</.button>
-        </div>
-      </div>
-
-      <div :if={@view} class="game">
+      <div :if={@view} class="game" data-tab={@tab}>
         <div class="stack">
           <.panel id="position">
-            <div class="row spread mb-4">
-              <.state id="game-state" state={@view.snap.status} />
+            <div class="row spread mb-4 position-flags">
               <span :if={@view.snap[:paused]} id="game-paused" class="flag plain">{gettext(
                 "Not sending"
               )}</span>
@@ -1293,7 +1300,11 @@ defmodule AlnaslWeb.GameLive do
               />
             </div>
 
-            <div :if={@view.apart? and !@at} id="twin" class="twin">
+            <div
+              :if={@view.apart? and !@at}
+              id="twin"
+              class={["twin", !@show_read? && "one"]}
+            >
               <figure>
                 <figcaption>{gettext("What the board reads")}</figcaption>
 
@@ -1339,8 +1350,16 @@ defmodule AlnaslWeb.GameLive do
               />
             </div>
 
-            <p :if={@view.apart? and !@at} class="note mt-3">
-              {gettext("The outlined squares are where the two differ.")}
+            <p :if={@view.apart? and !@at} class="note mt-3 read-line">
+              {gettext("The outlined squares are where the board and the game differ.")}
+              <.button
+                id="show-read"
+                small
+                phx-click="show_read"
+                aria-pressed={to_string(@show_read?)}
+              >
+                {gettext("Show what the board reads")}
+              </.button>
             </p>
 
             <div :if={@view.line != [] and @view.snap.plies != []} id="move-nav" class="move-nav">
@@ -1386,772 +1405,923 @@ defmodule AlnaslWeb.GameLive do
               >{gettext("Live")}</.button>
             </div>
           </.panel>
-          <.help_box
-            state={@view.snap.status}
-            detail={help_detail(@view.snap)}
-            may_arbiter={@may_arbiter}
-          />
-          <div
-            :if={@view.snap[:unseen] not in [nil, []]}
-            id="unseen-help"
-            class="alarm warn"
-            role="status"
-          >
-            <.icon name="warning" />
-            <div>
-              <b :for={piece <- @view.snap.unseen}>{Words.unseen(piece)}</b>
-              <p>
-                {gettext(
-                  "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div
-            :if={@view.snap[:missing] not in [nil, []]}
-            id="missing-help"
-            class={["alarm", Enum.any?(@view.snap.missing, &(not &1.ack)) && "warn"]}
-            role="status"
-          >
-            <.icon name={if Enum.any?(@view.snap.missing, &(not &1.ack)), do: "warning", else: "help"} />
-            <div>
-              <b :for={piece <- @view.snap.missing}>{Words.missing(piece)}</b>
-              <p>
-                {gettext(
-                  "The board never showed this piece on its starting square. The game was followed as if it stood there: it is put back when it appears there, and a move by it counts when it appears where it can go."
-                )}
-              </p>
-              <p :if={Enum.all?(@view.snap.missing, & &1.ack)} class="note">
-                {gettext("You said the piece was there but not detected.")}
-              </p>
-              <%= if @may_arbiter do %>
-                <.button
-                  :if={Enum.any?(@view.snap.missing, &(not &1.ack))}
-                  id="missing-ack"
-                  small
-                  phx-click="missing_ack"
-                  data-confirm={
-                    gettext(
-                      "The piece stood on its square and the board did not detect it? The game goes on as if it stands there, and this note stays."
-                    )
-                  }
-                  class="mt-3"
-                >{gettext("Piece not detected")}</.button>
-                <.button
-                  id="play-without"
-                  small
-                  phx-click="play_without"
-                  data-confirm={
-                    gettext(
-                      "The game was played without this piece, as an odds game? The game then starts from the starting position without it, and keeps its moves if they are all legal from there. The results site, OpenPairings and the PGN file get the new start."
-                    )
-                  }
-                  class="mt-3"
-                >{gettext("Played without this piece (odds)")}</.button>
-              <% end %>
-            </div>
-          </div>
-
-          <div
-            :if={start_findings(@view.snap) != [] and @view.snap.plies == []}
-            id="start-check"
-            class={["alarm", @view.snap[:wrong_start] in [nil, []] && "warn"]}
-            role="status"
-          >
-            <.icon name={if @view.snap[:wrong_start] in [nil, []], do: "warning", else: "error"} />
-            <div>
-              <b :if={@view.snap[:standard_start?] != false}>
-                {gettext("The starting position is not right")}
-              </b>
-              <b :if={@view.snap[:standard_start?] == false}>
-                {gettext("The board does not show the position this game starts from")}
-              </b>
-              <ul class="callout-list">
-                <li :for={problem <- Enum.take(start_findings(@view.snap), 8)}>
-                  {Words.problem(problem)}
-                </li>
-
-                <li :if={length(start_findings(@view.snap)) > 8}>
-                  {gettext("...and %{n} more", n: length(start_findings(@view.snap)) - 8)}
-                </li>
-              </ul>
-
-              <%= if @may_arbiter and @view.snap[:wrong_start] not in [nil, []] do %>
-                <p :if={List.first(@view.snap.wrong_start) == :turned} class="note">
-                  {gettext(
-                    "To start from this position anyway, turn the board round first (\"Turn the board round\" under the tools)."
-                  )}
-                </p>
-                <.button
-                  :if={List.first(@view.snap.wrong_start) != :turned}
-                  id="start-from-board"
-                  small
-                  phx-click="start_from_board"
-                  data-confirm={start_here_confirm(@view.snap.wrong_start)}
-                  class="mt-3"
-                >{gettext("Start from this position")}</.button>
-              <% end %>
-            </div>
-          </div>
-
-          <div
-            :if={@view.snap[:suggestion] && @view.snap[:game_status] != "finished"}
-            id="suggestion"
-            class="alarm ok"
-            role="status"
-          >
-            <.icon name="finished" />
-            <div>
-              <b>{gettext("The board suggests a result: %{r}", r: @view.snap.suggestion)}</b>
-              <p>{gettext("Nothing is final until you say so.")}</p>
-
-              <.button
-                :if={@may_arbiter}
-                id="confirm-suggestion"
-                small
-                variant="primary"
-                phx-click="result"
-                phx-value-result={@view.snap.suggestion}
-                class="mt-3"
-              >
-                {gettext("Confirm %{r}", r: @view.snap.suggestion)}
-              </.button>
-            </div>
-          </div>
         </div>
 
         <div class="stack">
-          <.panel :if={@debug_on? and @board} id="debug-log" title={gettext("Board debug log")} flush>
-            <:actions>
-              <AlnaslWeb.Components.ManualLink.manual_link topic={:board_debug_log} />
-              <.button
-                id="debug-log-copy"
-                small
-                type="button"
-                phx-hook=".CopyLog"
-                data-list="debug-log-lines"
-                data-copied={gettext("Copied")}
-              >{gettext("Copy")}</.button>
-            </:actions>
-
-            <div class="debug-cats">
-              <div class="seg" role="group" aria-label={gettext("Show")}>
-                <button
-                  :for={cat <- debug_cats()}
-                  id={"debug-cat-#{cat}"}
-                  type="button"
-                  phx-click="debug_filter"
-                  phx-value-cat={cat}
-                  aria-pressed={to_string(cat == @debug_cat)}
-                >
-                  {BoardLogWords.cat(cat)}
-                </button>
-              </div>
-            </div>
-
-            <ol
-              id="debug-log-lines"
-              class="log debug-log"
-              phx-update="stream"
-              phx-hook=".DebugFocus"
-              data-ply={debug_ply(@view, @at)}
-              data-looking={to_string(@at != nil)}
-            >
-              <li id="debug-log-empty" class="only-empty empty">
-                <span>{gettext("Nothing yet. Lift a piece.")}</span>
-              </li>
-
-              <li
-                :for={{dom_id, entry} <- @streams.debug_log}
-                id={dom_id}
-                class={["debug-line", to_string(entry.level), debug_touch?(entry) && "touch"]}
-                data-cat={to_string(entry.cat)}
-                data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
-                data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
-              >
-                <time datetime={DateTime.to_iso8601(entry.at)}>{Words.time(entry.at)}</time>
-                <span class="where">{BoardLogWords.cat(entry.cat)}</span>
-                <span class="what">{BoardLogWords.text(entry)}</span>
-                <details :if={entry.tech} class="debug-tech">
-                  <summary>{gettext("Technical detail")}</summary>
-                  <pre>{entry.tech}</pre>
-                </details>
-              </li>
-            </ol>
-            <script :type={Phoenix.LiveView.ColocatedHook} name=".DebugFocus">
-              // The line the move on the board came from, in orange: the
-              // newest line that made that move ("current"), and the
-              // readings just before it that it was made of ("source").
-              // While someone steps back through the moves, the log scrolls
-              // to it - inside itself, never the page.
-              export default {
-                mounted() {
-                  this.shown = null
-                  this.mark()
-                  this.watch = new MutationObserver(() => this.mark())
-                  this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
-                },
-                updated() { this.mark() },
-                destroyed() { this.watch && this.watch.disconnect() },
-                mark() {
-                  const ply = parseInt(this.el.dataset.ply || "0", 10)
-                  const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
-                  let current = null
-                  for (const li of lines) {
-                    const wasCurrent = li.classList.contains("current")
-                    const from = parseInt(li.dataset.from || "0", 10)
-                    const to = parseInt(li.dataset.to || "0", 10)
-                    const hit = !current && ply > 0 && from > 0 && from <= ply && ply <= to
-                    if (hit) current = li
-                    if (hit !== wasCurrent) li.classList.toggle("current", hit)
-                    if (hit) li.setAttribute("aria-current", "true")
-                    else if (li.hasAttribute("aria-current")) li.removeAttribute("aria-current")
-                  }
-                  // Newest first: the readings it was made of are below it,
-                  // back to the move before.
-                  let source = false
-                  for (const li of lines) {
-                    if (li === current) { source = true; continue }
-                    if (source && li.dataset.from) source = false
-                    const want = source && li.dataset.cat === "position"
-                    if (want !== li.classList.contains("source")) li.classList.toggle("source", want)
-                  }
-                  const looking = this.el.dataset.looking === "true"
-                  if (current && looking && this.shown !== ply) this.reveal(current)
-                  this.shown = looking ? ply : null
-                },
-                reveal(li) {
-                  const box = this.el.getBoundingClientRect()
-                  const at = li.getBoundingClientRect()
-                  if (at.top < box.top) this.el.scrollTop -= box.top - at.top + 8
-                  else if (at.bottom > box.bottom) this.el.scrollTop += at.bottom - box.bottom + 8
-                }
-              }
-            </script>
-            <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLog">
-              export default {
-                mounted() {
-                  this.el.addEventListener("click", () => {
-                    const list = document.getElementById(this.el.dataset.list)
-                    if (!list) return
-                    const text = Array.from(list.querySelectorAll("li.debug-line"))
-                      .map(li => {
-                        const part = sel => (li.querySelector(sel) || {}).textContent || ""
-                        const tech = part(".debug-tech pre")
-                        const mark = li.classList.contains("current") ? "> " : ""
-                        return mark + [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
-                          (tech ? "\n    " + tech.trim().replace(/\n/g, "\n    ") : "")
-                      })
-                      .join("\n")
-                    const done = () => {
-                      const label = this.el.lastChild
-                      const before = label.textContent
-                      label.textContent = this.el.dataset.copied
-                      setTimeout(() => (label.textContent = before), 1500)
-                    }
-                    if (navigator.clipboard && window.isSecureContext) {
-                      navigator.clipboard.writeText(text).then(done, () => {})
-                    } else {
-                      const area = document.createElement("textarea")
-                      area.value = text
-                      document.body.appendChild(area)
-                      area.select()
-                      try { document.execCommand("copy"); done() } catch (_e) {}
-                      area.remove()
-                    }
-                  })
-                }
-              }
-            </script>
-          </.panel>
-
-          <.panel id="moves" title={gettext("Moves")}>
-            <:actions>
-              <span class="note">{gettext("%{n} played", n: length(@view.snap.plies))}</span>
-              <b :if={@view.snap[:result]} id="game-result">{@view.snap.result}</b>
-            </:actions>
-
-            <p :if={@view.snap.plies == []} class="note">{gettext("No moves yet.")}</p>
-
+          <div id="board-needs" class="board-needs">
             <div
-              :if={@view.snap.plies != []}
-              id="move-list"
-              class="moves"
-              phx-hook=".MoveList"
-              data-follow={to_string(@at == nil)}
+              :if={@game && @game.pairing_flag}
+              id="pairing-changed"
+              class="callout bad"
+              role="alert"
             >
-              <%= for {number, white, black} <- @view.rows do %>
-                <span class="num">{number}.</span>
-                <.ply ply={white} last={length(@view.snap.plies)} at={@at} />
-                <.ply ply={black} last={length(@view.snap.plies)} at={@at} />
-              <% end %>
-            </div>
-
-            <script :type={Phoenix.LiveView.ColocatedHook} name=".MoveList">
-              // The move list: kept at its end while the game is followed, at
-              // the move being looked at otherwise - and the keys that step
-              // through it. Keys typed into a field are that field's.
-              const KEYS = {ArrowLeft: "back", ArrowRight: "forward", Home: "start", End: "live"}
-
-              export default {
-                mounted() {
-                  this.onKey = (event) => {
-                    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-                    const el = event.target
-                    if (el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))) return
-                    const to = KEYS[event.key]
-                    if (!to) return
-                    event.preventDefault()
-                    this.pushEvent("nav", {to})
-                  }
-                  window.addEventListener("keydown", this.onKey)
-                  this.place()
-                },
-                updated() { this.place() },
-                destroyed() { window.removeEventListener("keydown", this.onKey) },
-                place() {
-                  const at = this.el.querySelector(".ply.at")
-                  if (this.el.dataset.follow === "true" || !at) this.el.scrollTop = this.el.scrollHeight
-                  else at.scrollIntoView({block: "nearest"})
-                }
-              }
-            </script>
-          </.panel>
-
-          <.panel :if={@touches != []} id="touches" title={gettext("Lifted and put back")} flush>
-            <:actions>
-              <span class="note">{length(@touches)}</span>
-            </:actions>
-
-            <p class="note touch-why">
-              {gettext(
-                "A piece picked up and returned to its square. The board cannot tell why, and does not see a touch without a lift."
-              )}
-            </p>
-
-            <ol id="touch-list" class="log touch-list">
-              <li :for={touch <- @touches} id={"touch-#{touch.id}"} class="touch">
-                <time datetime={DateTime.to_iso8601(touch.at)}>{Words.time(touch.at)}</time>
-                <span class="what">{Words.log(touch)}</span>
-              </li>
-            </ol>
-          </.panel>
-
-          <div
-            :if={marked(@view.snap.plies, :guessed) > 0 and @choice == nil}
-            id="guess-notice"
-            class="alarm mark-guess"
-            role="status"
-          >
-            <.icon name="warning" />
-            <div>
-              <b>{Words.marks(:guessed, marked(@view.snap.plies, :guessed))}</b>
-              <p :if={several?(@view.snap.plies)} id="guess-why-several">
-                {gettext(
-                  "More than one line of moves led to what the board showed. Alnasl took one and went on. Compare with a scoresheet when there is a moment."
-                )}
-              </p>
-
-              <p :if={!several?(@view.snap.plies)} id="guess-why-alone">
-                {gettext(
-                  "One line of moves was found for what the board showed, and Alnasl cannot vouch for it: it could not rule out others, or it has more moves than the clock was pressed for. Compare with a scoresheet when there is a moment."
-                )}
-              </p>
-
-              <.button
-                id="review-guess"
-                small
-                phx-click="review"
-                phx-value-ply={first_marked(@view.snap.plies, :guessed)}
-                class="mt-3"
-              >{gettext("Check them")}</.button>
-            </div>
-          </div>
-
-          <div
-            :for={{ply, number} <- rewritten(@view.snap.plies)}
-            :if={@choice == nil}
-            id={"rewritten-notice-#{number}"}
-            class={["alarm", if(:guessed in ply.flags, do: "mark-guess", else: "mark-rec")]}
-            role="status"
-          >
-            <.icon name="warning" />
-            <div>
-              <b>{Words.read_as(number, ply.read, ply.san)}</b>
+              <b>{gettext("The pairing changed in OpenPairings")}</b>
               <p>
-                {gettext(
-                  "A piece set down between two squares is read on one of them. A later move made no sense with it there, and does with it on the square beside."
-                )}
+                <%= if @pairing[:game] do %>
+                  {gettext(
+                    "This game was begun as %{white} - %{black}. The pairing program now has %{new_white} - %{new_black} on this board.",
+                    white: @game.white || "?",
+                    black: @game.black || "?",
+                    new_white: @pairing[:white] || "?",
+                    new_black: @pairing[:black] || "?"
+                  )}
+                <% else %>
+                  {gettext(
+                    "This game was begun as %{white} - %{black}. The pairing program no longer has a game on this board.",
+                    white: @game.white || "?",
+                    black: @game.black || "?"
+                  )}
+                <% end %>
               </p>
-
-              <.button
-                id={"review-rewritten-#{number}"}
-                small
-                phx-click="review"
-                phx-value-ply={number}
-                class="mt-3"
-              >{gettext("Check it")}</.button>
-            </div>
-          </div>
-
-          <div
-            :if={marked(@view.snap.plies, :recovered) > 0}
-            id="reconstructed-notice"
-            class="note mark-rec"
-          >
-            <span class="flag rec">{Words.flag(:recovered)}</span> {Words.marks(
-              :recovered,
-              marked(@view.snap.plies, :recovered)
-            )}: {gettext("not seen one by one, and only one line of moves fits.")}
-          </div>
-          <div
-            :if={marked(@view.snap.plies, :memory) > 0}
-            id="memory-notice"
-            class="note"
-          >
-            <span class="flag plain">{Words.flag(:memory)}</span> {Words.marks(
-              :memory,
-              marked(@view.snap.plies, :memory)
-            )}: {gettext(
-              "nobody was reading the board when they were played; it wrote them down itself and they were read back when it came back."
-            )}
-          </div>
-          <.choice :if={@choice} choice={@choice} line={@view.line} may_arbiter={@may_arbiter} />
-          <.panel id="finish" title={gettext("This game")}>
-            <:actions>
-              <span :if={length(@history) > 1} id="game-no" class="note">
-                {gettext("game %{n} on this board", n: @view.snap[:game_no] || length(@history))}
-              </span>
-            </:actions>
-
-            <p :if={@site_url && !(@game && @game.local)} id="game-site" class="site-line">
-              <.site_link id="game-site-link" href={@site_url}>
-                {gettext("This game on the results site")}
-              </.site_link>
-            </p>
-
-            <p :if={@site_why} id="game-site-none" class="note">
-              {no_site_reason(@site_why)}
-            </p>
-
-            <p :if={@view.snap[:game_status] == "finished"} id="finish-done">
-              <b>{finished_word(@view.snap[:result])}</b>
-            </p>
-
-            <b>
-              {if @view.snap[:game_status] == "finished",
-                do: gettext("Change the result"),
-                else: gettext("Finish game")}
-            </b>
-
-            <div class="row finish-row">
-              <.button
-                :for={result <- ["1-0", "1/2-1/2", "0-1"]}
-                :if={@may_arbiter}
-                id={"result-#{String.replace(result, "/", "")}"}
-                phx-click="result"
-                phx-value-result={result}
-              >
-                {result}
-              </.button>
-
-              <.button
-                :if={@may_arbiter and @view.snap[:game_status] != "finished"}
-                id="result-none"
-                phx-click="result"
-                phx-value-result="*"
-                data-confirm={gettext("Close this game without a result?")}
-              >
-                {gettext("No result")}
-              </.button>
-            </div>
-
-            <p class="note">
-              {gettext(
-                "Sent to the results site as provisional; the published result comes from the pairing program."
-              )}
-            </p>
-
-            <div class="row mt-3">
-              <.button
-                :if={@may_arbiter and @board}
-                id="new-game"
-                variant={
-                  if @view.snap[:game_status] == "finished" and @new_kind == :replace,
-                    do: "primary"
-                }
-                phx-click="new_game"
-                phx-value-kind={@new_kind}
-                data-confirm={
-                  Words.new_game_confirm(@new_kind, @view.snap[:game_status] == "finished")
-                }
-              >
-                {if @new_kind == :replace,
-                  do: gettext("New game on this board"),
-                  else: gettext("An extra game: it stays in Alnasl")}
-              </.button>
-
-              <.button
-                :if={@may_arbiter and (@board && @new_kind == :extra && @paired?)}
-                id="new-game-replace"
-                phx-click="new_game"
-                phx-value-kind="replace"
-                data-confirm={
-                  Words.new_game_confirm(:replace_decided, @view.snap[:game_status] == "finished")
-                }
-              >{gettext("It replaces the game of the pairing")}</.button>
-              <.button
-                :if={@may_arbiter and @view.snap[:game_status] == "finished"}
-                id="tool-reopen"
-                phx-click="reopen"
-              >{gettext("Reopen the game")}</.button>
-              <.button
-                :if={@game && @may_owner}
-                id="delete-game"
-                variant="danger"
-                phx-click="delete_game"
-                disabled={reading?(assigns)}
-                data-confirm={delete_game_question(@game)}
-              >{gettext("Delete this game")}</.button>
-            </div>
-            <p :if={@game && reading?(assigns)} id="delete-game-why" class="note">
-              {gettext("To delete this game, disconnect its board first.")}
-            </p>
-            <.form
-              :if={@may_arbiter and @tournament.kind == "local"}
-              for={@names_form}
-              id="names-form"
-              phx-submit="save_names"
-              class="stack mt-5"
-            >
-              <b>{gettext("Players")}</b>
-              <div class="form-grid">
-                <.input field={@names_form[:white]} id="names-white" label={gettext("White")} />
-                <.input field={@names_form[:black]} id="names-black" label={gettext("Black")} />
-              </div>
 
               <p class="note">
                 {gettext(
-                  "This tournament has no pairing program to ask: say here who plays, or attach a PGN that says it."
+                  "Nothing was thrown away: the game is kept as it is, and is not reported to the pairing program until you say what it is. The results site and Lichess still get its moves, under the names it had."
                 )}
               </p>
 
               <div class="row">
-                <.button id="save-names" type="submit">{gettext("Save the names")}</.button>
+                <.button
+                  :if={@may_arbiter and @pairing[:game]}
+                  id="pairing-adopt"
+                  variant="primary"
+                  phx-click="adopt_pairing"
+                  data-confirm={
+                    gettext(
+                      "Keep the moves and give the game the names of the pairing as it is now? Use this when the players are the ones in the new pairing - a colour switch, a corrected name."
+                    )
+                  }
+                >{gettext("These moves are that game")}</.button>
+                <.button
+                  :if={@may_arbiter}
+                  id="pairing-set-aside"
+                  phx-click="set_aside"
+                  data-confirm={
+                    gettext(
+                      "Set this game aside (it is kept, with its PGN) and begin a new one on this board for the pairing as it is now?"
+                    )
+                  }
+                >{gettext("Set it aside, begin again")}</.button>
               </div>
-            </.form>
-
-            <div :if={length(@history) > 1} id="games-here" class="games-here">
-              <b>{gettext("Games on this board this round")}</b>
-              <ol>
-                <li :for={game <- @history} id={"game-here-#{game.game_no}"}>
-                  <span>{gettext("Game %{n}", n: game.game_no)}</span>
-                  <span>{game.result || gettext("in play")}</span>
-                  <span class="note">
-                    {gettext("%{n} played", n: length(Games.sans(game)))}
-                  </span>
-
-                  <span id={"game-here-where-#{game.game_no}"} class="note">
-                    {if game.local,
-                      do: gettext("stays in Alnasl"),
-                      else: gettext("is the one that leaves Alnasl")}
-                  </span>
-
-                  <.link
-                    id={"game-here-pgn-#{game.game_no}"}
-                    href={Scope.game_file(@tid, @round, @no, game.game_no)}
-                    download
-                  >PGN</.link>
-                </li>
-              </ol>
-
-              <p class="note">
-                {gettext(
-                  "One game of a board goes to the results site, to Lichess and to the pairing program: they know a game by its round and board, or by its pairing. The others are kept here."
-                )}
-              </p>
             </div>
-          </.panel>
+            <div
+              :if={@view.snap[:draft]}
+              id="memory-draft"
+              class="callout warn"
+              role="status"
+            >
+              <b>{Words.draft_title(@view.snap.draft.reason)}</b>
+              <p>{Words.draft_text(@view.snap.draft)}</p>
+              <p id="memory-draft-moves" class="note">
+                {Words.draft_moves(@view.snap.draft)}
+              </p>
 
-          <.panel id="tools" title={gettext("Repair")}>
-            <div class="tools">
-              <div class="tool">
-                <b>{gettext("The board is right")}</b>
+              <div class="row">
+                <.button
+                  :if={@may_arbiter}
+                  id="draft-accept"
+                  variant="primary"
+                  phx-click="draft"
+                  phx-value-do="accept"
+                  phx-value-id={@view.snap.draft.id}
+                  data-confirm={
+                    gettext(
+                      "Play the board's version into the game? The moves after the point where the two part are replaced, and the game is sent again in full."
+                    )
+                  }
+                >{gettext("Use the board's version")}</.button>
+                <.button
+                  :if={@may_arbiter}
+                  id="draft-dismiss"
+                  phx-click="draft"
+                  phx-value-do="dismiss"
+                  phx-value-id={@view.snap.draft.id}
+                >{gettext("Keep the game as it is")}</.button>
+              </div>
+            </div>
+            <.help_box
+              state={@view.snap.status}
+              detail={help_detail(@view.snap)}
+              may_arbiter={@may_arbiter}
+            />
+            <div
+              :if={@view.snap[:unseen] not in [nil, []]}
+              id="unseen-help"
+              class="alarm warn"
+              role="status"
+            >
+              <.icon name="warning" />
+              <div>
+                <b :for={piece <- @view.snap.unseen}>{Words.unseen(piece)}</b>
                 <p>
                   {gettext(
-                    "Search deeper for the moves between the last certain position and what the board reads now."
+                    "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
                   )}
                 </p>
-                <.button :if={@may_arbiter} id="tool-resync" phx-click="resync">{gettext(
-                  "Resync from here"
-                )}</.button>
               </div>
+            </div>
 
-              <.play_tool
-                :if={@may_arbiter}
-                play={play(assigns)}
-                play_on={@play_on}
-                tap={@tap}
-                edit_ply={edit_ply(assigns)}
-                typed={form_params(@moves_form)["moves"]}
-              />
-
-              <div class="tool">
-                <b>{gettext("Type the moves")}</b>
-                <.form
-                  :if={@may_arbiter}
-                  for={@moves_form}
-                  id="type-moves-form"
-                  phx-change="typed_change"
-                  phx-submit="type_moves"
-                  class="stack"
-                >
-                  <.input
-                    field={@moves_form[:moves]}
-                    id="typed-moves"
-                    label={gettext("Moves to add, in order")}
-                    placeholder="Nf3 Nc6 Bb5"
-                    autocomplete="off"
-                    spellcheck="false"
-                  /> <.button id="tool-type" type="submit">{gettext("Add these moves")}</.button>
-                </.form>
-              </div>
-
-              <div class="tool" id="edit-tool" phx-hook=".GoTo">
-                <b>{gettext("Undo or change a move")}</b>
-                <script :type={Phoenix.LiveView.ColocatedHook} name=".GoTo">
-                  // "Type the right moves" in the question above, "A move is
-                  // missing before this" under an alarm: brought to the tool,
-                  // with the cursor in its field.
-                  export default {
-                    mounted() {
-                      this.handleEvent("alnasl:go", ({to}) => {
-                        const target = document.getElementById(to) || this.el
-                        target.scrollIntoView({block: "center"})
-                        const field = target.querySelector("input[type=text], input:not([type])")
-                        if (field) field.focus({preventScroll: true})
-                      })
-                    }
-                  }
-                </script>
-
-                <.button
-                  :if={@may_arbiter}
-                  id="tool-undo"
-                  phx-click="undo"
-                  data-confirm={gettext("Take back the last move?")}
-                >{gettext("Undo last move")}</.button>
-                <.form
-                  :if={@may_arbiter}
-                  for={@edit_form}
-                  id="edit-move-form"
-                  phx-change="edit_change"
-                  phx-submit="edit_move"
-                  class="stack"
-                >
-                  <div class="row">
-                    <.input
-                      field={@edit_form[:ply]}
-                      id="edit-ply"
-                      type="number"
-                      min="1"
-                      label={gettext("Move no. in list")}
-                      class="mini"
-                    />
-                    <.input
-                      field={@edit_form[:san]}
-                      id="edit-san"
-                      label={gettext("Should be")}
-                      placeholder="Nbd2"
-                      autocomplete="off"
-                      spellcheck="false"
-                    />
-                  </div>
-                  <.button id="tool-edit" type="submit">{gettext("Change that move")}</.button>
-                </.form>
-              </div>
-
-              <div class="tool">
-                <b>{gettext("Start from a position")}</b>
+            <div
+              :if={@view.snap[:missing] not in [nil, []]}
+              id="missing-help"
+              class={["alarm", Enum.any?(@view.snap.missing, &(not &1.ack)) && "warn"]}
+              role="status"
+            >
+              <.icon name={
+                if Enum.any?(@view.snap.missing, &(not &1.ack)), do: "warning", else: "help"
+              } />
+              <div>
+                <b :for={piece <- @view.snap.missing}>{Words.missing(piece)}</b>
                 <p>
-                  {gettext("For a resumed game, or as a last resort. The moves so far are replaced.")}
+                  {gettext(
+                    "The board never showed this piece on its starting square. The game was followed as if it stood there: it is put back when it appears there, and a move by it counts when it appears where it can go."
+                  )}
                 </p>
-
-                <.form
-                  :if={@may_arbiter}
-                  for={@fen_form}
-                  id="set-fen-form"
-                  phx-submit="set_fen"
-                  class="stack"
-                >
-                  <.input
-                    field={@fen_form[:fen]}
-                    id="fen-input"
-                    label="FEN"
-                    autocomplete="off"
-                    spellcheck="false"
-                    hint={
+                <p :if={Enum.all?(@view.snap.missing, & &1.ack)} class="note">
+                  {gettext("You said the piece was there but not detected.")}
+                </p>
+                <%= if @may_arbiter do %>
+                  <.button
+                    :if={Enum.any?(@view.snap.missing, &(not &1.ack))}
+                    id="missing-ack"
+                    small
+                    phx-click="missing_ack"
+                    data-confirm={
                       gettext(
-                        "Taken from the board: a side may castle wherever its king and rook stand on their home squares, and the side to move is the one whose clock runs (White without a clock). Change the text if the game says otherwise."
+                        "The piece stood on its square and the board did not detect it? The game goes on as if it stands there, and this note stays."
                       )
                     }
-                  />
-                  <div class="row">
-                    <.button
-                      :if={@may_arbiter}
-                      id="tool-fen-from-board"
-                      type="button"
-                      small
-                      phx-click="use_board_fen"
-                    >{gettext("Take it from the board")}</.button>
-                    <.button
-                      id="tool-fen"
-                      type="submit"
-                      data-confirm={gettext("Replace the game by this position?")}
-                    >{gettext("Set position")}</.button>
-                  </div>
-                </.form>
-              </div>
-
-              <div class="tool">
-                <b>{gettext("This board")}</b>
-                <.button
-                  :if={@may_arbiter and !@view.snap[:paused]}
-                  id="tool-pause"
-                  phx-click="pause"
-                  phx-value-paused="true"
-                >{gettext("Pause sending")}</.button>
-                <.button
-                  :if={@may_arbiter and @view.snap[:paused]}
-                  id="tool-resume"
-                  variant="primary"
-                  phx-click="pause"
-                  phx-value-paused="false"
-                >{gettext("Resume sending")}</.button>
-                <.button :if={@may_arbiter} id="tool-flip" icon="flip" phx-click="flip">{gettext(
-                  "Turn the board round"
-                )}</.button>
-                <%= if @view.snap[:player] do %>
+                    class="mt-3"
+                  >{gettext("Piece not detected")}</.button>
                   <.button
-                    :if={@may_arbiter and !@view.snap.player.paused?}
-                    id="tool-sim-pause"
-                    phx-click="player"
-                    phx-value-do="pause"
-                  >{gettext("Stop the simulated game")}</.button>
-                  <.button
-                    :if={@may_arbiter and @view.snap.player.paused?}
-                    id="tool-sim-resume"
-                    phx-click="player"
-                    phx-value-do="resume"
-                  >{gettext("Let the simulated game go on")}</.button>
+                    id="play-without"
+                    small
+                    phx-click="play_without"
+                    data-confirm={
+                      gettext(
+                        "The game was played without this piece, as an odds game? The game then starts from the starting position without it, and keeps its moves if they are all legal from there. The results site, OpenPairings and the PGN file get the new start."
+                      )
+                    }
+                    class="mt-3"
+                  >{gettext("Played without this piece (odds)")}</.button>
                 <% end %>
               </div>
             </div>
-          </.panel>
+
+            <div
+              :if={start_findings(@view.snap) != [] and @view.snap.plies == []}
+              id="start-check"
+              class={["alarm", @view.snap[:wrong_start] in [nil, []] && "warn"]}
+              role="status"
+            >
+              <.icon name={if @view.snap[:wrong_start] in [nil, []], do: "warning", else: "error"} />
+              <div>
+                <b :if={@view.snap[:standard_start?] != false}>
+                  {gettext("The starting position is not right")}
+                </b>
+                <b :if={@view.snap[:standard_start?] == false}>
+                  {gettext("The board does not show the position this game starts from")}
+                </b>
+                <ul class="callout-list">
+                  <li :for={problem <- Enum.take(start_findings(@view.snap), 8)}>
+                    {Words.problem(problem)}
+                  </li>
+
+                  <li :if={length(start_findings(@view.snap)) > 8}>
+                    {gettext("...and %{n} more", n: length(start_findings(@view.snap)) - 8)}
+                  </li>
+                </ul>
+
+                <%= if @may_arbiter and @view.snap[:wrong_start] not in [nil, []] do %>
+                  <p :if={List.first(@view.snap.wrong_start) == :turned} class="note">
+                    {gettext(
+                      "To start from this position anyway, turn the board round first (\"Turn the board round\" under the tools)."
+                    )}
+                  </p>
+                  <.button
+                    :if={List.first(@view.snap.wrong_start) != :turned}
+                    id="start-from-board"
+                    small
+                    phx-click="start_from_board"
+                    data-confirm={start_here_confirm(@view.snap.wrong_start)}
+                    class="mt-3"
+                  >{gettext("Start from this position")}</.button>
+                <% end %>
+              </div>
+            </div>
+
+            <div
+              :if={@view.snap[:suggestion] && @view.snap[:game_status] != "finished"}
+              id="suggestion"
+              class="alarm ok"
+              role="status"
+            >
+              <.icon name="finished" />
+              <div>
+                <b>{gettext("The board suggests a result: %{r}", r: @view.snap.suggestion)}</b>
+                <p>{gettext("Nothing is final until you say so.")}</p>
+
+                <.button
+                  :if={@may_arbiter}
+                  id="confirm-suggestion"
+                  small
+                  variant="primary"
+                  phx-click="result"
+                  phx-value-result={@view.snap.suggestion}
+                  class="mt-3"
+                >
+                  {gettext("Confirm %{r}", r: @view.snap.suggestion)}
+                </.button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            id="board-tabs"
+            class="board-tabs"
+            role="tablist"
+            aria-label={gettext("About this board")}
+          >
+            <button
+              :for={
+                {tab, label} <- [
+                  {"moves", gettext("Moves")},
+                  {"fix", gettext("Fix")},
+                  {"game", gettext("Game")}
+                ]
+              }
+              id={"tab-#{tab}"}
+              type="button"
+              role="tab"
+              phx-click="tab"
+              phx-value-to={tab}
+              aria-selected={to_string(@tab == tab)}
+              aria-controls={"pane-#{tab}"}
+            >
+              <span class={tab == "game" && "wide-only"}>{label}</span>
+              <span :if={tab == "game"} class="phone-only">{gettext("Result")}</span>
+            </button>
+          </div>
+
+          <div id="pane-moves" class={["stack tab-pane", @tab != "moves" && "away"]} role="tabpanel">
+            <.panel
+              :if={@debug_on? and @board}
+              id="debug-log"
+              title={gettext("Board debug log")}
+              flush
+            >
+              <:actions>
+                <AlnaslWeb.Components.ManualLink.manual_link topic={:board_debug_log} />
+                <.button
+                  id="debug-log-copy"
+                  small
+                  type="button"
+                  phx-hook=".CopyLog"
+                  data-list="debug-log-lines"
+                  data-copied={gettext("Copied")}
+                >{gettext("Copy")}</.button>
+              </:actions>
+
+              <div class="debug-cats">
+                <div class="seg" role="group" aria-label={gettext("Show")}>
+                  <button
+                    :for={cat <- debug_cats()}
+                    id={"debug-cat-#{cat}"}
+                    type="button"
+                    phx-click="debug_filter"
+                    phx-value-cat={cat}
+                    aria-pressed={to_string(cat == @debug_cat)}
+                  >
+                    {BoardLogWords.cat(cat)}
+                  </button>
+                </div>
+              </div>
+
+              <ol
+                id="debug-log-lines"
+                class="log debug-log"
+                phx-update="stream"
+                phx-hook=".DebugFocus"
+                data-ply={debug_ply(@view, @at)}
+                data-looking={to_string(@at != nil)}
+              >
+                <li id="debug-log-empty" class="only-empty empty">
+                  <span>{gettext("Nothing yet. Lift a piece.")}</span>
+                </li>
+
+                <li
+                  :for={{dom_id, entry} <- @streams.debug_log}
+                  id={dom_id}
+                  class={["debug-line", to_string(entry.level), debug_touch?(entry) && "touch"]}
+                  data-cat={to_string(entry.cat)}
+                  data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
+                  data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
+                >
+                  <time datetime={DateTime.to_iso8601(entry.at)}>{Words.time(entry.at)}</time>
+                  <span class="where">{BoardLogWords.cat(entry.cat)}</span>
+                  <span class="what">{BoardLogWords.text(entry)}</span>
+                  <details :if={entry.tech} class="debug-tech">
+                    <summary>{gettext("Technical detail")}</summary>
+                    <pre>{entry.tech}</pre>
+                  </details>
+                </li>
+              </ol>
+              <script :type={Phoenix.LiveView.ColocatedHook} name=".DebugFocus">
+                // The line the move on the board came from, in orange: the
+                // newest line that made that move ("current"), and the
+                // readings just before it that it was made of ("source").
+                // While someone steps back through the moves, the log scrolls
+                // to it - inside itself, never the page.
+                export default {
+                  mounted() {
+                    this.shown = null
+                    this.mark()
+                    this.watch = new MutationObserver(() => this.mark())
+                    this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
+                  },
+                  updated() { this.mark() },
+                  destroyed() { this.watch && this.watch.disconnect() },
+                  mark() {
+                    const ply = parseInt(this.el.dataset.ply || "0", 10)
+                    const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
+                    let current = null
+                    for (const li of lines) {
+                      const wasCurrent = li.classList.contains("current")
+                      const from = parseInt(li.dataset.from || "0", 10)
+                      const to = parseInt(li.dataset.to || "0", 10)
+                      const hit = !current && ply > 0 && from > 0 && from <= ply && ply <= to
+                      if (hit) current = li
+                      if (hit !== wasCurrent) li.classList.toggle("current", hit)
+                      if (hit) li.setAttribute("aria-current", "true")
+                      else if (li.hasAttribute("aria-current")) li.removeAttribute("aria-current")
+                    }
+                    // Newest first: the readings it was made of are below it,
+                    // back to the move before.
+                    let source = false
+                    for (const li of lines) {
+                      if (li === current) { source = true; continue }
+                      if (source && li.dataset.from) source = false
+                      const want = source && li.dataset.cat === "position"
+                      if (want !== li.classList.contains("source")) li.classList.toggle("source", want)
+                    }
+                    const looking = this.el.dataset.looking === "true"
+                    if (current && looking && this.shown !== ply) this.reveal(current)
+                    this.shown = looking ? ply : null
+                  },
+                  reveal(li) {
+                    const box = this.el.getBoundingClientRect()
+                    const at = li.getBoundingClientRect()
+                    if (at.top < box.top) this.el.scrollTop -= box.top - at.top + 8
+                    else if (at.bottom > box.bottom) this.el.scrollTop += at.bottom - box.bottom + 8
+                  }
+                }
+              </script>
+              <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLog">
+                export default {
+                  mounted() {
+                    this.el.addEventListener("click", () => {
+                      const list = document.getElementById(this.el.dataset.list)
+                      if (!list) return
+                      const text = Array.from(list.querySelectorAll("li.debug-line"))
+                        .map(li => {
+                          const part = sel => (li.querySelector(sel) || {}).textContent || ""
+                          const tech = part(".debug-tech pre")
+                          const mark = li.classList.contains("current") ? "> " : ""
+                          return mark + [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
+                            (tech ? "\n    " + tech.trim().replace(/\n/g, "\n    ") : "")
+                        })
+                        .join("\n")
+                      const done = () => {
+                        const label = this.el.lastChild
+                        const before = label.textContent
+                        label.textContent = this.el.dataset.copied
+                        setTimeout(() => (label.textContent = before), 1500)
+                      }
+                      if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(text).then(done, () => {})
+                      } else {
+                        const area = document.createElement("textarea")
+                        area.value = text
+                        document.body.appendChild(area)
+                        area.select()
+                        try { document.execCommand("copy"); done() } catch (_e) {}
+                        area.remove()
+                      }
+                    })
+                  }
+                }
+              </script>
+            </.panel>
+
+            <.panel id="moves" title={gettext("Moves")}>
+              <:actions>
+                <span class="note">{gettext("%{n} played", n: length(@view.snap.plies))}</span>
+                <b :if={@view.snap[:result]} id="game-result">{@view.snap.result}</b>
+              </:actions>
+
+              <p :if={@view.snap.plies == []} class="note">{gettext("No moves yet.")}</p>
+
+              <div
+                :if={@view.snap.plies != [] or @touches != []}
+                id="move-list"
+                class="moves"
+                phx-hook=".MoveList"
+                data-follow={to_string(@at == nil)}
+                data-shown={to_string(@tab == "moves")}
+              >
+                <%= for {number, white, black} <- @view.rows do %>
+                  <span class="num">{number}.</span>
+                  <.ply ply={white} last={length(@view.snap.plies)} at={@at} />
+                  <.ply ply={black} last={length(@view.snap.plies)} at={@at} />
+                  <.touch_line :for={touch <- Map.get(@touch_rows, number, [])} touch={touch} />
+                <% end %>
+
+                <.touch_line :for={touch <- later_touches(@touch_rows, @view.rows)} touch={touch} />
+              </div>
+
+              <p :if={@touches != []} id="touches" class="note touch-why">
+                {gettext(
+                  "In blue: a piece picked up and returned to its square. The board cannot tell why, and does not see a touch without a lift."
+                )}
+              </p>
+
+              <script :type={Phoenix.LiveView.ColocatedHook} name=".MoveList">
+                // The move list: kept at its end while the game is followed, at
+                // the move being looked at otherwise - and the keys that step
+                // through it. Keys typed into a field are that field's.
+                const KEYS = {ArrowLeft: "back", ArrowRight: "forward", Home: "start", End: "live"}
+
+                export default {
+                  mounted() {
+                    this.onKey = (event) => {
+                      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+                      const el = event.target
+                      if (el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))) return
+                      const to = KEYS[event.key]
+                      if (!to) return
+                      event.preventDefault()
+                      this.pushEvent("nav", {to})
+                    }
+                    window.addEventListener("keydown", this.onKey)
+                    this.place()
+                  },
+                  updated() { this.place() },
+                  destroyed() { window.removeEventListener("keydown", this.onKey) },
+                  place() {
+                    const at = this.el.querySelector(".ply.at")
+                    if (this.el.dataset.follow === "true" || !at) this.el.scrollTop = this.el.scrollHeight
+                    else at.scrollIntoView({block: "nearest"})
+                  }
+                }
+              </script>
+            </.panel>
+
+            <div
+              :if={marked(@view.snap.plies, :guessed) > 0 and @choice == nil}
+              id="guess-notice"
+              class="alarm mark-guess"
+              role="status"
+            >
+              <.icon name="warning" />
+              <div>
+                <b>{Words.marks(:guessed, marked(@view.snap.plies, :guessed))}</b>
+                <p :if={several?(@view.snap.plies)} id="guess-why-several">
+                  {gettext(
+                    "More than one line of moves led to what the board showed. Alnasl took one and went on. Compare with a scoresheet when there is a moment."
+                  )}
+                </p>
+
+                <p :if={!several?(@view.snap.plies)} id="guess-why-alone">
+                  {gettext(
+                    "One line of moves was found for what the board showed, and Alnasl cannot vouch for it: it could not rule out others, or it has more moves than the clock was pressed for. Compare with a scoresheet when there is a moment."
+                  )}
+                </p>
+
+                <.button
+                  id="review-guess"
+                  small
+                  phx-click="review"
+                  phx-value-ply={first_marked(@view.snap.plies, :guessed)}
+                  class="mt-3"
+                >{gettext("Check them")}</.button>
+              </div>
+            </div>
+
+            <div
+              :for={{ply, number} <- rewritten(@view.snap.plies)}
+              :if={@choice == nil}
+              id={"rewritten-notice-#{number}"}
+              class={["alarm", if(:guessed in ply.flags, do: "mark-guess", else: "mark-rec")]}
+              role="status"
+            >
+              <.icon name="warning" />
+              <div>
+                <b>{Words.read_as(number, ply.read, ply.san)}</b>
+                <p>
+                  {gettext(
+                    "A piece set down between two squares is read on one of them. A later move made no sense with it there, and does with it on the square beside."
+                  )}
+                </p>
+
+                <.button
+                  id={"review-rewritten-#{number}"}
+                  small
+                  phx-click="review"
+                  phx-value-ply={number}
+                  class="mt-3"
+                >{gettext("Check it")}</.button>
+              </div>
+            </div>
+
+            <div
+              :if={marked(@view.snap.plies, :recovered) > 0}
+              id="reconstructed-notice"
+              class="note mark-rec"
+            >
+              <span class="flag rec">{Words.flag(:recovered)}</span> {Words.marks(
+                :recovered,
+                marked(@view.snap.plies, :recovered)
+              )}: {gettext("not seen one by one, and only one line of moves fits.")}
+            </div>
+            <div
+              :if={marked(@view.snap.plies, :memory) > 0}
+              id="memory-notice"
+              class="note"
+            >
+              <span class="flag plain">{Words.flag(:memory)}</span> {Words.marks(
+                :memory,
+                marked(@view.snap.plies, :memory)
+              )}: {gettext(
+                "nobody was reading the board when they were played; it wrote them down itself and they were read back when it came back."
+              )}
+            </div>
+            <.choice :if={@choice} choice={@choice} line={@view.line} may_arbiter={@may_arbiter} />
+          </div>
+
+          <div id="pane-fix" class={["tab-pane", @tab != "fix" && "away"]} role="tabpanel">
+            <.panel id="tools" title={gettext("Repair")}>
+              <div class="tools">
+                <div class="tool">
+                  <b>{gettext("The board is right")}</b>
+                  <p>
+                    {gettext(
+                      "Search deeper for the moves between the last certain position and what the board reads now."
+                    )}
+                  </p>
+                  <.button :if={@may_arbiter} id="tool-resync" phx-click="resync">{gettext(
+                    "Resync from here"
+                  )}</.button>
+                </div>
+
+                <.play_tool
+                  :if={@may_arbiter}
+                  play={play(assigns)}
+                  play_on={@play_on}
+                  tap={@tap}
+                  edit_ply={edit_ply(assigns)}
+                  typed={form_params(@moves_form)["moves"]}
+                />
+
+                <div class="tool">
+                  <b>{gettext("Type the moves")}</b>
+                  <.form
+                    :if={@may_arbiter}
+                    for={@moves_form}
+                    id="type-moves-form"
+                    phx-change="typed_change"
+                    phx-submit="type_moves"
+                    class="stack"
+                  >
+                    <.input
+                      field={@moves_form[:moves]}
+                      id="typed-moves"
+                      label={gettext("Moves to add, in order")}
+                      placeholder="Nf3 Nc6 Bb5"
+                      autocomplete="off"
+                      spellcheck="false"
+                    /> <.button id="tool-type" type="submit">{gettext("Add these moves")}</.button>
+                  </.form>
+                </div>
+
+                <div class="tool" id="edit-tool" phx-hook=".GoTo">
+                  <b>{gettext("Undo or change a move")}</b>
+                  <script :type={Phoenix.LiveView.ColocatedHook} name=".GoTo">
+                    // "Type the right moves" in the question above, "A move is
+                    // missing before this" under an alarm: brought to the tool,
+                    // with the cursor in its field.
+                    export default {
+                      mounted() {
+                        this.handleEvent("alnasl:go", ({to}) => {
+                          const target = document.getElementById(to) || this.el
+                          target.scrollIntoView({block: "center"})
+                          const field = target.querySelector("input[type=text], input:not([type])")
+                          if (field) field.focus({preventScroll: true})
+                        })
+                      }
+                    }
+                  </script>
+
+                  <.button
+                    :if={@may_arbiter}
+                    id="tool-undo"
+                    phx-click="undo"
+                    data-confirm={gettext("Take back the last move?")}
+                  >{gettext("Undo last move")}</.button>
+                  <.form
+                    :if={@may_arbiter}
+                    for={@edit_form}
+                    id="edit-move-form"
+                    phx-change="edit_change"
+                    phx-submit="edit_move"
+                    class="stack"
+                  >
+                    <div class="row">
+                      <.input
+                        field={@edit_form[:ply]}
+                        id="edit-ply"
+                        type="number"
+                        min="1"
+                        label={gettext("Move no. in list")}
+                        class="mini"
+                      />
+                      <.input
+                        field={@edit_form[:san]}
+                        id="edit-san"
+                        label={gettext("Should be")}
+                        placeholder="Nbd2"
+                        autocomplete="off"
+                        spellcheck="false"
+                      />
+                    </div>
+                    <.button id="tool-edit" type="submit">{gettext("Change that move")}</.button>
+                  </.form>
+                </div>
+
+                <div class="tool">
+                  <b>{gettext("Start from a position")}</b>
+                  <p>
+                    {gettext(
+                      "For a resumed game, or as a last resort. The moves so far are replaced."
+                    )}
+                  </p>
+
+                  <.form
+                    :if={@may_arbiter}
+                    for={@fen_form}
+                    id="set-fen-form"
+                    phx-submit="set_fen"
+                    class="stack"
+                  >
+                    <.input
+                      field={@fen_form[:fen]}
+                      id="fen-input"
+                      label="FEN"
+                      autocomplete="off"
+                      spellcheck="false"
+                      hint={
+                        gettext(
+                          "Taken from the board: a side may castle wherever its king and rook stand on their home squares, and the side to move is the one whose clock runs (White without a clock). Change the text if the game says otherwise."
+                        )
+                      }
+                    />
+                    <div class="row">
+                      <.button
+                        :if={@may_arbiter}
+                        id="tool-fen-from-board"
+                        type="button"
+                        small
+                        phx-click="use_board_fen"
+                      >{gettext("Take it from the board")}</.button>
+                      <.button
+                        id="tool-fen"
+                        type="submit"
+                        data-confirm={gettext("Replace the game by this position?")}
+                      >{gettext("Set position")}</.button>
+                    </div>
+                  </.form>
+                </div>
+
+                <div class="tool">
+                  <b>{gettext("This board")}</b>
+                  <.button
+                    :if={@may_arbiter and !@view.snap[:paused]}
+                    id="tool-pause"
+                    phx-click="pause"
+                    phx-value-paused="true"
+                  >{gettext("Pause sending")}</.button>
+                  <.button
+                    :if={@may_arbiter and @view.snap[:paused]}
+                    id="tool-resume"
+                    variant="primary"
+                    phx-click="pause"
+                    phx-value-paused="false"
+                  >{gettext("Resume sending")}</.button>
+                  <.button :if={@may_arbiter} id="tool-flip" icon="flip" phx-click="flip">{gettext(
+                    "Turn the board round"
+                  )}</.button>
+                  <%= if @view.snap[:player] do %>
+                    <.button
+                      :if={@may_arbiter and !@view.snap.player.paused?}
+                      id="tool-sim-pause"
+                      phx-click="player"
+                      phx-value-do="pause"
+                    >{gettext("Stop the simulated game")}</.button>
+                    <.button
+                      :if={@may_arbiter and @view.snap.player.paused?}
+                      id="tool-sim-resume"
+                      phx-click="player"
+                      phx-value-do="resume"
+                    >{gettext("Let the simulated game go on")}</.button>
+                  <% end %>
+                </div>
+              </div>
+            </.panel>
+          </div>
+
+          <section id="finish" class="finish" aria-label={gettext("This game")}>
+            <.panel
+              id="pane-game"
+              title={gettext("This game")}
+              class={["tab-pane", @tab != "game" && "away"]}
+            >
+              <:actions>
+                <span :if={length(@history) > 1} id="game-no" class="note">
+                  {gettext("game %{n} on this board", n: @view.snap[:game_no] || length(@history))}
+                </span>
+              </:actions>
+
+              <p :if={@site_url && !(@game && @game.local)} id="game-site" class="site-line">
+                <.site_link id="game-site-link" href={@site_url}>
+                  {gettext("This game on the results site")}
+                </.site_link>
+              </p>
+
+              <p :if={@site_why} id="game-site-none" class="note">
+                {no_site_reason(@site_why)}
+              </p>
+
+              <div :if={@may_arbiter and @view.snap[:game_status] != "finished"} class="row">
+                <.button
+                  id="result-none"
+                  phx-click="result"
+                  phx-value-result="*"
+                  data-confirm={gettext("Close this game without a result?")}
+                >
+                  {gettext("No result")}
+                </.button>
+              </div>
+
+              <p class="note">
+                {gettext(
+                  "Sent to the results site as provisional; the published result comes from the pairing program."
+                )}
+              </p>
+
+              <div class="row mt-3">
+                <.button
+                  :if={@may_arbiter and @board}
+                  id="new-game"
+                  variant={
+                    if @view.snap[:game_status] == "finished" and @new_kind == :replace,
+                      do: "primary"
+                  }
+                  phx-click="new_game"
+                  phx-value-kind={@new_kind}
+                  data-confirm={
+                    Words.new_game_confirm(@new_kind, @view.snap[:game_status] == "finished")
+                  }
+                >
+                  {if @new_kind == :replace,
+                    do: gettext("New game on this board"),
+                    else: gettext("An extra game: it stays in Alnasl")}
+                </.button>
+
+                <.button
+                  :if={@may_arbiter and (@board && @new_kind == :extra && @paired?)}
+                  id="new-game-replace"
+                  phx-click="new_game"
+                  phx-value-kind="replace"
+                  data-confirm={
+                    Words.new_game_confirm(:replace_decided, @view.snap[:game_status] == "finished")
+                  }
+                >{gettext("It replaces the game of the pairing")}</.button>
+                <.button
+                  :if={@may_arbiter and @view.snap[:game_status] == "finished"}
+                  id="tool-reopen"
+                  phx-click="reopen"
+                >{gettext("Reopen the game")}</.button>
+                <.button
+                  :if={@game && @may_owner}
+                  id="delete-game"
+                  variant="danger"
+                  phx-click="delete_game"
+                  disabled={reading?(assigns)}
+                  data-confirm={delete_game_question(@game)}
+                >{gettext("Delete this game")}</.button>
+              </div>
+              <p :if={@game && reading?(assigns)} id="delete-game-why" class="note">
+                {gettext("To delete this game, disconnect its board first.")}
+              </p>
+              <.form
+                :if={@may_arbiter and @tournament.kind == "local"}
+                for={@names_form}
+                id="names-form"
+                phx-submit="save_names"
+                class="stack mt-5"
+              >
+                <b>{gettext("Players")}</b>
+                <div class="form-grid">
+                  <.input field={@names_form[:white]} id="names-white" label={gettext("White")} />
+                  <.input field={@names_form[:black]} id="names-black" label={gettext("Black")} />
+                </div>
+
+                <p class="note">
+                  {gettext(
+                    "This tournament has no pairing program to ask: say here who plays, or attach a PGN that says it."
+                  )}
+                </p>
+
+                <div class="row">
+                  <.button id="save-names" type="submit">{gettext("Save the names")}</.button>
+                </div>
+              </.form>
+
+              <div :if={length(@history) > 1} id="games-here" class="games-here">
+                <b>{gettext("Games on this board this round")}</b>
+                <ol>
+                  <li :for={game <- @history} id={"game-here-#{game.game_no}"}>
+                    <span>{gettext("Game %{n}", n: game.game_no)}</span>
+                    <span>{game.result || gettext("in play")}</span>
+                    <span class="note">
+                      {gettext("%{n} played", n: length(Games.sans(game)))}
+                    </span>
+
+                    <span id={"game-here-where-#{game.game_no}"} class="note">
+                      {if game.local,
+                        do: gettext("stays in Alnasl"),
+                        else: gettext("is the one that leaves Alnasl")}
+                    </span>
+
+                    <.link
+                      id={"game-here-pgn-#{game.game_no}"}
+                      href={Scope.game_file(@tid, @round, @no, game.game_no)}
+                      download
+                    >PGN</.link>
+                  </li>
+                </ol>
+
+                <p class="note">
+                  {gettext(
+                    "One game of a board goes to the results site, to Lichess and to the pairing program: they know a game by its round and board, or by its pairing. The others are kept here."
+                  )}
+                </p>
+              </div>
+            </.panel>
+
+            <div
+              :if={@may_arbiter or @view.snap[:game_status] == "finished"}
+              id="result-bar"
+              class="result-bar"
+              role="group"
+              aria-label={gettext("Result")}
+            >
+              <p :if={@view.snap[:game_status] == "finished"} id="finish-done">
+                <b>{finished_word(@view.snap[:result])}</b>
+              </p>
+
+              <b :if={@may_arbiter} class="result-what">
+                {if @view.snap[:game_status] == "finished",
+                  do: gettext("Change the result"),
+                  else: gettext("Finish game")}
+              </b>
+
+              <div :if={@may_arbiter} class="row finish-row">
+                <.button
+                  :for={{result, shown} <- [{"1-0", "1-0"}, {"1/2-1/2", "½-½"}, {"0-1", "0-1"}]}
+                  id={"result-#{String.replace(result, "/", "")}"}
+                  phx-click="result"
+                  phx-value-result={result}
+                  data-confirm={result_question(@view.snap[:game_status], @no, shown)}
+                >
+                  {shown}
+                </.button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </Layouts.app>
+    """
+  end
+
+  attr :touch, :any, required: true
+
+  defp touch_line(assigns) do
+    ~H"""
+    <span id={"touch-#{@touch.id}"} class="move-touch touch">
+      <time datetime={DateTime.to_iso8601(@touch.at)}>{Words.time(@touch.at)}</time>
+      {Words.log(@touch)}
+    </span>
     """
   end
 
@@ -2214,6 +2384,13 @@ defmodule AlnaslWeb.GameLive do
     </button>
     """
   end
+
+  # A result is one tap from every phone in the hall: it asks first.
+  defp result_question("finished", no, result),
+    do: gettext("Board %{n}: change the result to %{r}?", n: no, r: result)
+
+  defp result_question(_live, no, result),
+    do: gettext("Board %{n}: finish the game as %{r}?", n: no, r: result)
 
   defp finished_word("*"), do: gettext("Closed without a result")
   defp finished_word(nil), do: gettext("Finished")
@@ -2708,6 +2885,10 @@ defmodule AlnaslWeb.GameLive do
 
   defp help_detail(snap), do: snap[:detail]
 
+  # What the board shows may be one move too late: one before it was not read.
+  defp missing_move?({kind, _what}) when kind in [:out_of_turn, :illegal], do: true
+  defp missing_move?(_detail), do: false
+
   attr :state, :atom, required: true
   attr :detail, :any, default: nil
   attr :may_arbiter, :boolean, default: false
@@ -2731,13 +2912,20 @@ defmodule AlnaslWeb.GameLive do
         <b>{@headline}</b>
         <p>{@text}</p>
 
-        <.button
-          :if={@may_arbiter and match?({kind, _} when kind in [:out_of_turn, :illegal], @detail)}
-          id="alarm-missing-move"
-          small
-          phx-click="missing_move"
-          class="mt-3"
-        >{gettext("A move is missing before this")}</.button>
+        <div
+          :if={@may_arbiter and (missing_move?(@detail) or @state == :out_of_sync)}
+          class="row mt-3"
+        >
+          <.button
+            :if={missing_move?(@detail)}
+            id="alarm-missing-move"
+            variant="primary"
+            phx-click="missing_move"
+          >{gettext("A move is missing before this")}</.button>
+          <.button :if={@state == :out_of_sync} id="alarm-resync" phx-click="resync">
+            {gettext("The board is right")}
+          </.button>
+        </div>
       </div>
     </div>
 

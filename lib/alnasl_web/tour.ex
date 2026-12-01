@@ -163,7 +163,7 @@ defmodule AlnaslWeb.Tour do
         key: "boards",
         need: :viewer,
         path: "/boards",
-        anchor: ["#boards-table"],
+        anchor: ["#ready-boards", "#checks-list", "#boards-table"],
         fallback: ["#boards-empty"],
         title: gettext("Boards"),
         body:

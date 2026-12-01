@@ -189,6 +189,9 @@ defmodule Alnasl.BoardServer do
       capture_tried: nil,
       # Out of sync, and the captures already asked once this time.
       capture_episode?: false,
+      # Since when each thing about this board has needed a person
+      # (`Alnasl.Attention`), noted as the site is told of a change.
+      attention_since: %{},
       # Who is playing, from a bridge's LiveChess board (`{:game, facts}`),
       # and what `Alnasl.LiveChessMatch` made of it: `%{facts, match}`.
       livechess: nil,
@@ -361,6 +364,7 @@ defmodule Alnasl.BoardServer do
     Process.send_after(self(), :notify, 250)
 
     if state.dirty? do
+      state = note_attention(state)
       Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, {:board, state.board.id})
       {:noreply, %{state | dirty?: false}}
     else
@@ -2416,7 +2420,8 @@ defmodule Alnasl.BoardServer do
       # shows it, so an arbiter can see the clock is in and talking before
       # a game is ever linked.
       board_clock: Clock.read(state.clock, t),
-      livechess: state.livechess
+      livechess: state.livechess,
+      since: state.attention_since
     }
 
     if tracker do
@@ -2493,6 +2498,14 @@ defmodule Alnasl.BoardServer do
         problems: if(state.seen, do: Position.problems(Position.start(), state.seen), else: [])
       })
     end
+  end
+
+  # Since when each thing that needs a person has held, for the queue's
+  # "how long".
+  defp note_attention(state) do
+    kinds = state |> snapshot() |> Alnasl.Attention.facts() |> Alnasl.Attention.of()
+    now = System.monotonic_time(:millisecond)
+    %{state | attention_since: Alnasl.Attention.since(state.attention_since, kinds, now)}
   end
 
   # The one word on the tile.
