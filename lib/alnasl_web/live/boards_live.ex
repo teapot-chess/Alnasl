@@ -6,12 +6,18 @@ defmodule AlnaslWeb.BoardsLive do
   Before a round this is where the arbiter walks down the row: every board
   connected, every starting position right (the check says what is wrong, in
   pieces and squares), every board linked to its number.
+
+  The page opens on that: how many are ready, what is still to be sorted out,
+  each with its button (`AlnaslWeb.ReadyComponents`), and the ready ones a
+  line each. The tools for setting up a hall stand beside it. The table with
+  everything about every board - numbers, links, signal, cables - is folded
+  away until it is asked for, or until a board is being looked for.
   """
 
   use AlnaslWeb, :live_view
 
   alias Alnasl.{Boards, Finder, Tables, Tournaments}
-  alias AlnaslWeb.{Access, BridgeComponents, Scope, TableWords, Words}
+  alias AlnaslWeb.{Access, BridgeComponents, ReadyComponents, Scope, TableWords, Words}
 
   # How long a touched board stays lit.
   @found_ms 6_000
@@ -57,6 +63,10 @@ defmodule AlnaslWeb.BoardsLive do
        seeking: nil,
        missed: nil,
        move_request: nil,
+       # The table of every board: folded until asked for, and the row
+       # "Change" opened it at.
+       all_boards?: false,
+       changing: nil,
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
      |> assign(add_form: add_form(%{}), order_form: to_form(%{"first" => "1"}, as: :order))
@@ -107,6 +117,7 @@ defmodule AlnaslWeb.BoardsLive do
       ready?: Tables.ready?(checks),
       wizard?: Finder.state().wizard != nil,
       found: Boards.discover(),
+      pairings: Map.new(Tournaments.boards(tid, round), &{&1.board, &1}),
       numbers: tid |> Tournaments.boards(round) |> Enum.map(& &1.board),
       rounds: Enum.uniq(Tournaments.rounds(tid) ++ [round]) |> Enum.sort(),
       tournaments: tournaments,
@@ -674,6 +685,21 @@ defmodule AlnaslWeb.BoardsLive do
     end
   end
 
+  # The table of every board, folded or not.
+  def handle_event("all_boards", _params, socket) do
+    {:noreply, assign(socket, all_boards?: not socket.assigns.all_boards?, changing: nil)}
+  end
+
+  # "Change" on a line above: that board's row, with all its fields.
+  def handle_event("change_board", %{"id" => id}, socket) do
+    with_board(socket, id, fn board ->
+      {:noreply,
+       socket
+       |> assign(all_boards?: true, changing: board.id)
+       |> push_event("boards:found", %{id: "board-#{board.id}"})}
+    end)
+  end
+
   # "Which board is this?": from now on a touched board lights up.
   def handle_event("find_toggle", _params, socket) do
     {:noreply, assign(socket, find?: not socket.assigns.find?, lit: nil)}
@@ -962,6 +988,14 @@ defmodule AlnaslWeb.BoardsLive do
     |> push_event("boards:found", %{id: "board-#{id}"})
   end
 
+  # The table is open when asked for, when there is nothing to fold, and
+  # whenever a row of it is about to matter: a board being looked for, touched
+  # or moved.
+  defp table_open?(assigns) do
+    assigns.snapshots == [] or assigns.all_boards? or assigns.find? or assigns.seeking != nil or
+      assigns.lit != nil or assigns.move_request != nil
+  end
+
   defp touched_at(ms), do: ms |> DateTime.from_unix!(:millisecond) |> Words.time()
 
   # --- page --------------------------------------------------------------------
@@ -1026,18 +1060,6 @@ defmodule AlnaslWeb.BoardsLive do
             <option :for={n <- @rounds} value={n} selected={n == @round}>{n}</option>
           </select>
         </form>
-
-        <.button
-          id="find-toggle"
-          small
-          variant={if @find?, do: "primary"}
-          phx-click="find_toggle"
-          aria-pressed={to_string(@find?)}
-        >
-          {gettext("Which board is this?")}
-        </.button>
-
-        <.button id="print-labels" small href={~p"/files/labels"}>{gettext("Labels")}</.button>
       </:actions>
 
       <div :if={@move_request} id="move-request" class="callout" role="alertdialog">
@@ -1101,132 +1123,153 @@ defmodule AlnaslWeb.BoardsLive do
         <.link navigate={~p"/boards/number"}>{gettext("Go to the run")}</.link>
       </div>
 
-      <.panel
-        :if={@snapshots != []}
-        id="round-checks"
-        title={gettext("Ready for round %{n}?", n: @round)}
-      >
-        <:actions>
-          <.badge :if={@ready?} id="checks-ready" tone="ok" icon="ok">{gettext("Ready")}</.badge>
+      <div class="boards-top">
+        <div class="boards-main">
+          <ReadyComponents.readiness
+            :if={@snapshots != []}
+            round={@round}
+            tid={@tid}
+            checks={@checks}
+            ready?={@ready?}
+            snapshots={@snapshots}
+            pairings={@pairings}
+            may_arbiter={@may_arbiter}
+          />
+        </div>
 
-          <.badge :if={!@ready?} id="checks-not-ready" tone="warn" icon="warning">
-            {gettext("Not ready")}
-          </.badge>
-        </:actions>
+        <aside id="boards-setup" class="boards-setup" aria-labelledby="boards-setup-title">
+          <h2 id="boards-setup-title">{gettext("Setting up the hall")}</h2>
 
-        <p :if={@checks == []} id="checks-none" class="note">
-          {gettext(
-            "Every board answers, has its table number, feeds its own board of the round and shows the starting position - the clock too, where there is one."
-          )}
-        </p>
+          <%!-- Three ways to number, each saying what it does: "Show me" on a
+          row finds a board, it numbers nothing. --%>
+          <div :if={@may_arbiter and @snapshots != []} id="numbering" class="stack">
+            <div id="numbering-touch" class="stack">
+              <.button id="number-by-touch" variant="primary" navigate={~p"/boards/number"}>
+                {gettext("Number boards by touching them")}
+              </.button>
+              <p class="note">
+                {gettext(
+                  "Lift a piece on table 1's board, then on table 2's, and so on: each board gets the next table number. From the box or from a phone."
+                )}
+              </p>
+            </div>
 
-        <ul :if={@checks != []} id="checks-list" class="checks">
-          <li
-            :for={{check, i} <- Enum.with_index(@checks)}
-            id={"check-#{i}"}
-            class={elem(TableWords.check(check), 0)}
+            <details
+              id="order-tool"
+              class="setup-more"
+              phx-mounted={JS.ignore_attributes("open")}
+            >
+              <summary class="btn">{gettext("Number boards in order")}</summary>
+
+              <.form
+                for={@order_form}
+                id="link-in-order-form"
+                phx-submit="link_in_order"
+                class="stack"
+              >
+                <div class="row">
+                  <label for="order-first" class="note">{gettext("Starting at")}</label>
+                  <input
+                    id="order-first"
+                    type="number"
+                    min="1"
+                    name="order[first]"
+                    value={@order_form[:first].value}
+                    class="input num-s"
+                  />
+                  <.button
+                    id="link-in-order"
+                    type="submit"
+                    data-confirm={
+                      gettext(
+                        "Give every board, in the order they were connected, consecutive table numbers - and link each to that board of round %{n}?",
+                        n: @round
+                      )
+                    }
+                  >
+                    {gettext("Number in order")}
+                  </.button>
+                </div>
+                <p class="note">
+                  {gettext("Every board at once, in the order they were connected in.")}
+                </p>
+              </.form>
+            </details>
+
+            <p id="numbering-by-hand" class="note">
+              {gettext(
+                "Or one at a time: \"Give a number\" or \"Change\" opens a board's row, with the column Table. \"Show me\" on that row only helps you find the board; it gives no number."
+              )}
+            </p>
+          </div>
+
+          <.button
+            id="find-toggle"
+            variant={if @find?, do: "primary"}
+            phx-click="find_toggle"
+            aria-pressed={to_string(@find?)}
           >
-            <.icon name={if check.level == :info, do: "ok", else: "warning"} />
-            <span>{elem(TableWords.check(check), 1)}</span>
-          </li>
-        </ul>
+            {gettext("Which board is this?")}
+          </.button>
 
-        <.form
-          :if={@may_arbiter and length(@snapshots) > 1}
-          for={@swap_form}
-          id="swap-form"
-          phx-submit="swap"
-          class="row mt-5"
-        >
-          <label for="swap-a" class="note">{gettext("For this round, swap the boards of")}</label>
-          <select id="swap-a" name="swap[a]" class="input fit">
-            <option value="">{gettext("choose...")}</option>
+          <details
+            :if={@may_arbiter and length(@snapshots) > 1}
+            id="swap-tool"
+            class="setup-more"
+            phx-mounted={JS.ignore_attributes("open")}
+          >
+            <summary class="btn">{gettext("Swap two boards")}</summary>
 
-            <option :for={s <- @snapshots} value={s.id}>{s.name}</option>
-          </select>
-          <label for="swap-b" class="note">{gettext("and")}</label>
-          <select id="swap-b" name="swap[b]" class="input fit">
-            <option value="">{gettext("choose...")}</option>
+            <.form for={@swap_form} id="swap-form" phx-submit="swap" class="stack">
+              <label for="swap-a" class="note">{gettext("For this round, swap the boards of")}</label>
+              <select id="swap-a" name="swap[a]" class="input">
+                <option value="">{gettext("choose...")}</option>
 
-            <option :for={s <- @snapshots} value={s.id}>{s.name}</option>
-          </select>
-          <.button id="swap-submit" small type="submit">{gettext("Swap")}</.button>
+                <option :for={s <- @snapshots} value={s.id}>{s.name}</option>
+              </select>
+              <label for="swap-b" class="note">{gettext("and")}</label>
+              <select id="swap-b" name="swap[b]" class="input">
+                <option value="">{gettext("choose...")}</option>
+
+                <option :for={s <- @snapshots} value={s.id}>{s.name}</option>
+              </select>
+              <.button id="swap-submit" type="submit">{gettext("Swap")}</.button>
+            </.form>
+          </details>
+
           <.button
             :if={@may_arbiter and Enum.any?(@snapshots, &Tables.remapped?/1)}
             id="clear-remaps"
-            small
             type="button"
             phx-click="clear_remaps"
           >
             {gettext("All back to their table numbers")}
           </.button>
-        </.form>
-      </.panel>
 
-      <%!-- Three ways to number, side by side and each saying what it does:
-           "Show me" on a row finds a board, it numbers nothing. --%>
+          <.button id="print-labels" href={~p"/files/labels"}>{gettext("Labels")}</.button>
+        </aside>
+      </div>
+
       <.panel
-        :if={@may_arbiter and @snapshots != []}
-        id="numbering"
-        title={gettext("Number the boards")}
+        id="board-list"
+        title={gettext("Connected and known boards")}
+        class={!table_open?(assigns) && "folded"}
+        flush
       >
-        <div class="numbering-ways">
-          <div id="numbering-touch" class="stack">
-            <.button id="number-by-touch" variant="primary" navigate={~p"/boards/number"}>
-              {gettext("Number boards by touching them")}
-            </.button>
-            <p class="note">
-              {gettext(
-                "Lift a piece on table 1's board, then on table 2's, and so on: each board gets the next table number. From the box or from a phone."
-              )}
-            </p>
-          </div>
-
-          <.form
-            for={@order_form}
-            id="link-in-order-form"
-            phx-submit="link_in_order"
-            class="stack"
+        <:actions>
+          <.button
+            :if={@snapshots != []}
+            id="all-boards-toggle"
+            small
+            phx-click="all_boards"
+            aria-expanded={to_string(table_open?(assigns))}
           >
-            <div class="row">
-              <label for="order-first" class="note">{gettext("Starting at")}</label>
-              <input
-                id="order-first"
-                type="number"
-                min="1"
-                name="order[first]"
-                value={@order_form[:first].value}
-                class="input num-s"
-              />
-              <.button
-                id="link-in-order"
-                type="submit"
-                data-confirm={
-                  gettext(
-                    "Give every board, in the order listed, consecutive table numbers - and link each to that board of round %{n}?",
-                    n: @round
-                  )
-                }
-              >
-                {gettext("Number in order")}
-              </.button>
-            </div>
-            <p class="note">
-              {gettext(
-                "Every board at once, in the order listed below: the order they were connected in."
-              )}
-            </p>
-          </.form>
+            {if table_open?(assigns),
+              do: gettext("Hide"),
+              else: gettext("Numbers, cables and signal")}
+          </.button>
+        </:actions>
 
-          <p id="numbering-by-hand" class="note">
-            {gettext(
-              "Or type a number in the column Table. \"Show me\" on a row only helps you find that board; it gives no number."
-            )}
-          </p>
-        </div>
-      </.panel>
-
-      <.panel id="board-list" title={gettext("Connected and known boards")} flush>
         <div
           :if={@snapshots == [] and @server?}
           id="boards-empty"
@@ -1305,7 +1348,10 @@ defmodule AlnaslWeb.BoardsLive do
               <tr
                 :for={s <- @snapshots}
                 id={"board-#{s.id}"}
-                class={[@lit && @lit.id == s.id && "found", @seeking == s.id && "sought"]}
+                class={[
+                  @lit && @lit.id == s.id && "found",
+                  (@seeking == s.id or @changing == s.id) && "sought"
+                ]}
               >
                 <td class="b-name">
                   <b>{s.name}</b>

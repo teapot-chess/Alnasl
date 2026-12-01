@@ -8,7 +8,13 @@ Live is de voorpagina. Ze toont de zaal waar je bent (de zaalkiezer bovenaan de 
 
 Een tegel per bord: de spelers, de stelling waar Alnasl zeker van is, de klokken, de laatste zet, en de toestand als een vorm en een woord. Kleur draagt de betekenis nooit alleen. De lopende klok telt in de browser zelf af, vanaf de tijd die het kastje het laatst las, op de klok van het kastje: een traag scherm of een druk kastje laat haar niet langer seconden achterlopen en dan inhalen. Een kastje dat langer dan een halve minuut stil valt, laat haar stilstaan.
 
-"Partij" en "Bord zoals het staat" bovenaan wisselen wat de tegels tekenen: de stelling van de partij, of wat elk bord nu leest, stuk voor stuk, met de velden waar die twee verschillen gemarkeerd. Het tweede is om in één oogopslag te zien welke borden klaarstaan, half klaarstaan, of iets heel anders tonen. De keuze wordt in deze browser bewaard.
+Bovenaan, vóór alle tegels, staat **Vraagt aandacht**: één regel voor elk bord dat iemand nodig heeft, het ergste eerst, en bij gelijke ernst het bord dat het langst wacht. Ze zegt wat er is en hoelang al, en heeft de knop die erbij hoort: het bord openen, zijn zetten nakijken, of het resultaat bevestigen dat het bord voorstelt (dat vraagt eerst om bevestiging). Op een telefoon opent de regel zelf het bord. Als niemand nodig is, staat er "Geen bord vraagt aandacht." Daaronder kiezen **Alle**, **Vraagt aandacht**, **Bezig** en **Afgelopen** welke borden getekend worden; een bord dat aandacht vraagt is niet bezig en niet afgelopen tot het geregeld is.
+
+**Borden nu** bovenaan opent een venster met niets dan de borden, allemaal, zoals ze op dit moment gelezen worden, en het blijft bijgewerkt zolang het open staat. Elk heeft zijn nummer, een woord en een rand: **rood** een probleem (niet synchroon, geen signaal, een foute beginstelling, een klok die fout loopt), **geel** iets om na te kijken (een zet die misschien ontbreekt, een stuk dat niet gelezen wordt), **oranje** zetten die afgeleid of geraden zijn, **groen** een resultaat te bevestigen, **grijs** afgelopen. Een bord waar niets mee is, heeft een dunne gewone rand. Op een rood bord zijn de velden waar bord en partij verschillen omkaderd. Een bord toont één rand, de eerste die in die volgorde geldt; afgeleide zetten staan er nog steeds onder vermeld. Kies een bord om zijn pagina te openen, of sluit het venster met de knop of met Esc. Een partij zonder aangesloten bord toont haar eigen stelling.
+
+"Weergave en delen" bovenaan bevat wat het uitzicht van de pagina verandert. "Partij" en "Bord zoals het staat" daar wisselen wat de tegels tekenen: de stelling van de partij, of wat elk bord nu leest, stuk voor stuk, met de velden waar die twee verschillen gemarkeerd. Het tweede is om in één oogopslag te zien welke borden klaarstaan, half klaarstaan, of iets heel anders tonen. De keuze wordt in deze browser bewaard.
+
+Een tegel krijgt de kleur van wat er mis is, toont daar één regel over (het ergste), en blijft rustig zolang zijn partij vanzelf loopt. Op een telefoon is elk bord een regel in plaats van een tegel: zijn nummer, de spelers en hun klokken.
 
 | Toestand | Wat het betekent |
 | --- | --- |
@@ -27,7 +33,7 @@ Een balk over de volle breedte bovenaan betekent dat de uitslagensite niet berei
 
 ### Tegels of een lijst {#live-views}
 
-"Borden" en "Lijst" bovenaan wisselen tussen de tegels en een lijst met een rij per bord: het bordnummer, de spelers, de laatste zet, de klokken en de toestand. De lijst is die voor een zaal met veertig borden. De keuze wordt in deze browser bewaard; een browser die niets koos, krijgt de lijst vanaf 24 borden. Het bordnummer in de lijst opent de pagina van het bord, zoals een tegel.
+"Borden" en "Lijst" onder "Weergave en delen" wisselen tussen de tegels en een lijst met een rij per bord: het bordnummer, de spelers, de laatste zet, de klokken en de toestand. De lijst is die voor een zaal met veertig borden. De keuze wordt in deze browser bewaard; een browser die niets koos, krijgt de lijst vanaf 24 borden. Het bordnummer in de lijst opent de pagina van het bord, zoals een tegel.
 
 "Delen" naast een toernooi toont de QR-code van zijn livepagina op de uitslagensite, om in de zaal omhoog te houden; druk op Sluiten (of nog eens op Delen) om ze weg te doen.
 
@@ -93,13 +99,15 @@ Het beginuur van de ronde wordt gelezen op de klok van de zaal, in de tijdzone v
 
 ## De pagina van een bord {#a-board}
 
-De stelling groot, de zettenlijst, en het gereedschap. De pijltoetsen links en rechts, de knoppen onder het bord, of een tik op een zet laten je door de partij terugstappen; Home is het begin, End of "Live" is de partij zoals ze gespeeld wordt. Zetten die binnenkomen terwijl je terugkijkt, komen in de lijst en verschuiven het bord niet.
+De stelling staat groot links. Ernaast eerst alles wat aandacht vraagt, elk met zijn knoppen; dan drie tabbladen, **Zetten**, **Herstellen** (het gereedschap) en **Partij** (een nieuwe partij, de namen, de partijen die hier gespeeld zijn); en onderaan **Partij beëindigen** met de drie resultaten, die elk eerst om bevestiging vragen. Bovenaan staat de toestand van het bord, en "Volgend bord met aandacht" gaat meteen naar het ergste van de andere. De pijltoetsen links en rechts, de knoppen onder het bord, of een tik op een zet laten je door de partij terugstappen; Home is het begin, End of "Live" is de partij zoals ze gespeeld wordt. Zetten die binnenkomen terwijl je terugkijkt, komen in de lijst en verschuiven het bord niet.
 
-Als bord en partij uit elkaar gelopen zijn, toont de pagina wat het bord leest naast wat zeker is. Eén geval krijgt een naam: het bord staat in de beginstelling terwijl de partij al zetten heeft. Dat is bijna altijd een nieuwe partij, opgezet op een bord dat nog aan de oude gekoppeld is; start een nieuwe partij met "Nieuwe partij", of zet de stelling terug als de stukken omgevallen zijn.
+Op een telefoon komt het probleem eerst, dan het bord over de breedte van het scherm, en onderaan een balk met **Zetten**, **Herstellen** en **Resultaat**.
+
+Als bord en partij uit elkaar gelopen zijn, toont het bord op de pagina wat zeker is, met de velden die verschillen omlijnd; "Toon wat het bord leest" zet ernaast wat het bord leest. Eén geval krijgt een naam: het bord staat in de beginstelling terwijl de partij al zetten heeft. Dat is bijna altijd een nieuwe partij, opgezet op een bord dat nog aan de oude gekoppeld is; start onder **Partij** een nieuwe partij met "Nieuwe partij op dit bord", of zet de stelling terug als de stukken omgevallen zijn.
 
 ### Opgetild en teruggezet {#lifted}
 
-Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat onder de zettenlijst bij **Opgetild en teruggezet**, het nieuwste bovenaan en in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Alleen wie in de zaal mag arbitreren ziet dit. De lijst hoort bij de partij en blijft na een herstart bestaan.
+Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat in de zettenlijst onder de zet waarbij het gebeurde, in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Alleen wie in de zaal mag arbitreren ziet dit. De regels horen bij de partij en blijven na een herstart bestaan.
 
 Ze telt vanaf het moment dat de klok loopt of de eerste zet gespeeld is, tot de partij een uitslag heeft; stukken die bij het opzetten worden goedgezet, staan er niet in. Ook niet wat korter dan een derde van een seconde van het bord is, en niets zolang er meer dan drie velden tegelijk leeg zijn gemaakt: dan is iemand aan het opruimen. Een teruggenomen zet is een terugname, geen aanraking.
 
@@ -166,7 +174,7 @@ Alles wat je hier doet, komt met het tijdstip in het Logboek.
 
 ## Een partij afsluiten {#finishing}
 
-Stel op elk bord het resultaat in, of bevestig het voorstel: "Partij beëindigen" op de pagina van het bord, of onder zijn tegel op de pagina Live. Er zijn drie resultaten, of "Geen resultaat" voor een partij die gestaakt werd.
+Stel op elk bord het resultaat in, of bevestig het voorstel: onderaan de pagina van het bord, onder zijn tegel op de pagina Live, of op de regel die "Vraagt aandacht" ervoor heeft. Er zijn drie resultaten, of "Geen resultaat" (onder **Partij** op de pagina van het bord) voor een partij die gestaakt werd.
 
 ### Een nieuwe partij op hetzelfde bord {#new-game}
 

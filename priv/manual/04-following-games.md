@@ -8,7 +8,13 @@ Live is the front page. It shows the hall you are in (the hall picker at the top
 
 A tile per board: the players, the position Alnasl is sure of, the clocks, the last move, and the state as a shape and a word. Colour never carries the meaning alone. The running clock counts down in the browser itself, from the time the box last read, on the box's own clock: a slow screen or a busy box no longer leaves it seconds behind and then racing to catch up. A box that goes quiet for longer than half a minute leaves it standing.
 
-"Game" and "Board as it stands" at the top switch what the tiles draw: the position of the game, or what every board reads right now, piece by piece, with the squares where the two differ marked. The second is for seeing at a glance which boards are set up, half set up, or somewhere else entirely. The choice is kept in this browser.
+At the top, before any tile, stands **Needs you**: one line for every board that wants a person, the worst first, and among equals the one that has waited longest. It says what is the matter and for how long, and has the button that goes with it: open the board, check its moves, or confirm the result the board suggests (that one asks first). On a phone the line itself opens the board. When nothing needs anybody it says "No board needs you." Below it, **All**, **Needs you**, **Playing** and **Finished** choose which boards are drawn; a board that needs somebody is neither playing nor finished until it is dealt with.
+
+**Boards now** at the top opens a pop-up with nothing but the boards, all of them, as they read at this moment, and it stays up to date while it is open. Each has its number, a word and a frame: **red** a problem (out of sync, no signal, a wrong start, a clock gone wrong), **yellow** something to check (a move that may be missing, a piece not read), **orange** moves that were reconstructed or guessed, **green** a result to confirm, **grey** finished. A board with nothing the matter has a thin plain frame. On a red board the squares where board and game differ are outlined. A board shows one frame, the first that holds in that order; reconstructed moves are still said under it. Choose a board to open its page, or close the pop-up with the button or Esc. A game with no board connected shows its own position.
+
+"View and share" at the top holds what changes the look of the page. "Game" and "Board as it stands" there switch what the tiles draw: the position of the game, or what every board reads right now, piece by piece, with the squares where the two differ marked. The second is for seeing at a glance which boards are set up, half set up, or somewhere else entirely. The choice is kept in this browser.
+
+A tile has the colour of what is wrong with it, shows one line about it (the worst), and is quiet when its game runs by itself. On a phone each board is a line instead of a tile: its number, the players and their clocks.
 
 | State | What it means |
 | --- | --- |
@@ -27,7 +33,7 @@ A banner across the top means the results site cannot be reached. Play goes on a
 
 ### Tiles or a list {#live-views}
 
-"Boards" and "List" at the top switch between the tiles and a list with one row per board: the board number, the players, the last move, the clocks and the state. The list is the one for a hall of forty boards. The choice is kept in this browser; a browser that has chosen nothing gets the list from 24 boards on. The board number in the list opens the board's page, as a tile does.
+"Boards" and "List" under "View and share" switch between the tiles and a list with one row per board: the board number, the players, the last move, the clocks and the state. The list is the one for a hall of forty boards. The choice is kept in this browser; a browser that has chosen nothing gets the list from 24 boards on. The board number in the list opens the board's page, as a tile does.
 
 "Share" beside a tournament shows the QR code of its live page on the results site, to hold up in the hall; press Close (or Share again) to put it away.
 
@@ -93,13 +99,15 @@ The round's start time is read on the hall's own clock, in the hall's time zone 
 
 ## A board's page {#a-board}
 
-The position large, the move list, and the tools. The Left and Right arrow keys, the buttons under the board, or a tap on a move step back through the game; Home is the start, End or "Live" is the game as it is played. Moves that arrive while you look back are added to the list and do not move the board.
+The position is large on the left. Beside it, first, whatever needs you, each with its buttons; then three tabs, **Moves**, **Fix** (the repair tools) and **Game** (a new game, the names, the games played here); and at the foot **Finish game** with the three results, each asking before it is taken. The top of the page says the board's state, and "Next board needing you" goes straight to the worst of the others. The Left and Right arrow keys, the buttons under the board, or a tap on a move step back through the game; Home is the start, End or "Live" is the game as it is played. Moves that arrive while you look back are added to the list and do not move the board.
 
-When board and game have parted ways, the page shows what the board reads beside what is certain. One case is named: the board stands in the starting position while the game already has moves. That is nearly always a new game set up on a board still linked to the old one; start a new game with "New game", or put the position back if the pieces were knocked over.
+On a phone the problem comes first, then the board across the screen, and a bar at the bottom with **Moves**, **Fix** and **Result**.
+
+When board and game have parted ways, the board on the page is what is certain, with the squares that differ outlined; "Show what the board reads" puts what the board reads beside it. One case is named: the board stands in the starting position while the game already has moves. That is nearly always a new game set up on a board still linked to the old one; start a new game with "New game on this board" under **Game**, or put the position back if the pieces were knocked over.
 
 ### Lifted and put back {#lifted}
 
-A piece picked up during a game and returned to its own square, with no move made with it, is listed under the move list in **Lifted and put back**, newest first and in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. Only people who may arbitrate in the hall see it. The list belongs to the game and survives a restart.
+A piece picked up during a game and returned to its own square, with no move made with it, is written in the move list under the move it came at, in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. Only people who may arbitrate in the hall see it. The lines belong to the game and survive a restart.
 
 It counts from the moment the clock runs or the first move is made, until the game has a result; pieces adjusted while setting up are not listed. Neither is anything off the board for less than a third of a second, nor anything while more than three squares have been emptied at once, which is somebody tidying up. A move taken back is a takeback, not a touch.
 
@@ -166,7 +174,7 @@ Everything you do here is written in the Log with the time.
 
 ## Finishing a game {#finishing}
 
-Set the result on every board, or confirm the suggestion: "Finish game" on the board's page, or under its tile on the Live page. There are three results, or "No result" for a game that was abandoned.
+Set the result on every board, or confirm the suggestion: at the foot of the board's page, under its tile on the Live page, or on the line "Needs you" has for it. There are three results, or "No result" (under **Game** on the board's page) for a game that was abandoned.
 
 ### Another game on the same board {#new-game}
 

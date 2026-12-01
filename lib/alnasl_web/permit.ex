@@ -68,10 +68,15 @@ defmodule AlnaslWeb.Permit do
     RoundLive => %{
       "set_view" => :viewer,
       "set_pieces" => :viewer,
+      "filter" => :viewer,
+      "open_wall" => :viewer,
+      "close_wall" => :viewer,
       "share" => :viewer,
       "unshare" => :viewer
     },
     GameLive => %{
+      "tab" => :viewer,
+      "show_read" => :viewer,
       "goto" => :viewer,
       "nav" => :viewer,
       "review" => :viewer,
@@ -84,6 +89,8 @@ defmodule AlnaslWeb.Permit do
       "change_add" => :viewer,
       "pick_tournament" => :viewer,
       "find_toggle" => :viewer,
+      "all_boards" => :viewer,
+      "change_board" => :viewer,
       "show_me" => :viewer,
       "stop_seeking" => :viewer,
       "round" => :viewer,

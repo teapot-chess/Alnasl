@@ -23,6 +23,14 @@ defmodule AlnaslWeb.RoundLive do
   nothing gets the list. The QR code of the live page is made when Share
   is pressed, not on every redraw.
 
+  Above the boards, what needs somebody (`Alnasl.Attention`): one row per
+  board, worst first, with the button that does something about it. A board
+  with nothing the matter stays quiet. The boards below can be narrowed to
+  those, to the games being played or to the finished ones.
+
+  "Boards now" opens a pop-up with only the boards as they stand now, each
+  framed in the colour of how it is doing (`AlnaslWeb.WallComponents`).
+
   A board that moves redraws its own tile: the page collects the boards
   that changed and, at most three times a second, makes their tiles and
   their sections' counts again. A board that changed place, a new board or
@@ -38,6 +46,7 @@ defmodule AlnaslWeb.RoundLive do
   use AlnaslWeb, :live_view
 
   alias Alnasl.{
+    Attention,
     Boards,
     Games,
     Halls,
@@ -50,16 +59,23 @@ defmodule AlnaslWeb.RoundLive do
     Tournaments
   }
 
-  alias AlnaslWeb.{Scope, TableWords, Words}
+  alias AlnaslWeb.{AttentionComponents, Scope, TableWords, WallComponents, Words}
 
   # From this many tiles a browser that chose nothing sees the list.
   @list_from 24
+
+  # How often "waiting for 40 s" is counted again.
+  @age_ms 5_000
+
+  # What the boards on the page can be narrowed to.
+  @filters ~w(all needs playing finished)
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
       Boards.subscribe()
       Tournaments.subscribe()
+      Process.send_after(self(), :age, @age_ms)
     end
 
     {:ok,
@@ -70,6 +86,8 @@ defmodule AlnaslWeb.RoundLive do
        snaps: %{},
        view: nil,
        pieces: "game",
+       filter: "all",
+       wall?: false,
        shared: nil
      )}
   end
@@ -182,12 +200,38 @@ defmodule AlnaslWeb.RoundLive do
 
   # The sections, and what is counted over all of them.
   defp put_sections(socket, sections) do
+    several? = match?([_, _ | _], sections)
+    tiles = Enum.flat_map(sections, & &1.tiles)
+
+    queue =
+      for section <- sections, tile <- section.tiles, tile.needs != [] do
+        AttentionComponents.item(
+          tile,
+          section.tid,
+          if(several?, do: section.title || gettext("The hall's own tournament"))
+        )
+      end
+
     assign(socket,
+      queue: AttentionComponents.sort(queue),
+      groups: Map.new(@filters, fn f -> {f, Enum.count(tiles, &in_filter?(&1, f))} end),
+      now: System.monotonic_time(:millisecond),
       sections: sections,
       alarms: sections |> Enum.map(& &1.alarms) |> Enum.sum(),
       tile_count: sections |> Enum.map(&length(&1.tiles)) |> Enum.sum()
     )
   end
+
+  # Which boards a filter shows. A board that needs somebody is in no other
+  # group: "playing" is what runs along by itself.
+  defp in_filter?(_tile, "all"), do: true
+  defp in_filter?(tile, "needs"), do: tile.needs != []
+  defp in_filter?(tile, "finished"), do: tile.needs == [] and tile.state == :finished
+
+  defp in_filter?(tile, "playing"),
+    do: tile.needs == [] and tile.state not in [:finished, :unlinked]
+
+  defp visible(tiles, filter), do: Enum.filter(tiles, &in_filter?(&1, filter))
 
   # A board of this hall seated for it, or a game on a board this hall
   # plays. Only a tournament with games at all is asked which boards.
@@ -437,7 +481,27 @@ defmodule AlnaslWeb.RoundLive do
     plies = (snap && snap.plies) || (game && Games.plies(game)) || []
     state = tile_state(snap, game)
 
-    %{
+    # What decides whether the board needs somebody (`Alnasl.Attention`).
+    facts = %{
+      state: state,
+      # Before the first move: what stands wrong on the board. The tile must
+      # not call that waiting for the start, nor draw the position it should be.
+      wrong_start: Attention.wrong_start(snap),
+      warning: snap && snap[:warning],
+      # The pairing changed under a game that had begun: the arbiter's to settle.
+      pairing_flag: game && game.pairing_flag,
+      # Pieces missing from the start, followed as if there: also after
+      # the game, until the arbiter answers.
+      missing: (snap && snap[:missing]) || (game && Alnasl.Games.missing(game)) || [],
+      dead: (snap && snap[:dead]) || [],
+      unseen: (snap && snap[:unseen]) || [],
+      # The board's memory has another version of the game: the game page says.
+      draft?: (snap && snap[:draft]) != nil,
+      suggestion: snap && snap[:suggestion],
+      result: (game && game.result) || (snap && snap[:result])
+    }
+
+    Map.merge(facts, %{
       no: no,
       dom: Scope.dom(tid, no),
       path: Scope.game_path(tid, (snap && snap.round) || (game && game.round) || 1, no),
@@ -457,7 +521,6 @@ defmodule AlnaslWeb.RoundLive do
       # box saw finish with a result, not the arbiter's.
       seen: if(game != nil and game.status == "finished" and not game.local, do: game.result),
       label: if(pairing[:label] not in [nil, "", to_string(no)], do: pairing[:label]),
-      state: state,
       position: fen && fen |> Position.from_fen() |> then(&(&1 && Position.to_text(&1))),
       # What the sensors read now, whatever the game makes of it: the
       # "Board as it stands" view.
@@ -467,28 +530,16 @@ defmodule AlnaslWeb.RoundLive do
       clock: snap && snap[:clock],
       count: length(plies),
       last_san: plies |> List.last() |> then(&(&1 && &1.san)),
-      result: (game && game.result) || (snap && snap[:result]),
       finished?: state == :finished,
-      suggestion: snap && snap[:suggestion],
       paused: (snap && snap[:paused]) || (game && game.paused) || false,
-      warning: snap && snap[:warning],
-      # Before the first move: what stands wrong on the board. The tile must
-      # not call that waiting for the start, nor draw the position it should be.
-      wrong_start: wrong_start(snap, state),
-      unseen: (snap && snap[:unseen]) || [],
-      # Pieces missing from the start, followed as if there: also after
-      # the game, until the arbiter answers.
-      missing: (snap && snap[:missing]) || (game && Alnasl.Games.missing(game)) || [],
-      dead: (snap && snap[:dead]) || [],
+      needs: Attention.of(facts),
+      since: (snap && snap[:since]) || %{},
+      clock_alarm: snap && snap[:clock_alarm],
       confused: (snap && snap[:confused]) || [],
       # An alarm that has a name: a move out of turn, a move that is not one.
       alarm: snap && snap[:status] == :out_of_sync && AlnaslWeb.Words.alarm(snap[:detail]),
       reconstructed: Enum.count(plies, &(:recovered in &1.flags)),
       guessed: Enum.count(plies, &(:guessed in &1.flags)),
-      # The pairing changed under a game that had begun: the arbiter's to settle.
-      pairing_flag: game && game.pairing_flag,
-      # The board's memory has another version of the game: the game page says.
-      draft?: (snap && snap[:draft]) != nil,
       # A board here, playing or about to, that has never shown a clock.
       clockless?:
         snap != nil and snap[:linked?] == true and snap[:clock] == nil and
@@ -506,15 +557,8 @@ defmodule AlnaslWeb.RoundLive do
       paired?: pairing != %{},
       new_kind: Games.kind_for(history, pairing != %{}),
       site_url: site.page && ResultsSite.board_url(site.tournament, round, no)
-    }
+    })
   end
-
-  # A setup mistake by name, whatever the state: the clock may be running
-  # over it, or the game begun without one (`Alnasl.BoardServer`). Before
-  # that, any difference from the start while waiting for it.
-  defp wrong_start(%{wrong_start: [_ | _] = findings}, _state), do: findings
-  defp wrong_start(%{plies: [], problems: [_ | _] = problems}, :waiting_start), do: problems
-  defp wrong_start(_snap, _state), do: []
 
   # The tiles of a team event under their matches: `[%{key, match, score,
   # tiles}]`, matches in order and each match's boards in its board order.
@@ -781,6 +825,19 @@ defmodule AlnaslWeb.RoundLive do
 
   def handle_event("set_pieces", _params, socket), do: {:noreply, socket}
 
+  # All the boards, or only those that need somebody, play, or are finished.
+  def handle_event("filter", %{"show" => show}, socket) when show in @filters,
+    do: {:noreply, assign(socket, filter: show)}
+
+  def handle_event("filter", _params, socket), do: {:noreply, socket}
+
+  # The pop-up with only the boards.
+  def handle_event("open_wall", _params, socket),
+    do: {:noreply, assign(socket, wall?: true)}
+
+  def handle_event("close_wall", _params, socket),
+    do: {:noreply, assign(socket, wall?: false)}
+
   # The QR code of a tournament's live page, drawn when asked for.
   def handle_event("share", params, socket) do
     tournament = tournament_of(params)
@@ -842,6 +899,15 @@ defmodule AlnaslWeb.RoundLive do
 
   # A round started by the pairing program, a tournament that appeared.
   def handle_info({:tournament, _id}, socket), do: socket |> assign(full?: true) |> schedule()
+
+  # The waiting times of the queue move on though no board does.
+  def handle_info(:age, socket) do
+    Process.send_after(self(), :age, @age_ms)
+
+    if socket.assigns.queue == [],
+      do: {:noreply, socket},
+      else: {:noreply, assign(socket, now: System.monotonic_time(:millisecond))}
+  end
 
   def handle_info(:refresh, %{assigns: %{full?: true}} = socket), do: {:noreply, load(socket)}
 
@@ -912,70 +978,111 @@ defmodule AlnaslWeb.RoundLive do
           :if={match?([_one], @sections)}
           section={hd(@sections)}
           may_arbiter={@may_arbiter}
+          refresh?={false}
         />
-        <div
+        <.button
           :if={@tile_count > 0}
-          id="live-view"
-          class="seg"
-          role="group"
-          aria-label={gettext("Show the boards as")}
-          phx-hook=".ViewChoice"
+          id="open-live-wall"
+          small
+          icon="grid"
+          phx-click="open_wall"
+          aria-haspopup="dialog"
         >
-          <button
-            id="view-boards"
-            type="button"
-            phx-click="set_view"
-            phx-value-view="boards"
-            data-view="boards"
-            aria-pressed={to_string(shown_view(@view, @tile_count) == "boards")}
-          >
-            <.icon name="grid" /> {gettext("Boards")}
-          </button>
-
-          <button
-            id="view-list"
-            type="button"
-            phx-click="set_view"
-            phx-value-view="list"
-            data-view="list"
-            aria-pressed={to_string(shown_view(@view, @tile_count) == "list")}
-          >
-            <.icon name="list" /> {gettext("List")}
-          </button>
-        </div>
-
-        <div
-          :if={@tile_count > 0 and shown_view(@view, @tile_count) == "boards"}
-          id="live-pieces"
-          class="seg"
-          role="group"
-          aria-label={gettext("Show on the tiles")}
-          phx-hook=".PiecesChoice"
+          {gettext("Boards now")}
+        </.button>
+        <%!-- How the page looks and where else it can be seen: set once, then
+        out of the way. --%>
+        <details
+          :if={@tile_count > 0 or match?([_one], @sections)}
+          id="view-share"
+          class="view-menu"
+          phx-mounted={JS.ignore_attributes("open")}
+          phx-click-away={JS.remove_attribute("open", to: "#view-share")}
+          phx-window-keydown={JS.remove_attribute("open", to: "#view-share")}
+          phx-key="Escape"
         >
-          <button
-            id="pieces-game"
-            type="button"
-            phx-click="set_pieces"
-            phx-value-pieces="game"
-            data-pieces="game"
-            aria-pressed={to_string(@pieces == "game")}
-            title={gettext("The position of the game: the moves Alnasl is sure of")}
-          >
-            {gettext("Game")}
-          </button>
+          <summary class="btn small">
+            <.icon name="share" /> {gettext("View and share")}
+          </summary>
 
-          <button
-            id="pieces-board"
-            type="button"
-            phx-click="set_pieces"
-            phx-value-pieces="board"
-            data-pieces="board"
-            aria-pressed={to_string(@pieces == "board")}
-            title={gettext("What every board reads right now, piece by piece")}
-          >
-            {gettext("Board as it stands")}
-          </button>
-        </div>
+          <div class="view-panel">
+            <div :if={@tile_count > 0} class="view-group">
+              <span class="view-label">{gettext("Show the boards as")}</span>
+              <div
+                id="live-view"
+                class="seg"
+                role="group"
+                aria-label={gettext("Show the boards as")}
+                phx-hook=".ViewChoice"
+              >
+                <button
+                  id="view-boards"
+                  type="button"
+                  phx-click="set_view"
+                  phx-value-view="boards"
+                  data-view="boards"
+                  aria-pressed={to_string(shown_view(@view, @tile_count) == "boards")}
+                >
+                  <.icon name="grid" /> {gettext("Boards")}
+                </button>
+
+                <button
+                  id="view-list"
+                  type="button"
+                  phx-click="set_view"
+                  phx-value-view="list"
+                  data-view="list"
+                  aria-pressed={to_string(shown_view(@view, @tile_count) == "list")}
+                >
+                  <.icon name="list" /> {gettext("List")}
+                </button>
+              </div>
+            </div>
+
+            <div
+              :if={@tile_count > 0 and shown_view(@view, @tile_count) == "boards"}
+              class="view-group"
+            >
+              <span class="view-label">{gettext("Show on the tiles")}</span>
+              <div
+                id="live-pieces"
+                class="seg"
+                role="group"
+                aria-label={gettext("Show on the tiles")}
+                phx-hook=".PiecesChoice"
+              >
+                <button
+                  id="pieces-game"
+                  type="button"
+                  phx-click="set_pieces"
+                  phx-value-pieces="game"
+                  data-pieces="game"
+                  aria-pressed={to_string(@pieces == "game")}
+                  title={gettext("The position of the game: the moves Alnasl is sure of")}
+                >
+                  {gettext("Game")}
+                </button>
+
+                <button
+                  id="pieces-board"
+                  type="button"
+                  phx-click="set_pieces"
+                  phx-value-pieces="board"
+                  data-pieces="board"
+                  aria-pressed={to_string(@pieces == "board")}
+                  title={gettext("What every board reads right now, piece by piece")}
+                >
+                  {gettext("Board as it stands")}
+                </button>
+              </div>
+            </div>
+
+            <div :if={match?([_one], @sections)} class="view-group">
+              <.refresh_pairings section={hd(@sections)} may_arbiter={@may_arbiter} />
+              <.site_buttons section={hd(@sections)} shared={@shared} close="#view-share" />
+            </div>
+          </div>
+        </details>
 
         <script :type={Phoenix.LiveView.ColocatedHook} name=".PiecesChoice">
           // The game or the board as it stands, remembered in this browser.
@@ -1014,6 +1121,27 @@ defmodule AlnaslWeb.RoundLive do
           }
         </script>
       </:actions>
+
+      <WallComponents.wall :if={@wall?} sections={@sections} />
+
+      <AttentionComponents.needs_you
+        :if={@queue != []}
+        items={@queue}
+        now={@now}
+        may_arbiter={@may_arbiter}
+      />
+
+      <p :if={@queue == [] and @tile_count > 0} id="needs-nobody" class="note">
+        {gettext("No board needs you.")}
+      </p>
+
+      <%!-- With one tournament the filters stand right above its boards,
+      under what it has to say; with several, above all of them. --%>
+      <.filters
+        :if={length(@sections) > 1 and @tile_count > 1}
+        filter={@filter}
+        groups={@groups}
+      />
 
       <section
         :for={section <- @sections}
@@ -1089,29 +1217,7 @@ defmodule AlnaslWeb.RoundLive do
             {section.time_control}
           </span>
 
-          <.button
-            :if={section.site.round_url}
-            id={sid("site-open", section.tid)}
-            small
-            icon="external"
-            href={section.site.round_url}
-            target="_blank"
-            rel="noopener"
-          >
-            {gettext("Open the results site")}
-          </.button>
-
-          <.button
-            :if={section.site.live}
-            id={sid("share", section.tid)}
-            small
-            icon="share"
-            phx-click="share"
-            phx-value-t={section.tid}
-            aria-expanded={to_string(@shared != nil and @shared.tid == section.tid)}
-          >
-            {gettext("Share")}
-          </.button>
+          <.site_buttons :if={length(@sections) > 1} section={section} shared={@shared} />
 
           <span
             :if={section.site.why}
@@ -1192,6 +1298,12 @@ defmodule AlnaslWeb.RoundLive do
             </.button>
           </div>
         </div>
+
+        <.filters
+          :if={length(@sections) == 1 and @tile_count > 1}
+          filter={@filter}
+          groups={@groups}
+        />
 
         <div
           :if={section.tiles != []}
@@ -1283,7 +1395,7 @@ defmodule AlnaslWeb.RoundLive do
         </div>
 
         <div
-          :if={section.tiles != [] and shown_view(@view, @tile_count) == "list"}
+          :if={visible(section.tiles, @filter) != [] and shown_view(@view, @tile_count) == "list"}
           id={sid("board-list-wrap", section.tid)}
           class="table-wrap"
         >
@@ -1304,7 +1416,7 @@ defmodule AlnaslWeb.RoundLive do
 
             <tbody>
               <.live_component
-                :for={tile <- section.tiles}
+                :for={tile <- visible(section.tiles, @filter)}
                 module={AlnaslWeb.RoundTile}
                 id={"row-c-#{tile.dom}"}
                 row?={true}
@@ -1317,7 +1429,7 @@ defmodule AlnaslWeb.RoundLive do
 
         <div
           :if={
-            section.tiles != [] and section.matches == nil and
+            visible(section.tiles, @filter) != [] and section.matches == nil and
               shown_view(@view, @tile_count) == "boards"
           }
           id={sid("tiles", section.tid)}
@@ -1328,7 +1440,7 @@ defmodule AlnaslWeb.RoundLive do
           ]}
         >
           <.live_component
-            :for={tile <- section.tiles}
+            :for={tile <- visible(section.tiles, @filter)}
             module={AlnaslWeb.RoundTile}
             id={"tile-c-#{tile.dom}"}
             tile={tile}
@@ -1347,6 +1459,7 @@ defmodule AlnaslWeb.RoundLive do
         >
           <section
             :for={group <- section.matches}
+            :if={visible(group.tiles, @filter) != []}
             id={sid("match", section.tid) <> "-#{group.key}"}
             class="match-group"
             aria-label={match_title(group.match)}
@@ -1381,7 +1494,7 @@ defmodule AlnaslWeb.RoundLive do
 
             <div class={["tiles", length(group.tiles) <= 4 && "few"]}>
               <.live_component
-                :for={tile <- group.tiles}
+                :for={tile <- visible(group.tiles, @filter)}
                 module={AlnaslWeb.RoundTile}
                 id={"tile-c-#{tile.dom}"}
                 tile={tile}
@@ -1419,11 +1532,47 @@ defmodule AlnaslWeb.RoundLive do
     """
   end
 
+  # All the boards, or one group of them, each with how many it holds.
+  attr :filter, :string, required: true
+  attr :groups, :map, required: true
+
+  defp filters(assigns) do
+    ~H"""
+    <div id="live-filter" class="filters" role="group" aria-label={gettext("Which boards")}>
+      <button
+        :for={
+          {show, label} <- [
+            {"all", gettext("All")},
+            {"needs", gettext("Needs you")},
+            {"playing", gettext("Playing")},
+            {"finished", gettext("Finished")}
+          ]
+        }
+        id={"show-#{show}"}
+        type="button"
+        phx-click="filter"
+        phx-value-show={show}
+        aria-pressed={to_string(@filter == show)}
+      >
+        {label} <span class="count">{@groups[show]}</span>
+      </button>
+    </div>
+
+    <p :if={@groups[@filter] == 0} id="filter-empty" class="note">
+      {gettext("No board in this group right now.")}
+    </p>
+    """
+  end
+
   # The rounds of one tournament, "ask the pairing program now" and "start
   # the next round": at the top of the page when it shows one tournament,
   # in each tournament's own heading when it shows several.
   attr :section, :map, required: true
   attr :may_arbiter, :boolean, default: false
+
+  attr :refresh?, :boolean,
+    default: true,
+    doc: "with \"ask now\": false where the page keeps it elsewhere"
 
   defp section_actions(assigns) do
     ~H"""
@@ -1438,13 +1587,7 @@ defmodule AlnaslWeb.RoundLive do
       </.link>
     </div>
 
-    <.button
-      :if={@may_arbiter and (@section.linked? and not @section.gone?)}
-      id={sid("refresh-pairings", @section.tid)}
-      small
-      phx-click="refresh"
-      phx-value-t={@section.tid}
-    >{gettext("Ask OpenPairings now")}</.button>
+    <.refresh_pairings :if={@refresh?} section={@section} may_arbiter={@may_arbiter} />
     <span
       :if={@section.waiting?}
       id={sid("waiting-for-pairing", @section.tid)}
@@ -1481,6 +1624,57 @@ defmodule AlnaslWeb.RoundLive do
     </.button>
     """
   end
+
+  attr :section, :map, required: true
+  attr :may_arbiter, :boolean, default: false
+
+  defp refresh_pairings(assigns) do
+    ~H"""
+    <.button
+      :if={@may_arbiter and (@section.linked? and not @section.gone?)}
+      id={sid("refresh-pairings", @section.tid)}
+      small
+      phx-click="refresh"
+      phx-value-t={@section.tid}
+    >{gettext("Ask OpenPairings now")}</.button>
+    """
+  end
+
+  # A tournament on the results site: open it, or show its QR code.
+  attr :section, :map, required: true
+  attr :shared, :map, default: nil
+  attr :close, :string, default: nil, doc: "a menu to shut when the code is asked for"
+
+  defp site_buttons(assigns) do
+    ~H"""
+    <.button
+      :if={@section.site.round_url}
+      id={sid("site-open", @section.tid)}
+      small
+      icon="external"
+      href={@section.site.round_url}
+      target="_blank"
+      rel="noopener"
+    >
+      {gettext("Open the results site")}
+    </.button>
+
+    <.button
+      :if={@section.site.live}
+      id={sid("share", @section.tid)}
+      small
+      icon="share"
+      phx-click={share_click(@close)}
+      phx-value-t={@section.tid}
+      aria-expanded={to_string(@shared != nil and @shared.tid == @section.tid)}
+    >
+      {gettext("Share")}
+    </.button>
+    """
+  end
+
+  defp share_click(nil), do: JS.push("share")
+  defp share_click(menu), do: JS.remove_attribute("open", to: menu) |> JS.push("share")
 
   # Tiles or a list: what this browser chose, else the list from
   # @list_from tiles on - a hall of forty boards does not fit in tiles.
@@ -1565,19 +1759,15 @@ defmodule AlnaslWeb.RoundLive do
     """
   end
 
+  # The frame of a tile that needs somebody, as loud as the worst of it.
+  defp need_class(%{needs: []}), do: nil
+  defp need_class(%{needs: [kind | _]}), do: "need-#{Attention.level(kind)}"
+
   defp shown_state(%{wrong_start: [_ | _]}), do: :wrong_start
   defp shown_state(tile), do: tile.state
 
   # A wrong starting position is shown as the board reads, whatever the view.
   defp show_raw?(tile, as_read?), do: tile.raw != nil and (as_read? or tile.wrong_start != [])
-
-  defp wrong_start_line([:turned | [_ | _] = rest]),
-    do: gettext("Turned round:") <> " " <> wrong_start_line(rest)
-
-  defp wrong_start_line([first]), do: AlnaslWeb.Words.problem(first)
-
-  defp wrong_start_line([first | rest]),
-    do: AlnaslWeb.Words.problem(first) <> " " <> gettext("...and %{n} more", n: length(rest))
 
   # One board of the round: the tile, its menu, and what stays on the box.
   # Inside the wrapper that `AlnaslWeb.RoundTile` draws around it.
@@ -1592,7 +1782,12 @@ defmodule AlnaslWeb.RoundLive do
     <.link
       id={"tile-#{@tile.dom}"}
       navigate={Scope.game_path(@ctx.tid, @ctx.round, @tile.no)}
-      class={["tile", tone(shown_state(@tile)), @tile.pairing_flag && "flagged"]}
+      class={[
+        "tile",
+        tone(shown_state(@tile)),
+        need_class(@tile),
+        @tile.pairing_flag && "flagged"
+      ]}
       aria-label={gettext("Board %{n}: %{state}", n: @tile.no, state: state_word(shown_state(@tile)))}
     >
       <div class="tile-head">
@@ -1639,6 +1834,28 @@ defmodule AlnaslWeb.RoundLive do
         )}</span> <.state state={shown_state(@tile)} />
       </div>
 
+      <%!-- Worst first: a tile shows one of these lines (app.css), the queue
+      above says how many things there are. --%>
+      <div :if={@tile.alarm} id={"tile-alarm-#{@tile.dom}"} class="tile-note tile-alarm">
+        <.icon name="error" />{@tile.alarm}
+      </div>
+
+      <div
+        :if={@tile.wrong_start != []}
+        id={"tile-wrong-start-#{@tile.dom}"}
+        class="tile-note"
+      >
+        <.icon name="warning" />{AttentionComponents.problems(@tile.wrong_start)}
+      </div>
+
+      <div :if={@tile.pairing_flag} id={"tile-pairing-#{@tile.dom}"} class="tile-note">
+        <.icon name="warning" />{gettext("Pairing changed in OpenPairings")}
+      </div>
+
+      <div :if={@tile.draft?} id={"tile-draft-#{@tile.dom}"} class="tile-note">
+        <.icon name="warning" />{gettext("The board remembers it differently")}
+      </div>
+
       <div
         :if={@ctx.outside not in [nil, ""] and @tile.board_name}
         id={"tile-outside-#{@tile.dom}"}
@@ -1649,28 +1866,8 @@ defmodule AlnaslWeb.RoundLive do
         )}
       </div>
 
-      <div :if={@tile.pairing_flag} id={"tile-pairing-#{@tile.dom}"} class="tile-note">
-        <.icon name="warning" />{gettext("Pairing changed in OpenPairings")}
-      </div>
-
       <div :if={@tile.without_clock?} id={"tile-no-clock-#{@tile.dom}"} class="tile-note">
         <.icon name="waiting" />{gettext("Playing without a clock")}
-      </div>
-
-      <div :if={@tile.draft?} id={"tile-draft-#{@tile.dom}"} class="tile-note">
-        <.icon name="warning" />{gettext("The board remembers it differently")}
-      </div>
-
-      <div
-        :if={@tile.wrong_start != []}
-        id={"tile-wrong-start-#{@tile.dom}"}
-        class="tile-note"
-      >
-        <.icon name="warning" />{wrong_start_line(@tile.wrong_start)}
-      </div>
-
-      <div :if={@tile.alarm} id={"tile-alarm-#{@tile.dom}"} class="tile-note tile-alarm">
-        <.icon name="error" />{@tile.alarm}
       </div>
 
       <div :if={@tile.reconstructed + @tile.guessed > 0} class="tile-marks">
@@ -1778,6 +1975,7 @@ defmodule AlnaslWeb.RoundLive do
       :if={@tile.state != :unlinked or @tile.count > 0}
       id={"tile-menu-#{@tile.dom}"}
       class="tile-menu"
+      phx-mounted={JS.ignore_attributes("open")}
     >
       <summary>
         {if @tile.finished?, do: gettext("Next game"), else: gettext("Finish game")}
