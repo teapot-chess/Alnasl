@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-01
+
+- [Fix] **Simple mode is now simple inside the pages too.** Until now it only left pages out of the menu; the tools on the pages that stayed were the same in both modes. On a board's page the repair panel keeps resync, playing and typing moves, undo/change and turning the board, and leaves out "Start from a position", "Pause sending" and stopping a simulated game, with a note and the switch to bring them back. "Add a board" on Boards no longer offers the Simulator kind and starts on the serial port. "Show advanced features" shows all of it at once.
+
 ## [0.30.2] - 2026-12-01
 
 - [Fix] **A game brought in from a PGN keeps its clock times, and Live shows them.** Reported from the hall: looking at a round already played, the clocks were missing. The `[%clk]` comments of an attached PGN were read and then thrown away, and Live drew clocks only for a board that was reading one. Attached games now store both sides' times after every move, and a board no one is reading shows the last times its game knows.

@@ -21,7 +21,7 @@ De usb-adapter van een RS232-bord heeft op een Mac of Windows-pc soms het stuurp
 
 Borden aan een brug (Arkab op een andere computer in de zaal) voeg je op dezelfde manier toe: kies onder "Een bord toevoegen" de soort "Op een brug (Arkab)". Het paneel toont dan de bruggen van deze zaal - verbonden of niet, de seriële poorten die elke brug ziet en de borden die ze meldt - met een knop Lezen naast een poort die nog niet gelezen wordt. Het is het paneel van het tabblad Bruggen, met dezelfde regels: alleen de eigenaar van de zaal kan Lezen of Vergeten, anderen zien de toestand. Is er nog geen brug, dan staat er een link naar het tabblad Bruggen om er een toe te voegen. Zie [Bruggen](03-bridges.md).
 
-Een simulatorbord staat in dezelfde lijst. Het speelt zelf een partij en dient om te oefenen: voeg er een toe en de pagina Live heeft iets om te tonen.
+Een simulatorbord staat in dezelfde lijst (in eenvoudige modus laat "Een bord toevoegen" het soort Simulator weg; "Geavanceerde functies tonen" brengt het terug). Het speelt zelf een partij en dient om te oefenen: voeg er een toe en de pagina Live heeft iets om te tonen.
 
 ## Meerdere borden op één kabel {#loop}
 

@@ -21,7 +21,7 @@ The USB adapter of an RS232 board may need its maker's driver before it shows up
 
 Boards on a bridge (Arkab on another computer in the hall) are added the same way: under "Add a board" choose the kind "On a bridge (Arkab)". The panel then shows this hall's bridges - connected or not, the serial ports each one sees, and the boards it reports - with a Read button beside a port that is not read yet. That is the Bridges tab's panel, with the same rules: only the hall's owner can Read or Forget, others see the state. With no bridge yet there is a link to the Bridges tab to add one. See [Bridges](03-bridges.md).
 
-A simulator board is on the same list. It plays a game by itself and is there for practising: add one, and the Live page has something to show.
+A simulator board is on the same list (in simple mode "Add a board" leaves the Simulator kind out; "Show advanced features" brings it back). It plays a game by itself and is there for practising: add one, and the Live page has something to show.
 
 ## Several boards on one cable {#loop}
 

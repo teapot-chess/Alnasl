@@ -71,7 +71,11 @@ defmodule AlnaslWeb.BoardsLive do
        changing: nil,
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
-     |> assign(add_form: add_form(%{}), order_form: to_form(%{"first" => "1"}, as: :order))
+     |> assign(
+       add_form:
+         add_form(if(socket.assigns[:simple?], do: %{"driver" => "dgt_serial"}, else: %{})),
+       order_form: to_form(%{"first" => "1"}, as: :order)
+     )
      |> load(snapshots)}
   end
 
@@ -762,6 +766,7 @@ defmodule AlnaslWeb.BoardsLive do
         <span :if={@facts[:round] && @facts[:game]}>
           · {gettext("round %{r}, game %{g}", r: @facts.round, g: @facts.game)}
         </span>
+
         <div>
           <span class="dot white"></span>{player_name(@facts[:white]) || gettext("White")} - <span class="dot black"></span>{player_name(
             @facts[:black]
@@ -799,6 +804,7 @@ defmodule AlnaslWeb.BoardsLive do
               phx-value-id={@board.id}
             >{gettext("Match by players again")}</.button>
           </div>
+
           <.badge
             :if={@match[:reversed?]}
             id={"livechess-reversed-#{@board.id}"}
@@ -813,6 +819,7 @@ defmodule AlnaslWeb.BoardsLive do
               {gettext("On no pairing: %{why}.", why: Words.livechess_why(status))}
               <span :if={@match[:other]}>({@match.other})</span>
             </div>
+
             <div :if={@may_arbiter and (@match[:candidates] || []) != []} class="row wrap">
               <.button
                 :for={c <- Enum.take(@match.candidates, 12)}
@@ -1059,11 +1066,15 @@ defmodule AlnaslWeb.BoardsLive do
           <li id="seeking-sticker">
             {gettext("Look for %{sticker}.", sticker: TableWords.sticker(@board))}
           </li>
+
           <li :if={plays = plays(@board, @pairings, @tid, @round)} id="seeking-plays">{plays}</li>
+
           <li :if={through = through(@board, @bridges)} id="seeking-through">{through}</li>
+
           <li :if={@board.last_seen} id="seeking-heard">
             {gettext("Last heard from at %{t}.", t: Words.hm(@board.last_seen))}
           </li>
+
           <li :if={!@board.running?} id="seeking-off">
             {gettext("It is disconnected here: \"Connect\" on its row below brings it back.")}
           </li>
@@ -1193,12 +1204,14 @@ defmodule AlnaslWeb.BoardsLive do
             from: @move_request.from
           )}
         </b>
+
         <span>
           {gettext("Move it to %{to}? %{from} is then linked to nothing.",
             to: @move_request.to,
             from: @move_request.from
           )}
         </span>
+
         <div class="row">
           <.button id="confirm-move" small variant="primary" phx-click="confirm_move">
             {gettext("Move board %{n} here", n: @move_request.board_no)}
@@ -1214,6 +1227,7 @@ defmodule AlnaslWeb.BoardsLive do
             "The board that feels it lights up here for a few seconds. With several boards touched, the last one wins."
           )}
         </span>
+
         <.link :if={!@simple?} navigate={~p"/boards/find"}>{gettext("Open this on a phone-sized page")}</.link>
       </div>
 
@@ -1227,7 +1241,6 @@ defmodule AlnaslWeb.BoardsLive do
         round={@round}
         bridges={@bridges}
       />
-
       <div :if={@wizard?} id="wizard-banner" class="callout" role="status">
         <b>{gettext("Numbering by touch is running.")}</b>
         <span>{gettext("Every board touched for the first time gets the next table number.")}</span>
@@ -1258,6 +1271,7 @@ defmodule AlnaslWeb.BoardsLive do
               <.button id="number-by-touch" variant="primary" navigate={~p"/boards/number"}>
                 {gettext("Number boards by touching them")}
               </.button>
+
               <p class="note">
                 {gettext(
                   "Lift a piece on table 1's board, then on table 2's, and so on: each board gets the next table number. From the box or from a phone."
@@ -1301,6 +1315,7 @@ defmodule AlnaslWeb.BoardsLive do
                     {gettext("Number in order")}
                   </.button>
                 </div>
+
                 <p class="note">
                   {gettext("Every board at once, in the order they were connected in.")}
                 </p>
@@ -1356,7 +1371,6 @@ defmodule AlnaslWeb.BoardsLive do
           >
             {gettext("All back to their table numbers")}
           </.button>
-
           <.button id="print-labels" href={~p"/files/labels"}>{gettext("Labels")}</.button>
         </aside>
       </div>
@@ -1392,19 +1406,24 @@ defmodule AlnaslWeb.BoardsLive do
               "Boards reach this server through bridges: Arkab, running in a hall, reads the boards there and sends them on."
             )}
           </p>
+
           <ul :if={@hall_bridges != []} id="boards-empty-bridges" class="empty-bridge-list">
             <li :for={%{bridge: b, up?: up?, boards: n} <- @hall_bridges} id={"boards-bridge-#{b.id}"}>
               <b>{b.name}</b>
               <.badge :if={up?} tone="ok" icon="live">{gettext("online")}</.badge>
+
               <.badge :if={!up?} tone="bad" icon="offline">{gettext("offline")}</.badge>
+
               <span class="hint">
                 {ngettext("%{count} board", "%{count} boards", n)}
               </span>
             </li>
           </ul>
+
           <p :if={@hall_bridges == []} id="boards-empty-no-bridges">
             {gettext("This hall has no bridge yet.")}
           </p>
+
           <.link
             id="boards-empty-bridges-link"
             navigate={~p"/halls/#{@hall_id}/bridges"}
@@ -1414,6 +1433,7 @@ defmodule AlnaslWeb.BoardsLive do
               do: gettext("Add a bridge"),
               else: gettext("Open the Bridges tab")}
           </.link>
+
           <.link
             :if={@may_owner}
             id="boards-empty-wizard"
@@ -1468,6 +1488,7 @@ defmodule AlnaslWeb.BoardsLive do
                   <b>{s.name}</b>
                   <details :if={@may_arbiter} id={"rename-#{s.id}"} class="rename">
                     <summary class="note">{gettext("Rename")}</summary>
+
                     <form id={"rename-form-#{s.id}"} phx-submit="rename" class="row">
                       <input type="hidden" name="board_id" value={s.id} />
                       <label class="sr-only" for={"rename-name-#{s.id}"}>{gettext(
@@ -1486,6 +1507,7 @@ defmodule AlnaslWeb.BoardsLive do
                       <.button id={"rename-submit-#{s.id}"} small type="submit">{gettext("Save")}</.button>
                     </form>
                   </details>
+
                   <.badge :if={Tables.new?(s)} id={"new-board-#{s.id}"} tone="warn" icon="warning">
                     {gettext("New board")}
                   </.badge>
@@ -1559,6 +1581,7 @@ defmodule AlnaslWeb.BoardsLive do
                       running={s.board_clock.running == :black}
                     />
                   </div>
+
                   <div
                     :if={s.running? && s.connected? && !s[:board_clock]}
                     id={"board-no-clock-#{s.id}"}
@@ -1718,7 +1741,6 @@ defmodule AlnaslWeb.BoardsLive do
                     />
                   </form>
                   <span :if={not @may_arbiter} id={"table-text-#{s.id}"}>{s.table_no}</span>
-
                   <form
                     :if={@may_arbiter and length(@tournaments) > 1}
                     id={"tournament-form-#{s.id}"}
@@ -1779,6 +1801,7 @@ defmodule AlnaslWeb.BoardsLive do
                       options={link_options(@numbers, s, @round)}
                     />
                   </form>
+
                   <span
                     :if={not @may_arbiter and s.round == @round and s.board_no}
                     id={"link-text-#{s.id}"}
@@ -1933,11 +1956,16 @@ defmodule AlnaslWeb.BoardsLive do
                 id="add-driver"
                 type="select"
                 label={gettext("Kind")}
-                options={[
-                  {gettext("Simulator (no hardware)"), "simulator"},
-                  {gettext("Electronic board, or several on a loop (serial port)"), "dgt_serial"},
-                  {gettext("On a bridge (Arkab)"), "bridge"}
-                ]}
+                options={
+                  if(@simple? and @add_form[:driver].value != "simulator",
+                    do: [],
+                    else: [{gettext("Simulator (no hardware)"), "simulator"}]
+                  ) ++
+                    [
+                      {gettext("Electronic board, or several on a loop (serial port)"), "dgt_serial"},
+                      {gettext("On a bridge (Arkab)"), "bridge"}
+                    ]
+                }
               />
               <%= if @add_form[:driver].value != "bridge" do %>
                 <.input

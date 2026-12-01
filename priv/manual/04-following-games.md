@@ -167,6 +167,8 @@ On the board's page.
 - **Start from a position**, for a resumed game, or when nothing else helps.
 - **Pause sending.** The board is followed but nothing goes out until you resume.
 
+In simple mode the repair tools are the everyday ones: resync, play or type the moves, undo or change a move, turn the board. **Start from a position** and **Pause sending** (and stopping a simulated game) appear with "Show advanced features".
+
 Everything you do here is written in the Log with the time.
 
 > [!TIP] Blitz and bullet

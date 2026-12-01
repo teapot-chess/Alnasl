@@ -167,6 +167,8 @@ Op de pagina van het bord.
 - **Starten vanuit een stelling**, voor een hervatte partij, of als niets anders helpt.
 - **Versturen pauzeren.** Het bord wordt gevolgd, maar er gaat niets weg tot je hervat.
 
+In eenvoudige modus staan de gewone herstelmiddelen er: opnieuw synchroniseren, zetten spelen of intypen, een zet ongedaan maken of wijzigen, het bord omdraaien. **Starten vanuit een stelling** en **Versturen pauzeren** (en een gesimuleerde partij stilzetten) komen erbij met "Geavanceerde functies tonen".
+
 Alles wat je hier doet, komt met het tijdstip in het Logboek.
 
 > [!TIP] Blitz en bullet
