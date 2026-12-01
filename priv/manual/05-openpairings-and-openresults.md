@@ -32,7 +32,7 @@ The address you connect to is remembered per hall, and only once an account real
 Instead of a code per tournament, connect a whole OpenPairings account:
 
 1. In Alnasl: Setup, Connections, "+ Add", **Connect an OpenPairings account**. Type the address of your OpenPairings (or `http://127.0.0.1:4000` for a copy on this computer). It is remembered; on the hosted server it is filled in already.
-2. OpenPairings opens. Sign in if it asks, check which Alnasl is asking, and press **Allow**. You are back in Alnasl.
+2. OpenPairings opens in a new tab. Sign in if it asks, check which Alnasl is asking, and press **Allow**. That tab is then back in Alnasl.
 3. Alnasl now has every current tournament you may edit in OpenPairings, as owner or collaborator - including the ones you make later. Finished more than 14 days ago, archived or handed off: left out. The list shows it as *All your tournaments on* the host, with the count. A hall plays one of them, or one group: with several, Setup asks which, and one made later waits to be asked (see [One hall, one tournament or one group](#one-hall)).
 
 Owners and arbiters of the hall can do this. To stop it, withdraw it in OpenPairings (your account page, Live boards) or remove it here. One account holds at most 8 copies of Alnasl. A desktop copy's hall-network listener does not offer this: there the single codes still do the job.

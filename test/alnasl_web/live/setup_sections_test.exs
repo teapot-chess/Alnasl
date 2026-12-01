@@ -287,6 +287,8 @@ defmodule AlnaslWeb.SetupSectionsTest do
       {:ok, view, _html} = live(conn, ~p"/setup/connections")
       assert has_element?(view, "#links-empty")
       refute has_element?(view, "#add-connection-panel.is-collapsed")
+      # OpenPairings opens beside Alnasl, not instead of it.
+      assert has_element?(view, ~s(#op-connect-form[target="_blank"][rel="noopener"]))
     end
   end
 end

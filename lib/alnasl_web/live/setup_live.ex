@@ -2467,6 +2467,8 @@ defmodule AlnaslWeb.SetupLive do
                   id="op-connect-form"
                   action={~p"/setup/openpairings/connect"}
                   method="post"
+                  target="_blank"
+                  rel="noopener"
                   class="stack"
                 >
                   <.input
