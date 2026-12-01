@@ -5558,9 +5558,15 @@ button.menu-item {
   order: -1;
 }
 
+/* 17.5rem: the bars, the tabs over the list and the heading of its panel.
+   --needs: whatever the board is asking for stands over the tabs. */
 :root[data-compact] #move-list {
-  max-height: calc(100dvh - 12.5rem - var(--chrome, 0rem));
+  max-height: max(6rem, calc(100dvh - 17.5rem - var(--chrome, 0rem) - var(--needs, 0rem)));
   font-size: 1rem;
+}
+
+:root[data-compact] .game:has(.board-needs > *) {
+  --needs: 4.5rem;
 }
 
 :root[data-compact] .moves {
@@ -5586,12 +5592,18 @@ button.menu-item {
    moves under them, as high as what is left. */
 @media (max-aspect-ratio: 4/3) {
   :root[data-compact] .game {
-    --bd: min(calc(100vw - 15rem), calc(100dvh - 22rem - var(--chrome, 0rem)));
+    --bd: min(
+      calc(100vw - 15rem),
+      calc(100dvh - 24rem - var(--chrome, 0rem) - var(--needs, 0rem))
+    );
     grid-template-columns: minmax(0, 1fr);
   }
 
   :root[data-compact] #move-list {
-    max-height: max(6rem, calc(100dvh - var(--bd) - 14rem - var(--chrome, 0rem)));
+    max-height: max(
+      6rem,
+      calc(100dvh - var(--bd) - 18rem - var(--chrome, 0rem) - var(--needs, 0rem))
+    );
   }
 }
 
@@ -6569,10 +6581,6 @@ button.menu-item {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-:root[data-compact] #move-list {
-  max-height: max(8rem, calc(100dvh - 17.5rem - var(--chrome, 0rem)));
 }
 
 /* Its narrow column keeps the blue lines and leaves out what explains them. */
