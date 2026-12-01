@@ -8,6 +8,8 @@ The page opens on the round: **Ready for round N: 8 of 12**, then **To sort out*
 
 The table of every board is folded away until you press **Numbers, cables and signal**, or until a board is being looked for, or "Change" opens its row. It has one row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. Further down are the address and QR code for a phone. A board that is not plugged in keeps its row and says "No signal" and why.
 
+The page does not wait for a board that is busy, for instance one reading its memory back just after a restart. Such a board is shown as it last reported, and the row catches up by itself once it answers. This goes for the other pages that show boards too.
+
 ## Adding a board {#adding-a-board}
 
 Boards, "Add a board": choose the port the board is plugged into and press Add. Electronic boards, in their RS232 and USB-C models, come down to a serial stream, so one driver serves both. An electronic board on USB is a port called `COM3` or similar on Windows, `/dev/ttyUSB0` or `/dev/ttyACM0` on Linux, `/dev/cu.usbserial-...` or `/dev/cu.usbmodem...` on a Mac. On Linux the user running Alnasl must be in the `dialout` group; the installed service is set up that way. A Mac lists every adapter twice, as `tty.` and `cu.`; Alnasl offers only the `cu.` one.

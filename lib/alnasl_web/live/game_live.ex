@@ -101,7 +101,7 @@ defmodule AlnaslWeb.GameLive do
 
     snap =
       cond do
-        board -> Boards.snapshot(board)
+        board -> Boards.page_snapshot(board)
         game -> offline(game)
         true -> nil
       end
@@ -1041,7 +1041,7 @@ defmodule AlnaslWeb.GameLive do
     hall = Alnasl.Accounts.Scope.hall_id(scope) || Halls.own_id()
     here = scope |> Halls.active() |> MapSet.new(& &1.id)
 
-    Boards.snapshots()
+    Boards.page_snapshots()
     |> Enum.filter(fn s ->
       Halls.of(s) == hall and MapSet.member?(here, s[:tournament_id]) and s.board_no != nil and
         {s.tournament_id, s.round, s.board_no} != {tid, round, no}

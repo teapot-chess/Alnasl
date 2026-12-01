@@ -8,6 +8,8 @@ De pagina opent op de ronde: **Klaar voor ronde N: 8 van 12**, dan **Nog te rege
 
 De tabel met alle borden blijft dichtgeklapt tot je op **Nummers, kabels en signaal** drukt, of tot er een bord gezocht wordt, of "Wijzigen" zijn rij opent. Ze heeft één rij per bord: zijn live plaatje, het signaal, zijn serienummer en firmware, de klok ernaast (beide tijden, de lopende donker; "Geen klok gemeld" als er nog geen klok iets gezegd heeft), de controle van de beginstelling, zijn tafelnummer en zijn bord van de ronde. Verderop staan het adres en de QR-code voor een telefoon. Een bord dat niet aangesloten is, houdt zijn rij en zegt "Geen signaal" en waarom.
 
+De pagina wacht niet op een bord dat bezig is, bijvoorbeeld een bord dat vlak na een herstart zijn geheugen laat teruglezen. Zo'n bord wordt getoond zoals het zich het laatst meldde, en de rij werkt zichzelf bij zodra het antwoordt. Dat geldt ook voor de andere pagina's die borden tonen.
+
 ## Een bord toevoegen {#adding-a-board}
 
 Borden, "Een bord toevoegen": kies de poort waarop het bord hangt en druk op Toevoegen. Elektronische borden, in hun RS232- en USB-C-uitvoering, komen allebei neer op een seriële stroom, dus één stuurprogramma volstaat. Een elektronisch bord op usb is een poort als `COM3` op Windows, `/dev/ttyUSB0` of `/dev/ttyACM0` op Linux, `/dev/cu.usbserial-...` of `/dev/cu.usbmodem...` op een Mac. Op Linux moet de gebruiker die Alnasl draait in de groep `dialout` zitten; de geïnstalleerde dienst is zo ingesteld. Een Mac toont elke adapter twee keer, als `tty.` en `cu.`; Alnasl biedt alleen de `cu.` aan.
