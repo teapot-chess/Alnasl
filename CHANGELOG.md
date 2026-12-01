@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-01
+
+- [Fix] **The tick on the PGN page is a tick, not a billboard.** Reported from the hall: the line saying how many games found their board carried a check mark the size of the panel.
+
 ## [0.30.0] - 2026-12-01
 
 - [Feature] **A PGN finds its own round and boards.** Reported from the hall: a file of a whole round had to be attached game by game, each to a board chosen from a list, on a page that stood at the wrong round. Alnasl now looks the players up among the pairings of every round (FIDE number when both have one, else the name, whatever the case, accents or word order), moves the page to the round most games belong to, chooses their boards, and says for each what it found: the board, the colours reversed, two boards that fit, no pairing with these players. One button, **Attach N games to their boards**, attaches the lot after saying how many boards already hold a game that it replaces. **Find the board by** can instead follow the game's own `Round` tag (`1.4` is round 1, board 4) whoever the players are. Games that did not fit stay for the old way, board by board.
