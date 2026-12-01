@@ -50,7 +50,15 @@ defmodule AlnaslWeb.BoardsClockTest do
 
     {:ok, view, _html} = live(conn, ~p"/boards")
     white = "#board-clock-#{board.id}-white"
-    assert has_element?(view, ~s(#{white}[phx-hook][data-running="true"][data-ms="5400000"]))
+    # By its full name: a ".Clock" put together at run time is a hook the
+    # browser has never heard of, and the clock stands still.
+    hook = "AlnaslWeb.CoreComponents.Clock"
+
+    assert has_element?(
+             view,
+             ~s(#{white}[phx-hook="#{hook}"][data-running="true"][data-ms="5400000"])
+           )
+
     assert has_element?(view, ~s(#{white}[data-at]))
     # The side not running has no moment to count from.
     refute has_element?(view, ~s(#board-clock-#{board.id}-black[data-at]))
