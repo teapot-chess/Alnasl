@@ -527,7 +527,7 @@ defmodule AlnaslWeb.RoundLive do
       raw: snap && snap[:raw],
       raw_diff: raw_diff(snap && snap[:raw], fen),
       last: last,
-      clock: snap && snap[:clock],
+      clock: (snap && snap[:clock]) || stored_clock(plies),
       count: length(plies),
       last_san: plies |> List.last() |> then(&(&1 && &1.san)),
       finished?: state == :finished,
@@ -627,6 +627,15 @@ defmodule AlnaslWeb.RoundLive do
   end
 
   # The squares where the board as it stands is not the game's position.
+  # What the game kept of the clocks, for a board nothing is reading now (a
+  # game attached from a PGN, a round already played): the last times known.
+  defp stored_clock(plies) do
+    case Enum.find(Enum.reverse(plies), &is_map(&1[:clock])) do
+      %{clock: %{white_ms: w, black_ms: b}} -> %{white_ms: w, black_ms: b, running: nil}
+      _none -> nil
+    end
+  end
+
   defp raw_diff(raw, fen) when is_binary(raw) and is_binary(fen) do
     with {:ok, read} <- Position.from_text(raw),
          game when game != nil <- Position.from_fen(fen) do

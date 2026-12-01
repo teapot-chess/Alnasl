@@ -839,9 +839,14 @@ defmodule Alnasl.Games do
     end)
   end
 
-  @doc "Replaces the whole game by moves read from a PGN: a game that was not captured."
-  def attach(%Game{} = game, sans, result, start_fen \\ nil) do
-    plies = Enum.map(sans, &%{"san" => &1, "flags" => ["imported"], "at" => nil, "clock" => nil})
+  @doc """
+  Replaces the whole game by moves read from a PGN: a game that was not
+  captured. `clocks` is what the PGN's `[%clk]` comments gave, in ms after
+  each move for the side that made it (`Alnasl.PgnReader`); each ply then
+  keeps both sides' times as they stood.
+  """
+  def attach(%Game{} = game, sans, result, start_fen \\ nil, clocks \\ []) do
+    plies = imported_plies(sans, clocks, start_fen)
 
     save(game, %{
       plies: plies,
@@ -853,6 +858,31 @@ defmodule Alnasl.Games do
       suggestion: nil,
       finished_at: DateTime.utc_now(:second)
     })
+  end
+
+  # A PGN clock is the mover's time after the move; the other side's is
+  # what it last was. Nothing is made up before a side's first reading.
+  defp imported_plies(sans, clocks, start_fen) do
+    offset =
+      if match?({:ok, %{turn: :b}}, start_fen && Chess.parse_fen(start_fen)), do: 1, else: 0
+
+    {plies, _last} =
+      sans
+      |> Enum.with_index()
+      |> Enum.map_reduce(%{"white_ms" => nil, "black_ms" => nil}, fn {san, i}, last ->
+        key = if rem(i + offset, 2) == 0, do: "white_ms", else: "black_ms"
+
+        last =
+          case Enum.at(clocks, i) do
+            ms when is_integer(ms) -> Map.put(last, key, ms)
+            _none -> last
+          end
+
+        clock = if Enum.any?(Map.values(last), &is_integer/1), do: last
+        {%{"san" => san, "flags" => ["imported"], "at" => nil, "clock" => clock}, last}
+      end)
+
+    plies
   end
 
   # --- result and state --------------------------------------------------------

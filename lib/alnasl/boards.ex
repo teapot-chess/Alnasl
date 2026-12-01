@@ -630,7 +630,11 @@ defmodule Alnasl.Boards do
       )
 
     result = if pgn_game.result in ["1-0", "0-1", "1/2-1/2"], do: pgn_game.result, else: "*"
-    game = game |> Games.pause(false) |> Games.attach(moves, result, pgn_game[:start_fen])
+
+    game =
+      game
+      |> Games.pause(false)
+      |> Games.attach(moves, result, pgn_game[:start_fen], pgn_game[:clocks] || [])
 
     Log.add(:info, "pgn.attached", %{moves: length(moves), result: result, by: "arbiter"}, %{
       round: round,

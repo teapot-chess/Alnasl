@@ -182,6 +182,30 @@ defmodule AlnaslWeb.PgnMatchTest do
       assert Games.sans(Games.current(t.id, 2, 2)) == ~w(e4 c5)
     end
 
+    test "clock times in the PGN are kept and shown on Live", %{conn: conn} do
+      t = pair_up()
+      {:ok, view, _html} = live(conn, ~p"/pgn")
+
+      clocked = """
+      [White "Van Dael, Jonas"]
+      [Black "Vandevelde, Luc"]
+
+      1. e4 {[%clk 1:29:54]} 1... e5 {[%clk 1:29:51]} 2. Nf3 {[%clk 1:30:10]} 1-0
+      """
+
+      view |> form("#paste-form", paste: %{text: clocked}) |> render_submit()
+      view |> element("#attach-all") |> render_click()
+      view |> element("#attach-all-yes") |> render_click()
+
+      [_first, _second, third] = Games.plies(Games.current(t.id, 1, 1))
+      assert third.clock == %{white_ms: 5_410_000, black_ms: 5_391_000}
+
+      {:ok, round, _html} = live(conn, ~p"/round/1")
+
+      assert has_element?(round, "#tile-clock-1-white") or
+               has_element?(round, "#row-clock-1-white")
+    end
+
     test "boards that already hold a game are named before it is replaced", %{conn: conn} do
       t = pair_up()
       Games.ensure(t.id, 1, 1, %{}) |> Games.attach(~w(e4 e5 Bc4), "*")

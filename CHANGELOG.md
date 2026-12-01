@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-01
+
+- [Fix] **A game brought in from a PGN keeps its clock times, and Live shows them.** Reported from the hall: looking at a round already played, the clocks were missing. The `[%clk]` comments of an attached PGN were read and then thrown away, and Live drew clocks only for a board that was reading one. Attached games now store both sides' times after every move, and a board no one is reading shows the last times its game knows.
+
 ## [0.30.1] - 2026-12-01
 
 - [Fix] **The tick on the PGN page is a tick, not a billboard.** Reported from the hall: the line saying how many games found their board carried a check mark the size of the panel.
