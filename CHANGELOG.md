@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.3] - 2026-12-01
+
+- [Fix] **A game just added stops standing at 0 moves.** Reported from the hall: whatever was put on a simulator board from the PGN page last showed no moves. It had them. The list under **Take games out** was read when something on the page was pressed and never again, so the newest game was always read before its first move. It now follows the boards.
+
 ## [0.29.2] - 2026-12-01
 
 - [Change] **Boards now shows the boards large.** Reported from the hall: they were too small. The pop-up sizes them to the screen, so a few boards fill it; a hall of many gets smaller ones, and scrolls only when they would become unreadable. On a phone, four boards or fewer stand one under the other.

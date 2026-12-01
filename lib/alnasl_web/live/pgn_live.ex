@@ -22,8 +22,14 @@ defmodule AlnaslWeb.PgnLive do
   alias Alnasl.{Boards, Games, Pgn, Tournaments}
   alias AlnaslWeb.Scope
 
+  # Boards speak several times a second between them; the list of stored games
+  # is read again twice a second at most.
+  @refresh_ms 500
+
   @impl true
   def mount(_params, _session, socket) do
+    if connected?(socket), do: Boards.subscribe()
+
     # One tournament at a time: the first one shown, until another is picked.
     first = hd(Alnasl.Halls.active(socket.assigns.current_scope) ++ [Tournaments.default()])
 
@@ -37,7 +43,8 @@ defmodule AlnaslWeb.PgnLive do
        tid: first.id,
        round: first.round,
        confirm: nil,
-       verdicts: %{}
+       verdicts: %{},
+       refresh_due?: false
      )
      |> assign(paste_form: to_form(%{"text" => ""}, as: :paste), targets: %{})
      |> allow_upload(:pgn, accept: :any, max_entries: 4, max_file_size: 5_000_000)
@@ -296,7 +303,17 @@ defmodule AlnaslWeb.PgnLive do
     end
   end
 
+  # A board that plays takes its row under "Take games out" along. Without
+  # this a game just put on a simulator board stood at 0 moves for good.
   @impl true
+  def handle_info({:board, _id}, %{assigns: %{refresh_due?: false}} = socket) do
+    Process.send_after(self(), :refresh, @refresh_ms)
+    {:noreply, assign(socket, refresh_due?: true)}
+  end
+
+  def handle_info(:refresh, socket),
+    do: {:noreply, socket |> assign(refresh_due?: false) |> load()}
+
   def handle_info(_other, socket), do: {:noreply, socket}
 
   # --- page --------------------------------------------------------------------
