@@ -73,6 +73,15 @@ defmodule Alnasl.TablesTest do
       assert Tables.identity(%{driver: "dgt_bus", address: 5, port: "COM3", serial: nil}) ==
                {:address, 5}
 
+      # A bridge's board on a loop, not by a port name on another computer.
+      assert Tables.identity(%{
+               driver: "remote",
+               address: 5,
+               port: "bridge-1:COM3#5",
+               serial: nil
+             }) ==
+               {:address, 5}
+
       assert Tables.identity(sim("s")) == {:slot, "sim-s"}
 
       assert Tables.identity(%{driver: "dgt_serial", port: "COM7", serial: nil}) ==

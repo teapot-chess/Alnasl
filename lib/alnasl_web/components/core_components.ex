@@ -432,7 +432,7 @@ defmodule AlnaslWeb.CoreComponents do
     <span
       id={@id}
       class={["clock", @running && "running"]}
-      phx-hook={@id && ".Clock"}
+      phx-hook={@id && inspect(__MODULE__) <> ".Clock"}
       data-ms={@id && @ms}
       data-running={@id && to_string(@running)}
       data-at={@id && @running && @at}

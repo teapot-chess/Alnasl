@@ -72,8 +72,11 @@ defmodule Alnasl.Tables do
   """
   def identity(%{serial: serial}) when is_binary(serial) and serial != "", do: {:serial, serial}
 
-  def identity(%{driver: "dgt_bus", address: address}) when address != nil,
-    do: {:address, address}
+  # A bridge's board on a loop has an address too, and the name of its port
+  # on the other computer helps nobody find it.
+  def identity(%{driver: driver, address: address})
+      when driver in ["dgt_bus", "remote"] and address != nil,
+      do: {:address, address}
 
   def identity(%{driver: driver, port: port}) when driver in ["simulator", "replay"],
     do: {:slot, port}

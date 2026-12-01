@@ -219,6 +219,30 @@ defmodule AlnaslWeb.TablesAndOutputsTest do
       view |> element("#stop-seeking") |> render_click()
       refute has_element?(view, "#seeking-banner")
     end
+
+    test "a board that does not answer is not asked to feel a touch: where to look is said", %{
+      conn: conn
+    } do
+      a = dgt("FAKE-Q1", "06310")
+      Tables.set_table(a, 7)
+      Boards.link(Boards.get!(a.id), 1, 7)
+      {:ok, _} = Boards.disconnect(Boards.get!(a.id))
+      eventually(fn -> not Boards.snapshot(a.id).connected? end)
+
+      {:ok, view, _html} = live(conn, ~p"/boards")
+      view |> element("#checks-list [id^=sort-show-]", "Show which board") |> render_click()
+
+      assert_push_event(view, "boards:found", %{id: "seeking-banner"})
+      assert has_element?(view, "#seeking-banner", "does not answer")
+      assert has_element?(view, "#seeking-sticker", "table 7 · serial 06310")
+      assert has_element?(view, "#seeking-plays", "board 7")
+      assert has_element?(view, "#seeking-through", "FAKE-Q1")
+      assert has_element?(view, "#seeking-off", "Connect")
+      refute render(view) =~ "Lift a piece on the board you think it is"
+
+      view |> element("#stop-seeking") |> render_click()
+      refute has_element?(view, "#seeking-banner")
+    end
   end
 
   describe "the phone" do

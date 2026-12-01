@@ -2092,7 +2092,10 @@ code,
 
 /* --- tables ---------------------------------------------------------------- */
 
+/* Positioned, so that what is out of sight inside it (a screen reader's
+   label far to the right) does not stretch the page. */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -3637,6 +3640,15 @@ tr.sought td:first-child {
 
 .callout p {
   margin: 0;
+}
+
+/* Where to look for a board that does not answer. */
+.seeking-where {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* An alarm with a name, on a tile: what the board shows, in words. */
