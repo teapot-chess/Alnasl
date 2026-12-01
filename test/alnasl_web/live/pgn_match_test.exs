@@ -206,6 +206,45 @@ defmodule AlnaslWeb.PgnMatchTest do
                has_element?(round, "#row-clock-1-white")
     end
 
+    test "a second file for another round does not drag the first file's games along", %{
+      conn: conn
+    } do
+      t = pair_up()
+      {:ok, view, _html} = live(conn, ~p"/pgn")
+
+      one = ~s([White "Van Dael, Jonas"]
+[Black "Vandevelde, Luc"]
+
+1. e4 e5 *
+)
+      view |> form("#paste-form", paste: %{text: one}) |> render_submit()
+      assert has_element?(view, "#pgn-round option[value='1'][selected]")
+
+      two =
+        ~s([White "Van Dael, Jonas"]
+[Black "Piceu, Kurt"]
+
+1. d4 d5 *
+
+) <>
+          ~s([White "Vandevelde, Luc"]
+[Black "Dewanckele, Michel"]
+
+1. c4 c5 *
+)
+
+      view |> form("#paste-form", paste: %{text: two}) |> render_submit()
+      assert has_element?(view, "#pgn-round option[value='2'][selected]")
+
+      view |> element("#attach-all") |> render_click()
+      view |> element("#attach-all-yes") |> render_click()
+
+      # Each game lands on the board of the round it belongs to.
+      assert Games.sans(Games.current(t.id, 1, 1)) == ~w(e4 e5)
+      assert Games.sans(Games.current(t.id, 2, 1)) == ~w(d4 d5)
+      assert Games.sans(Games.current(t.id, 2, 2)) == ~w(c4 c5)
+    end
+
     test "boards that already hold a game are named before it is replaced", %{conn: conn} do
       t = pair_up()
       Games.ensure(t.id, 1, 1, %{}) |> Games.attach(~w(e4 e5 Bc4), "*")

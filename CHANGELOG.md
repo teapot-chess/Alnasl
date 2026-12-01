@@ -19,6 +19,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+- [Fix] **A second PGN file for another round no longer drags the first file's games into it.** Found in a bug hunt. The boards the PGN page filled in by itself stuck to their games: when a later file moved the page to another round, games from the first file kept their board number and were attached to that board of the new round, on top of the right game. A game that turned out to be a duplicate also kept its board. Boards filled in by the page now follow the matches; only the ones the arbiter picked by hand stay, and Clear forgets them too.
+
 ## [0.30.3] - 2026-12-01
 
 - [Fix] **Simple mode is now simple inside the pages too.** Until now it only left pages out of the menu; the tools on the pages that stayed were the same in both modes. On a board's page the repair panel keeps resync, playing and typing moves, undo/change and turning the board, and leaves out "Start from a position", "Pause sending" and stopping a simulated game, with a note and the switch to bring them back. "Add a board" on Boards no longer offers the Simulator kind and starts on the serial port. "Show advanced features" shows all of it at once.
