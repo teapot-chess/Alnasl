@@ -86,6 +86,14 @@ defmodule AlnaslWeb.ArbiterScreensTest do
       refute has_element?(view, "#live-wall")
     end
 
+    test "hands its boards to the script that sizes them to the window", %{conn: conn} do
+      board_on(3)
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+
+      assert has_element?(view, "#wall-fit[phx-hook$='.WallFit'][data-count] .wall-boards")
+    end
+
     test "frames moves reconstructed apart from a board in trouble", %{conn: conn} do
       board = board_on(3)
       play_on("FAKE1", board.id, ~w(e4 e5))

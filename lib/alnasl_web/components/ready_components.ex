@@ -92,7 +92,10 @@ defmodule AlnaslWeb.ReadyComponents do
 
         <li :if={@rest != []} class="sort-rest">
           <details id="checks-rest" phx-mounted={JS.ignore_attributes("open")}>
-            <summary>{ngettext("%{count} more", "%{count} more", length(@rest))}</summary>
+            <summary class="fold">
+              <.icon name="chevron" class="fold-mark" />
+              {ngettext("%{count} more", "%{count} more", length(@rest))}
+            </summary>
 
             <ul class="sort-list">
               <.finding :for={entry <- @rest} entry={entry} may_arbiter={@may_arbiter} />
@@ -108,7 +111,10 @@ defmodule AlnaslWeb.ReadyComponents do
         open
         phx-mounted={JS.ignore_attributes("open")}
       >
-        <summary>{gettext("Ready (%{count})", count: length(@ready))}</summary>
+        <summary class="fold">
+          <.icon name="chevron" class="fold-mark" />
+          {gettext("Ready (%{count})", count: length(@ready))}
+        </summary>
 
         <ul>
           <li :for={s <- @ready} id={"ready-#{s.id}"}>

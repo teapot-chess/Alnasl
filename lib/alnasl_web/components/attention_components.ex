@@ -35,7 +35,8 @@ defmodule AlnaslWeb.AttentionComponents do
         class="need-rest"
         phx-mounted={JS.ignore_attributes("open")}
       >
-        <summary>
+        <summary class="fold">
+          <.icon name="chevron" class="fold-mark" />
           {ngettext("%{count} more board", "%{count} more boards", length(@rest))}
         </summary>
 

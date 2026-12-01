@@ -17,6 +17,9 @@ defmodule AlnaslWeb.WallComponents do
   attr :sections, :list, required: true, doc: "Live's sections, with their tiles"
 
   def wall(assigns) do
+    assigns =
+      assign(assigns, count: assigns.sections |> Enum.map(&length(&1.tiles)) |> Enum.sum())
+
     ~H"""
     <div
       id="live-wall"
@@ -40,17 +43,80 @@ defmodule AlnaslWeb.WallComponents do
           </.button>
         </header>
 
-        <section :for={section <- @sections} :if={section.tiles != []} class="wall-section">
-          <h3 :if={length(@sections) > 1}>
-            {section.title || gettext("The hall's own tournament")}
-            <span class="note">{gettext("Round %{n}", n: section.round)}</span>
-          </h3>
+        <div
+          id="wall-fit"
+          class="wall-fit"
+          phx-hook=".WallFit"
+          data-count={@count}
+          phx-mounted={JS.ignore_attributes(["style", "data-fitted"])}
+        >
+          <section :for={section <- @sections} :if={section.tiles != []} class="wall-section">
+            <h3 :if={length(@sections) > 1}>
+              {section.title || gettext("The hall's own tournament")}
+              <span class="note">{gettext("Round %{n}", n: section.round)}</span>
+            </h3>
 
-          <ul class="wall-boards">
-            <.cell :for={tile <- section.tiles} :key={tile.dom} tile={tile} section={section} />
-          </ul>
-        </section>
+            <ul class="wall-boards">
+              <.cell :for={tile <- section.tiles} :key={tile.dom} tile={tile} section={section} />
+            </ul>
+          </section>
+        </div>
       </.focus_wrap>
+
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".WallFit">
+        // The boards as large as the window takes: of every number of columns,
+        // the one that gives the widest board with all rows still in sight.
+        // Below SMALLEST nobody can read them: then as many as fit across,
+        // and the pop-up scrolls. Without this script the style sheet's own
+        // columns stand.
+        const SMALLEST = 176
+        export default {
+          mounted() {
+            this.refit = () => this.fit()
+            window.addEventListener("resize", this.refit)
+            this.fit()
+          },
+          updated() { this.fit() },
+          destroyed() { window.removeEventListener("resize", this.refit) },
+          fit() {
+            const el = this.el
+            const card = el.querySelector(".wall-board")
+            if (!card) return
+            const grids = Array.from(el.querySelectorAll(".wall-boards"))
+            const counts = grids.map((grid) => grid.children.length)
+            const gap = parseFloat(getComputedStyle(grids[0]).columnGap) || 0
+            const width = el.clientWidth
+            // What a card is taller than it is wide: its name and frame.
+            const extra = Math.max(card.offsetHeight - card.offsetWidth, 0)
+            // What is not boards: the headings, and the space under the last.
+            const taken = grids.reduce((sum, grid) => sum + grid.offsetHeight, 0)
+            const around = el.offsetHeight - taken
+            const wall = el.closest(".wall")
+            const height = wall.clientHeight - (el.getBoundingClientRect().top + wall.scrollTop) - 16
+
+            let columns = 1
+            let size = 0
+            if (width < 600) {
+              columns = counts.reduce((a, b) => a + b, 0) <= 4 ? 1 : 2
+              size = (width - (columns - 1) * gap) / columns
+            } else {
+              for (let n = 1; n <= Math.max(...counts); n++) {
+                const rows = counts.reduce((sum, count) => sum + Math.ceil(count / n), 0)
+                const across = (width - (n - 1) * gap) / n
+                const down = (height - around - rows * (extra + gap)) / rows
+                if (Math.min(across, down) > size) { columns = n; size = Math.min(across, down) }
+              }
+              if (size < SMALLEST) {
+                columns = Math.max(Math.floor((width + gap) / (SMALLEST + gap)), 1)
+                size = (width - (columns - 1) * gap) / columns
+              }
+            }
+            el.style.setProperty("--wall-cols", columns)
+            el.style.setProperty("--wall-cell", `${Math.floor(size)}px`)
+            el.dataset.fitted = ""
+          }
+        }
+      </script>
     </div>
     """
   end
