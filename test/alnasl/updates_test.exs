@@ -280,6 +280,16 @@ defmodule Alnasl.UpdatesTest do
              )
     end
 
+    test "a connected board that has no game holds nothing up, and breaks nothing" do
+      Application.put_env(:alnasl, :install_kind, :velopack)
+      loose = fake_dgt("FAKE1", %{})
+      eventually(fn -> Boards.snapshot(loose.id).connected? end)
+
+      assert Updates.games_in_progress() == []
+      assert Updates.apply() == :ok
+      assert_receive {:stopped, 90}
+    end
+
     test "a board that waits for its first move, and a finished game, hold nothing up" do
       Application.put_env(:alnasl, :install_kind, :velopack)
 
