@@ -19,6 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-01
+
+- [Change] **Boards now shows the boards large.** Reported from the hall: they were too small. The pop-up sizes them to the screen, so a few boards fill it; a hall of many gets smaller ones, and scrolls only when they would become unreadable. On a phone, four boards or fewer stand one under the other.
+- [Fix] **A list that folds looks like one.** Reported from the hall: **Ready** on Boards shut when pressed, with nothing to say that it could. It, the further findings above it and the further boards under **Needs you** on Live now carry an arrow, pointing right while shut and down while open.
+- [Fix] **The Boards page opens without waiting for the boards.** Reported from a box and from Windows computers. The page asked every board how it was, one after another and three times over, and gave each busy one fifteen seconds to get round to it. On a Pi just restarted that came to half a minute of nothing. It now asks once, all boards at the same time, and waits half a second for the lot; a board still busy is shown as it last reported and catches up by itself. Live, a game's page, Halls and the status page ask the same way. Decisions that depend on a board, such as whether an update would interrupt a game, still wait for its answer.
+
 ## [0.29.1] - 2026-12-01
 
 - [Change] **Connecting an OpenPairings account opens a new tab.** Setup, Connections used to send the whole page to OpenPairings and leave you to find your way back. Alnasl now stays where it is, and the new tab returns to Alnasl once you have allowed it.

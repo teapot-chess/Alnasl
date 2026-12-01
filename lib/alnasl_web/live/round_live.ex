@@ -131,7 +131,7 @@ defmodule AlnaslWeb.RoundLive do
     active =
       Enum.filter(all_active, fn t -> Enum.any?(placed[t.id], &(&1.hall_id == hall_id)) end)
 
-    snapshots = Enum.filter(Boards.snapshots(), &(Halls.of(&1) == hall_id))
+    snapshots = Enum.filter(Boards.page_snapshots(), &(Halls.of(&1) == hall_id))
 
     shown =
       cond do
@@ -421,7 +421,7 @@ defmodule AlnaslWeb.RoundLive do
 
   defp refresh_tile(socket, id) do
     old = socket.assigns.snaps[id]
-    snap = Boards.snapshot(id)
+    snap = Boards.page_snapshot(id)
     here? = snap != nil and Halls.of(snap) == socket.assigns.hall_id
 
     cond do

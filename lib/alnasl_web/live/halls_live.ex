@@ -108,7 +108,7 @@ defmodule AlnaslWeb.HallsLive do
 
   defp load_index(socket) do
     scope = socket.assigns.current_scope
-    snapshots = Halls.visible(scope, Boards.snapshots())
+    snapshots = Halls.visible(scope, Boards.page_snapshots())
     bridges = Halls.visible(scope, Bridges.list())
 
     rows =

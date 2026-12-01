@@ -52,7 +52,7 @@ defmodule AlnaslWeb.Status do
   # The boards that are connected, per hall: only asked when there is a hall
   # to switch to, because it asks every board.
   defp live_by_hall(%Scope{halls: [_, _ | _]}) do
-    for snapshot <- Alnasl.Boards.snapshots(), snapshot.connected?, reduce: %{} do
+    for snapshot <- Alnasl.Boards.page_snapshots(), snapshot.connected?, reduce: %{} do
       acc -> Map.update(acc, snapshot[:hall_id] || Halls.own_id(), 1, &(&1 + 1))
     end
   end

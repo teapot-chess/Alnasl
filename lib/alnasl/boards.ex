@@ -188,15 +188,7 @@ defmodule Alnasl.Boards do
   # --- what the site shows -----------------------------------------------------
 
   @doc "The board as the site shows it. A board that is not connected has a short snapshot."
-  def snapshot(%Board{} = board) do
-    case call(board.id, :snapshot, nil) do
-      nil -> offline(board)
-      snapshot -> snapshot
-    end
-    # The hall from the row, not the server's copy: a bridge moved to another
-    # hall is there at once.
-    |> Map.put(:hall_id, board.hall_id)
-  end
+  def snapshot(%Board{} = board), do: shown(board, call(board.id, :snapshot, nil))
 
   def snapshot(id) when is_integer(id) do
     case get(id) do
@@ -205,7 +197,64 @@ defmodule Alnasl.Boards do
     end
   end
 
+  @doc """
+  Every board, for deciding something: each process is waited for, up to
+  fifteen seconds. A page uses `page_snapshots/0`.
+  """
   def snapshots, do: Enum.map(list(), &snapshot/1)
+
+  # How long a page gives the boards, all of them together.
+  @page_wait_ms 500
+
+  @doc """
+  `snapshots/0` for drawing a page, which does not wait on a busy board:
+  all of them are asked at once, and one that has not answered in half a
+  second is shown as it last told the site it was. Its next message brings
+  the page up to date.
+  """
+  def page_snapshots, do: at_once(list())
+
+  @doc "`snapshot/1` for drawing a page: see `page_snapshots/0`."
+  def page_snapshot(%Board{} = board), do: hd(at_once([board]))
+
+  def page_snapshot(id) when is_integer(id) do
+    case get(id) do
+      nil -> nil
+      board -> page_snapshot(board)
+    end
+  end
+
+  defp at_once(boards) do
+    asked = Enum.map(boards, &{&1, ask(&1.id)})
+    deadline = System.monotonic_time(:millisecond) + @page_wait_ms
+
+    Enum.map(asked, fn {board, request} ->
+      shown(board, answer(request, deadline) || BoardServer.last_told(board.id))
+    end)
+  end
+
+  defp ask(id) do
+    case BoardServer.whereis(id) do
+      nil -> nil
+      pid -> :gen_server.send_request(pid, :snapshot)
+    end
+  end
+
+  # An answer that comes after the deadline is dropped, not left in the
+  # caller's mailbox.
+  defp answer(nil, _deadline), do: nil
+
+  defp answer(request, deadline) do
+    case :gen_server.receive_response(request, {:abs, deadline}) do
+      {:reply, snapshot} -> snapshot
+      _late_or_gone -> nil
+    end
+  end
+
+  # The hall from the row, not the server's copy: a bridge moved to another
+  # hall is there at once.
+  defp shown(board, snapshot),
+    do: Map.put(snapshot || offline(board), :hall_id, board.hall_id)
 
   defp offline(board) do
     game =

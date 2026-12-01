@@ -47,7 +47,9 @@ defmodule AlnaslWeb.BoardsLive do
 
     # The page is about one tournament at a time: the one the boards play in, until
     # the arbiter picks another.
-    first = opening_tournament(socket.assigns.current_scope)
+    # Asked once for both: asking is the slow part of this page.
+    snapshots = Boards.page_snapshots()
+    first = opening_tournament(socket.assigns.current_scope, snapshots)
 
     {:ok,
      socket
@@ -70,14 +72,14 @@ defmodule AlnaslWeb.BoardsLive do
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
      |> assign(add_form: add_form(%{}), order_form: to_form(%{"first" => "1"}, as: :order))
-     |> load()}
+     |> load(snapshots)}
   end
 
   # The tournament the hall's boards play in: the one with the most boards on
   # a game, then the most boards at all. The first in the list is only first
   # because it was added first, which says nothing about tonight.
-  defp opening_tournament(scope) do
-    snapshots = Alnasl.Halls.here(scope, Boards.snapshots())
+  defp opening_tournament(scope, snapshots) do
+    snapshots = Alnasl.Halls.here(scope, snapshots)
 
     scope
     |> Alnasl.Halls.active()
@@ -100,14 +102,15 @@ defmodule AlnaslWeb.BoardsLive do
     to_form(Map.merge(defaults, params), as: :board)
   end
 
-  defp load(socket) do
+  defp load(socket, all \\ nil) do
     %{tid: tid, round: round} = socket.assigns
+    all = all || Boards.page_snapshots()
     scope = socket.assigns.current_scope
     # In the order the boards were added, whatever their numbers: a row that
     # moved the moment it got its number put the arbiter's next tap on the
     # wrong board. It is also the order "Number in order" counts in.
-    snapshots = scope |> Alnasl.Halls.here(Boards.snapshots()) |> Enum.sort_by(& &1.id)
-    checks = Tables.checks(tid, round)
+    snapshots = scope |> Alnasl.Halls.here(all) |> Enum.sort_by(& &1.id)
+    checks = Tables.checks(tid, round, all)
     everyone = Tournaments.list()
     tournaments = Alnasl.Halls.playing(scope, everyone) |> Enum.reject(& &1.gone)
 

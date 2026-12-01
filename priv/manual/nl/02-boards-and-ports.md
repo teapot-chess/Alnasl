@@ -4,9 +4,11 @@ Alles om de borden herkend te krijgen: aansluiten, meerdere borden op één kabe
 
 ## Wat de pagina Borden toont {#the-boards-page}
 
-De pagina opent op de ronde: **Klaar voor ronde N: 8 van 12**, dan **Nog te regelen**, één regel per bevinding, het ergste eerst, met de knop die erbij hoort ("Nummer geven", "Bord kiezen", "Toon welk bord", "Bord openen"); daarna de borden die klaar zijn, elk op één regel, met "Wijzigen". **De zaal opzetten** ernaast (eronder op een telefoon) heeft het nummeren, "Welk bord is dit?", twee borden verwisselen en de etiketten.
+De pagina opent op de ronde: **Klaar voor ronde N: 8 van 12**, dan **Nog te regelen**, één regel per bevinding, het ergste eerst, met de knop die erbij hoort ("Nummer geven", "Bord kiezen", "Toon welk bord", "Bord openen"); daarna de borden die klaar zijn, elk op één regel, met "Wijzigen"; een druk op **Klaar** (het pijltje) klapt die lijst dicht of weer open. **De zaal opzetten** ernaast (eronder op een telefoon) heeft het nummeren, "Welk bord is dit?", twee borden verwisselen en de etiketten.
 
 De tabel met alle borden blijft dichtgeklapt tot je op **Nummers, kabels en signaal** drukt, of tot er een bord gezocht wordt, of "Wijzigen" zijn rij opent. Ze heeft één rij per bord: zijn live plaatje, het signaal, zijn serienummer en firmware, de klok ernaast (beide tijden, de lopende donker; "Geen klok gemeld" als er nog geen klok iets gezegd heeft), de controle van de beginstelling, zijn tafelnummer en zijn bord van de ronde. Verderop staan het adres en de QR-code voor een telefoon. Een bord dat niet aangesloten is, houdt zijn rij en zegt "Geen signaal" en waarom.
+
+De pagina wacht niet op een bord dat bezig is, bijvoorbeeld een bord dat vlak na een herstart zijn geheugen laat teruglezen. Zo'n bord wordt getoond zoals het zich het laatst meldde, en de rij werkt zichzelf bij zodra het antwoordt. Dat geldt ook voor de andere pagina's die borden tonen.
 
 ## Een bord toevoegen {#adding-a-board}
 

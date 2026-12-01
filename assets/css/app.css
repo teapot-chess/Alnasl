@@ -6315,6 +6315,31 @@ button.menu-item {
   min-width: 9rem;
 }
 
+/* A heading that opens and shuts says so: the mark points right while its
+   list is shut and down while it is open. Laid out as a row, a summary
+   loses the browser's own triangle. */
+.fold {
+  gap: 0.45rem;
+}
+
+.fold-mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+
+details[open] > .fold > .fold-mark {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold-mark {
+    transition: none;
+  }
+}
+
 .sort-rest > details > summary,
 .ready-boards > summary {
   display: flex;
@@ -7051,13 +7076,29 @@ button.menu-item {
   margin: 0 0 0.5rem;
 }
 
+.wall-fit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
 .wall-boards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* As large as the window takes (the `.WallFit` hook). */
+.wall-fit[data-fitted] .wall-boards {
+  grid-template-columns: repeat(var(--wall-cols), minmax(0, var(--wall-cell)));
+  justify-content: center;
+}
+
+.wall-board {
+  container-type: inline-size;
 }
 
 .wall-board > a {
@@ -7091,7 +7132,7 @@ button.menu-item {
 }
 
 .wall-name b {
-  font-size: 1.35rem;
+  font-size: clamp(1.35rem, 7cqi, 2rem);
   line-height: 1;
 }
 
@@ -7100,7 +7141,7 @@ button.menu-item {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: clamp(0.85rem, 4.5cqi, 1.25rem);
   font-weight: 600;
 }
 

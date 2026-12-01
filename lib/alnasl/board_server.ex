@@ -113,6 +113,18 @@ defmodule Alnasl.BoardServer do
     end
   end
 
+  @doc """
+  The snapshot the board last published, for a reader that will not wait
+  for a busy process (`Alnasl.Boards.page_snapshots/0`). `nil` when there is
+  no process, or none published yet.
+  """
+  def last_told(id) do
+    case Registry.lookup(Alnasl.BoardRegistry, id) do
+      [{_pid, %{} = snapshot}] -> snapshot
+      _none -> nil
+    end
+  end
+
   def subscribe, do: Phoenix.PubSub.subscribe(Alnasl.PubSub, @topic)
 
   @doc """
@@ -199,6 +211,9 @@ defmodule Alnasl.BoardServer do
     }
 
     state = state |> load_game() |> start_driver()
+    # Before the first thing the driver says, which may be a whole memory to
+    # play through.
+    publish(state, snapshot(state))
     Process.send_after(self(), :tick, @tick_ms)
     Process.send_after(self(), :notify, 250)
     {:ok, state}
@@ -2503,9 +2518,18 @@ defmodule Alnasl.BoardServer do
   # Since when each thing that needs a person has held, for the queue's
   # "how long".
   defp note_attention(state) do
-    kinds = state |> snapshot() |> Alnasl.Attention.facts() |> Alnasl.Attention.of()
+    snapshot = snapshot(state)
+    kinds = snapshot |> Alnasl.Attention.facts() |> Alnasl.Attention.of()
     now = System.monotonic_time(:millisecond)
-    %{state | attention_since: Alnasl.Attention.since(state.attention_since, kinds, now)}
+    since = Alnasl.Attention.since(state.attention_since, kinds, now)
+    publish(state, %{snapshot | since: since})
+    %{state | attention_since: since}
+  end
+
+  # What the site is shown while this process is too busy to be asked
+  # (`last_told/1`). Kept with the name, and gone with the process.
+  defp publish(state, snapshot) do
+    Registry.update_value(Alnasl.BoardRegistry, state.board.id, fn _old -> snapshot end)
   end
 
   # The one word on the tile.
