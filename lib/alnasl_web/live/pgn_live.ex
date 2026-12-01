@@ -743,15 +743,14 @@ defmodule AlnaslWeb.PgnLive do
 
           <%= cond do %>
             <% @ready != [] -> %>
-              <p>
-                <.icon name="ok" />
+              <.badge tone="ok" icon="ok">
                 {gettext("%{n} of %{total} game(s) found their board, in round %{rounds}.",
                   n: length(@ready),
                   total: length(@games),
                   rounds:
                     @ready |> Enum.map(&elem(&1, 2)) |> Enum.uniq() |> Enum.sort() |> Enum.join(", ")
                 )}
-              </p>
+              </.badge>
               <.button :if={@may_arbiter} id="attach-all" variant="primary" phx-click="ask_attach_all">
                 {gettext("Attach %{n} games to their boards", n: length(@ready))}
               </.button>
@@ -762,7 +761,7 @@ defmodule AlnaslWeb.PgnLive do
                 )}
               </p>
             <% @paired? -> %>
-              <p><.icon name="ok" /> {gettext("Every game is attached.")}</p>
+              <.badge tone="ok" icon="ok">{gettext("Every game is attached.")}</.badge>
             <% true -> %>
               <p>
                 {gettext("This tournament has no pairings to match against. Choose the boards below.")}
