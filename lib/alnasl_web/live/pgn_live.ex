@@ -92,7 +92,11 @@ defmodule AlnaslWeb.PgnLive do
 
     case PgnMatch.dominant_round(matches) do
       found when is_integer(found) and found != round ->
-        socket |> assign(matches: matches, round: found, confirm: nil) |> load() |> chosen()
+        # Another round: what was chosen for the old one means nothing here.
+        socket
+        |> assign(matches: matches, round: found, confirm: nil, targets: %{}, auto: %{})
+        |> load()
+        |> chosen()
 
       _same ->
         chosen(assign(socket, matches: matches))
@@ -101,9 +105,16 @@ defmodule AlnaslWeb.PgnLive do
 
   # The boards of the round on the page that the matches settle, under what
   # the arbiter has chosen by hand.
+  #
+  # `auto` is what was filled in the last time. A board still holding it is
+  # not the arbiter's choice, so it moves with the matches: a game that has
+  # become a duplicate, or belongs to another round, does not keep its board.
   defp chosen(socket) do
-    auto = auto_targets(socket.assigns.matches, socket.assigns.round)
-    assign(socket, targets: Map.merge(auto, socket.assigns.targets))
+    %{matches: matches, round: round, targets: targets} = socket.assigns
+    before = socket.assigns[:auto] || %{}
+    auto = auto_targets(matches, round)
+    by_hand = for {i, board} <- targets, Map.get(before, i) != board, into: %{}, do: {i, board}
+    assign(socket, auto: auto, targets: Map.merge(auto, by_hand))
   end
 
   defp auto_targets(matches, round),
@@ -179,6 +190,8 @@ defmodule AlnaslWeb.PgnLive do
          confirm_all: nil,
          verdicts: %{},
          matches: %{},
+         targets: %{},
+         auto: %{},
          done: %{}
        )}
 
@@ -192,6 +205,7 @@ defmodule AlnaslWeb.PgnLive do
          confirm: nil,
          confirm_all: nil,
          targets: %{},
+         auto: %{},
          matches: %{},
          done: %{}
        )
@@ -211,7 +225,8 @@ defmodule AlnaslWeb.PgnLive do
        round: round,
        confirm: nil,
        confirm_all: nil,
-       targets: auto_targets(socket.assigns.matches, round)
+       targets: auto_targets(socket.assigns.matches, round),
+       auto: auto_targets(socket.assigns.matches, round)
      )
      |> load()}
   end
@@ -339,7 +354,13 @@ defmodule AlnaslWeb.PgnLive do
   def handle_event("match_by", %{"by" => by}, socket) when by in ~w(names tag) do
     {:noreply,
      socket
-     |> assign(by: String.to_existing_atom(by), targets: %{}, confirm_all: nil, confirm: nil)
+     |> assign(
+       by: String.to_existing_atom(by),
+       targets: %{},
+       auto: %{},
+       confirm_all: nil,
+       confirm: nil
+     )
      |> rematch()}
   end
 
