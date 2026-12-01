@@ -353,7 +353,7 @@ defmodule AlnaslWeb.Permit do
   # is board N's business - the page holds the tournament and the number,
   # the event only says which game.
   defp board_halls(PgnLive, event, params, %{tid: tid} = assigns)
-       when event in ~w(ask_attach attach simulate simulate_all) do
+       when event in ~w(ask_attach attach ask_attach_all attach_all simulate simulate_all) do
     case Tournaments.get(tid) do
       %Tournaments.Tournament{} = t ->
         event |> PgnLive.board_numbers(params, assigns) |> Enum.map(&board_hall(t, &1))
