@@ -19,10 +19,11 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-02
+
+- [Fix] **A LiveChess board shows a move as soon as LiveChess writes it.** Arkab 0.7.9 watches the PGN file LiveChess keeps and reads it when it changes, instead of waiting for its next round of reads.
 - [Fix] **A huge number in an address is a 404, not a server error.** Found in a bug hunt that walked every page with junk values. An address like `/round/99999999999999999999` (a typo, a crawler, a broken link) reached the database, which refuses an integer past 64 bits by raising, and answered 500 for rounds, boards, halls, fair-play pages, files and the Live page's query. A number of nineteen digits or more, as an address segment or a whole query value, is now answered with the same 404 as an address nobody routes. A new test walks the whole router with junk values, in simple and full mode.
 - [Fix] **A second PGN file for another round no longer drags the first file's games into it.** Found in a bug hunt. The boards the PGN page filled in by itself stuck to their games: when a later file moved the page to another round, games from the first file kept their board number and were attached to that board of the new round, on top of the right game. A game that turned out to be a duplicate also kept its board. Boards filled in by the page now follow the matches; only the ones the arbiter picked by hand stay, and Clear forgets them too.
-
-## [0.30.3] - 2026-12-01
 
 - [Fix] **Simple mode is now simple inside the pages too.** Until now it only left pages out of the menu; the tools on the pages that stayed were the same in both modes. On a board's page the repair panel keeps resync, playing and typing moves, undo/change and turning the board, and leaves out "Start from a position", "Pause sending" and stopping a simulated game, with a note and the switch to bring them back. "Add a board" on Boards no longer offers the Simulator kind and starts on the serial port. "Show advanced features" shows all of it at once.
 
