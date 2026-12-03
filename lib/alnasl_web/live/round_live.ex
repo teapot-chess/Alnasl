@@ -401,8 +401,21 @@ defmodule AlnaslWeb.RoundLive do
       clockless: Enum.count(tiles, & &1.clockless?),
       ready?: Tables.ready?(checks),
       not_ready: Enum.count(checks, &(&1.level in [:bad, :warn])),
+      not_ready_kind: not_ready_kind(checks),
       has_boards?: Enum.any?(snapshots, &(&1[:tournament_id] == section.tid))
     })
+  end
+
+  # What the round is waiting for, when it is only one thing: boards without a
+  # table number (the usual state of a hall before the numbering run). Then
+  # the badge says so and leads straight to the run instead of a count.
+  defp not_ready_kind(checks) do
+    kinds =
+      for %{level: level, what: what} <- checks, level in [:bad, :warn], uniq: true do
+        if is_tuple(what), do: elem(what, 0), else: what
+      end
+
+    if kinds != [] and Enum.all?(kinds, &(&1 in [:no_table, :no_number])), do: :no_table
   end
 
   # --- one board changed ------------------------------------------------------
@@ -1140,7 +1153,13 @@ defmodule AlnaslWeb.RoundLive do
         may_arbiter={@may_arbiter}
       />
 
-      <p :if={@queue == [] and @tile_count > 0} id="needs-nobody" class="note">
+      <p
+        :if={
+          @queue == [] and @tile_count > 0 and Enum.all?(@sections, &(&1.ready? or not &1.current?))
+        }
+        id="needs-nobody"
+        class="note"
+      >
         {gettext("No board needs you.")}
       </p>
 
@@ -1207,17 +1226,37 @@ defmodule AlnaslWeb.RoundLive do
           <.link
             :if={section.has_boards? and section.current?}
             id={sid("round-ready", section.tid)}
-            navigate={~p"/boards"}
+            navigate={
+              if section.not_ready_kind == :no_table, do: ~p"/boards/number", else: ~p"/boards"
+            }
             class="row tight"
           >
             <.badge :if={section.ready?} tone="ok" icon="ok">
               {gettext("Ready for round %{n}", n: section.round)}
             </.badge>
 
-            <.badge :if={!section.ready?} tone="warn" icon="warning">
-              {gettext("Round %{n}: %{count} thing(s) to look at",
-                n: section.round,
-                count: section.not_ready
+            <.badge
+              :if={!section.ready? and section.not_ready_kind == :no_table}
+              tone="warn"
+              icon="warning"
+            >
+              {ngettext(
+                "%{count} board has no table number: number it",
+                "%{count} boards have no table number: number them",
+                section.not_ready
+              )}
+            </.badge>
+
+            <.badge
+              :if={!section.ready? and section.not_ready_kind != :no_table}
+              tone="warn"
+              icon="warning"
+            >
+              {ngettext(
+                "Round %{n}: %{count} thing to look at",
+                "Round %{n}: %{count} things to look at",
+                section.not_ready,
+                n: section.round
               )}
             </.badge>
           </.link>
@@ -1585,7 +1624,7 @@ defmodule AlnaslWeb.RoundLive do
 
   defp section_actions(assigns) do
     ~H"""
-    <div class="seg" role="group" aria-label={gettext("Rounds")}>
+    <div :if={length(@section.rounds) > 1} class="seg" role="group" aria-label={gettext("Rounds")}>
       <.link
         :for={n <- @section.rounds}
         id={sid("round", @section.tid) <> "-#{n}"}
@@ -1609,9 +1648,40 @@ defmodule AlnaslWeb.RoundLive do
       )}
     </span>
 
+    <details
+      :if={@may_arbiter and not @section.waiting? and still_playing?(@section)}
+      id={sid("next-round-menu", @section.tid)}
+      class="next-round-menu"
+      phx-mounted={JS.ignore_attributes("open")}
+    >
+      <summary class="btn small ghost">
+        {gettext("Round %{n} is still playing", n: @section.round)}
+      </summary>
+      <.next_round_button section={@section} />
+    </details>
+    <.next_round_button
+      :if={@may_arbiter and not @section.waiting? and not still_playing?(@section)}
+      section={@section}
+      primary
+    />
+    """
+  end
+
+  # Games of the shown round that are not over yet. While there are any, moving
+  # the boards on is a step one takes on purpose, not the first button there is.
+  defp still_playing?(%{current?: true, tiles: tiles}),
+    do: Enum.any?(tiles, &(&1.state not in [:finished, :unlinked]))
+
+  defp still_playing?(_section), do: false
+
+  attr :section, :map, required: true
+  attr :primary, :boolean, default: false
+
+  defp next_round_button(assigns) do
+    ~H"""
     <.button
-      :if={@may_arbiter and not @section.waiting?}
       id={sid("next-round", @section.tid)}
+      variant={if @primary, do: "primary"}
       small
       phx-click="next_round"
       phx-value-t={@section.tid}
@@ -1981,19 +2051,19 @@ defmodule AlnaslWeb.RoundLive do
     </.link>
 
     <details
-      :if={@tile.state != :unlinked or @tile.count > 0}
+      :if={@ctx.arbiter? and (@tile.state != :unlinked or @tile.count > 0)}
       id={"tile-menu-#{@tile.dom}"}
       class="tile-menu"
       phx-mounted={JS.ignore_attributes("open")}
     >
       <summary>
-        {if @tile.finished?, do: gettext("Next game"), else: gettext("Finish game")}
+        {if @tile.finished?, do: gettext("Next game"), else: gettext("Enter the result")}
       </summary>
 
       <div class="row">
         <.button
           :for={result <- ["1-0", "1/2-1/2", "0-1"]}
-          :if={@ctx.arbiter? and !@tile.finished?}
+          :if={!@tile.finished?}
           id={"tile-result-#{@tile.dom}-#{String.replace(result, "/", "")}"}
           small
           phx-click="result"
@@ -2002,7 +2072,7 @@ defmodule AlnaslWeb.RoundLive do
           phx-value-result={result}
         >{result}</.button>
         <.button
-          :if={@ctx.arbiter? and !@tile.finished?}
+          :if={!@tile.finished?}
           id={"tile-result-#{@tile.dom}-none"}
           small
           phx-click="result"
@@ -2012,7 +2082,6 @@ defmodule AlnaslWeb.RoundLive do
           data-confirm={gettext("Close this game without a result?")}
         >{gettext("No result")}</.button>
         <.button
-          :if={@ctx.arbiter?}
           id={"tile-new-game-#{@tile.dom}"}
           small
           variant={if @tile.finished? and @tile.new_kind == :replace, do: "primary"}
@@ -2028,7 +2097,7 @@ defmodule AlnaslWeb.RoundLive do
         </.button>
 
         <.button
-          :if={@ctx.arbiter? and (@tile.new_kind == :extra and @tile.paired?)}
+          :if={@tile.new_kind == :extra and @tile.paired?}
           id={"tile-new-game-replace-#{@tile.dom}"}
           small
           phx-click="new_game"
