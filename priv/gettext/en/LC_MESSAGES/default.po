@@ -11,12 +11,12 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/alnasl_web/live/game_live.ex:507
+#: lib/alnasl_web/live/game_live.ex:600
 #, elixir-autogen, elixir-format
 msgid "\"%{move}\" is not a legal move at that point. Nothing was changed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:416
+#: lib/alnasl_web/live/game_live.ex:509
 #, elixir-autogen, elixir-format
 msgid "\"%{move}\" is not a legal move there. Nothing was added."
 msgstr ""
@@ -32,7 +32,7 @@ msgstr ""
 msgid "\"%{name}\" is playing that game on board %{n}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:746
+#: lib/alnasl_web/words.ex:760
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" linked to this board of the round."
 msgstr ""
@@ -42,12 +42,12 @@ msgstr ""
 msgid "\"%{name}\" removed. Its game is kept."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:748
+#: lib/alnasl_web/words.ex:762
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" unlinked."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:399
+#: lib/alnasl_web/words.ex:413
 #, elixir-autogen, elixir-format
 msgid "%{a} and %{b} are swapped (%{sq_a}, %{sq_b})"
 msgstr ""
@@ -84,19 +84,19 @@ msgstr ""
 msgid "%{n} known"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:412
+#: lib/alnasl_web/live/game_live.ex:505
 #, elixir-autogen, elixir-format
 msgid "%{n} move(s) added."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1949
-#: lib/alnasl_web/live/game_live.ex:2402
+#: lib/alnasl_web/live/game_live.ex:2085
+#: lib/alnasl_web/live/game_live.ex:2538
 #, elixir-autogen, elixir-format
 msgid "%{n} played"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1538
-#: lib/alnasl_web/live/boards_live.ex:1667
+#: lib/alnasl_web/live/boards_live.ex:1543
+#: lib/alnasl_web/live/boards_live.ex:1672
 #, elixir-autogen, elixir-format
 msgid "%{n} readings"
 msgstr ""
@@ -106,27 +106,27 @@ msgstr ""
 msgid "%{n} simulator board(s) are playing these games."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1720
+#: lib/alnasl_web/live/boards_live.ex:1725
 #, elixir-autogen, elixir-format
 msgid "%{n} wrong"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1533
+#: lib/alnasl_web/live/boards_live.ex:1538
 #, elixir-autogen, elixir-format
 msgid "%{ok} answered, %{missed} missed"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:409
+#: lib/alnasl_web/words.ex:423
 #, elixir-autogen, elixir-format
 msgid "%{square}: %{piece} is missing"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:416
+#: lib/alnasl_web/words.ex:430
 #, elixir-autogen, elixir-format
 msgid "%{square}: %{piece} should not be there"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:422
+#: lib/alnasl_web/words.ex:436
 #, elixir-autogen, elixir-format
 msgid "%{square}: %{seen} instead of %{expected}"
 msgstr ""
@@ -137,9 +137,9 @@ msgid "(running)"
 msgstr ""
 
 #: lib/alnasl_web/components/attention_components.ex:198
-#: lib/alnasl_web/live/boards_live.ex:1727
-#: lib/alnasl_web/live/game_live.ex:1669
-#: lib/alnasl_web/live/game_live.ex:3016
+#: lib/alnasl_web/live/boards_live.ex:1742
+#: lib/alnasl_web/live/game_live.ex:1805
+#: lib/alnasl_web/live/game_live.ex:3159
 #, elixir-autogen, elixir-format
 msgid "...and %{n} more"
 msgstr ""
@@ -154,7 +154,7 @@ msgstr ""
 msgid "A board put back to the position before the last move is a takeback"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:339
+#: lib/alnasl_web/words.ex:353
 #, elixir-autogen, elixir-format
 msgid "A hand is over the board"
 msgstr ""
@@ -169,7 +169,7 @@ msgstr ""
 msgid "A move must stand for"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:930
+#: lib/alnasl_web/words.ex:970
 #, elixir-autogen, elixir-format
 msgid "A move was taken back on the board."
 msgstr ""
@@ -199,7 +199,7 @@ msgstr ""
 msgid "A takeback must stand for"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1404
+#: lib/alnasl_web/words.ex:1467
 #, elixir-autogen, elixir-format
 msgid "A wrong PIN was tried from %{from}."
 msgstr ""
@@ -214,7 +214,7 @@ msgstr ""
 msgid "Access from other machines"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1458
+#: lib/alnasl_web/live/boards_live.ex:1460
 #: lib/alnasl_web/live/fair_play_live.ex:1211
 #: lib/alnasl_web/live/halls_live.ex:521
 #: lib/alnasl_web/live/pgn_live.ex:616
@@ -230,17 +230,17 @@ msgstr ""
 msgid "Add an electronic board on a serial port below - or a simulator board, to see everything work without hardware."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1938
+#: lib/alnasl_web/live/boards_live.ex:1955
 #, elixir-autogen, elixir-format
 msgid "Add a board"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2046
+#: lib/alnasl_web/live/boards_live.ex:2063
 #, elixir-autogen, elixir-format
 msgid "Add and connect"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2137
+#: lib/alnasl_web/live/game_live.ex:2273
 #, elixir-autogen, elixir-format
 msgid "Add these moves"
 msgstr ""
@@ -250,42 +250,42 @@ msgstr ""
 msgid "Address of the results site"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1207
+#: lib/alnasl_web/live/game_live.ex:1300
 #, elixir-autogen, elixir-format
 msgid "All boards"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1149
+#: lib/alnasl_web/words.ex:1212
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: a game of %{moves} moves attached from a PGN."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1114
+#: lib/alnasl_web/words.ex:1177
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: a position was set by hand."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1102
+#: lib/alnasl_web/words.ex:1148
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: last move (%{move}) taken back."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1109
+#: lib/alnasl_web/words.ex:1172
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: move %{ply} changed to %{move}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1105
+#: lib/alnasl_web/words.ex:1168
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: moves typed in: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1142
+#: lib/alnasl_web/words.ex:1205
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: sending paused for this board."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1145
+#: lib/alnasl_web/words.ex:1208
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: sending resumed for this board."
 msgstr ""
@@ -310,7 +310,7 @@ msgstr ""
 msgid "Attention:"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:764
+#: lib/alnasl_web/words.ex:778
 #, elixir-autogen, elixir-format
 msgid "Back in sync."
 msgstr ""
@@ -320,23 +320,23 @@ msgstr ""
 msgid "Back to the defaults"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:254
-#: lib/alnasl_web/board_log_words.ex:264
+#: lib/alnasl_web/board_log_words.ex:269
+#: lib/alnasl_web/board_log_words.ex:279
 #: lib/alnasl_web/components/ready_components.ex:319
 #: lib/alnasl_web/live/boards_live.ex:769
 #: lib/alnasl_web/live/fair_play_live.ex:844
-#: lib/alnasl_web/live/game_live.ex:1306
-#: lib/alnasl_web/live/game_live.ex:2381
+#: lib/alnasl_web/live/game_live.ex:1399
+#: lib/alnasl_web/live/game_live.ex:2517
 #: lib/alnasl_web/live/pgn_live.ex:997
 #: lib/alnasl_web/live/round_live.ex:1848
 #: lib/alnasl_web/live/round_live.ex:2023
-#: lib/alnasl_web/words.ex:662
+#: lib/alnasl_web/words.ex:676
 #, elixir-autogen, elixir-format
 msgid "Black"
 msgstr ""
 
 #: lib/alnasl_web/components/layouts.ex:990
-#: lib/alnasl_web/live/boards_live.ex:1444
+#: lib/alnasl_web/live/boards_live.ex:1446
 #: lib/alnasl_web/live/outbox_live.ex:682
 #: lib/alnasl_web/live/pgn_live.ex:608
 #: lib/alnasl_web/live/pgn_live.ex:622
@@ -347,19 +347,19 @@ msgstr ""
 msgid "Board"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:669
+#: lib/alnasl_web/words.ex:683
 #, elixir-autogen, elixir-format
 msgid "Board \"%{name}\" added."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:670
+#: lib/alnasl_web/words.ex:684
 #, elixir-autogen, elixir-format
 msgid "Board \"%{name}\" removed."
 msgstr ""
 
 #: lib/alnasl_web/live/boards_live.ex:338
 #: lib/alnasl_web/live/game_live.ex:63
-#: lib/alnasl_web/live/game_live.ex:1199
+#: lib/alnasl_web/live/game_live.ex:1292
 #, elixir-autogen, elixir-format
 msgid "Board %{n}"
 msgstr ""
@@ -381,14 +381,14 @@ msgstr ""
 msgid "Board number"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1807
+#: lib/alnasl_web/live/boards_live.ex:1825
 #, elixir-autogen, elixir-format
 msgid "Board number for %{name}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1456
-#: lib/alnasl_web/live/boards_live.ex:1785
+#: lib/alnasl_web/live/boards_live.ex:1458
 #: lib/alnasl_web/live/boards_live.ex:1803
+#: lib/alnasl_web/live/boards_live.ex:1821
 #: lib/alnasl_web/live/pgn_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "Board of round %{n}"
@@ -401,7 +401,7 @@ msgstr ""
 #: lib/alnasl_web/live/wizard_components.ex:527
 #: lib/alnasl_web/live/wizard_components.ex:533
 #: lib/alnasl_web/tour.ex:168
-#: lib/alnasl_web/words.ex:1741
+#: lib/alnasl_web/words.ex:1804
 #, elixir-autogen, elixir-format
 msgid "Boards"
 msgstr ""
@@ -427,7 +427,7 @@ msgid "Broken:"
 msgstr ""
 
 #: lib/alnasl_web/components/ready_components.ex:290
-#: lib/alnasl_web/live/boards_live.ex:1618
+#: lib/alnasl_web/live/boards_live.ex:1623
 #, elixir-autogen, elixir-format
 msgid "Cannot open the port"
 msgstr ""
@@ -437,8 +437,8 @@ msgstr ""
 msgid "Captures"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2191
-#: lib/alnasl_web/live/game_live.ex:2930
+#: lib/alnasl_web/live/game_live.ex:2327
+#: lib/alnasl_web/live/game_live.ex:3073
 #, elixir-autogen, elixir-format
 msgid "Change that move"
 msgstr ""
@@ -497,12 +497,12 @@ msgid "Compare"
 msgstr ""
 
 #: lib/alnasl_web/components/attention_components.ex:92
-#: lib/alnasl_web/live/game_live.ex:1712
+#: lib/alnasl_web/live/game_live.ex:1848
 #, elixir-autogen, elixir-format
 msgid "Confirm %{r}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1866
+#: lib/alnasl_web/live/boards_live.ex:1884
 #, elixir-autogen, elixir-format
 msgid "Connect"
 msgstr ""
@@ -525,7 +525,7 @@ msgid "Connected and known boards"
 msgstr ""
 
 #: lib/alnasl_web/board_log_words.ex:23
-#: lib/alnasl_web/words.ex:1746
+#: lib/alnasl_web/words.ex:1809
 #, elixir-autogen, elixir-format
 msgid "Connection"
 msgstr ""
@@ -540,7 +540,7 @@ msgstr ""
 msgid "Corrections"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:629
+#: lib/alnasl_web/words.ex:643
 #, elixir-autogen, elixir-format
 msgid "Electronic board, serial"
 msgstr ""
@@ -555,12 +555,12 @@ msgstr ""
 msgid "Delete this capture? It cannot be brought back."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1866
+#: lib/alnasl_web/live/boards_live.ex:1884
 #, elixir-autogen, elixir-format
 msgid "Disconnect"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1594
+#: lib/alnasl_web/live/boards_live.ex:1599
 #, elixir-autogen, elixir-format
 msgid "Disconnected here"
 msgstr ""
@@ -597,7 +597,7 @@ msgid "Every move is written down by Alnasl before it is sent, and stays here un
 msgstr ""
 
 #: lib/alnasl_web/live/log_live.ex:171
-#: lib/alnasl_web/words.ex:1740
+#: lib/alnasl_web/words.ex:1803
 #, elixir-autogen, elixir-format
 msgid "Everything"
 msgstr ""
@@ -620,7 +620,7 @@ msgstr ""
 
 #: lib/alnasl_web/components/core_components.ex:158
 #: lib/alnasl_web/components/wall_components.ex:232
-#: lib/alnasl_web/live/game_live.ex:2543
+#: lib/alnasl_web/live/game_live.ex:2686
 #: lib/alnasl_web/live/round_live.ex:1619
 #: lib/alnasl_web/live/setup_live.ex:1532
 #, elixir-autogen, elixir-format
@@ -632,7 +632,7 @@ msgstr ""
 msgid "First difference with board %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2198
+#: lib/alnasl_web/live/game_live.ex:2334
 #, elixir-autogen, elixir-format
 msgid "For a resumed game, or as a last resort. The moves so far are replaced."
 msgstr ""
@@ -647,7 +647,7 @@ msgstr ""
 msgid "Game %{i} (%{white} - %{black}): %{message}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1978
+#: lib/alnasl_web/live/boards_live.ex:1995
 #, elixir-autogen, elixir-format
 msgid "Game to play (1-%{n})"
 msgstr ""
@@ -657,7 +657,7 @@ msgstr ""
 msgid "Games read (%{n})"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:513
+#: lib/alnasl_web/live/game_live.ex:606
 #, elixir-autogen, elixir-format
 msgid "Give the number of the move in the list (1 is White's first move)."
 msgstr ""
@@ -667,7 +667,7 @@ msgstr ""
 msgid "Give the results site's address and the tournament."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1239
+#: lib/alnasl_web/live/game_live.ex:1332
 #: lib/alnasl_web/live/round_live.ex:1435
 #: lib/alnasl_web/live/round_live.ex:1451
 #: lib/alnasl_web/live/round_live.ex:1589
@@ -680,7 +680,7 @@ msgstr ""
 msgid "Go to Setup"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1992
+#: lib/alnasl_web/live/boards_live.ex:2009
 #, elixir-autogen, elixir-format
 msgid "Hands"
 msgstr ""
@@ -722,7 +722,7 @@ msgstr ""
 msgid "Keep at most this much raw capture (MB)"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1952
+#: lib/alnasl_web/live/boards_live.ex:1969
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
@@ -747,17 +747,17 @@ msgstr ""
 msgid "Length"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2269
+#: lib/alnasl_web/live/game_live.ex:2405
 #, elixir-autogen, elixir-format
 msgid "Let the simulated game go on"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:347
+#: lib/alnasl_web/words.ex:361
 #, elixir-autogen, elixir-format
 msgid "Link a board to it on the Boards page."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1237
+#: lib/alnasl_web/live/game_live.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Link a physical board to it, or attach a game from a PGN."
 msgstr ""
@@ -770,7 +770,7 @@ msgstr ""
 #: lib/alnasl_web/components/core_components.ex:148
 #: lib/alnasl_web/components/layouts.ex:268
 #: lib/alnasl_web/components/layouts.ex:1056
-#: lib/alnasl_web/live/game_live.ex:1447
+#: lib/alnasl_web/live/game_live.ex:1540
 #: lib/alnasl_web/tour.ex:216
 #, elixir-autogen, elixir-format
 msgid "Live"
@@ -783,7 +783,7 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2061
+#: lib/alnasl_web/live/boards_live.ex:2078
 #: lib/alnasl_web/live/recordings_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Look again"
@@ -799,12 +799,12 @@ msgstr ""
 msgid "More than one sequence of moves fits the board"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:499
+#: lib/alnasl_web/live/game_live.ex:592
 #, elixir-autogen, elixir-format
 msgid "Move %{n} changed. %{dropped} later move(s) no longer fit and were removed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:495
+#: lib/alnasl_web/live/game_live.ex:588
 #, elixir-autogen, elixir-format
 msgid "Move %{n} changed. The moves after it still fit."
 msgstr ""
@@ -815,25 +815,25 @@ msgid "Move every linked board to round %{n}? The games of this round stay as th
 msgstr ""
 
 #: lib/alnasl_web/components/attention_components.ex:147
-#: lib/alnasl_web/live/game_live.ex:1278
-#: lib/alnasl_web/live/game_live.ex:1577
+#: lib/alnasl_web/live/game_live.ex:1371
+#: lib/alnasl_web/live/game_live.ex:1713
 #: lib/alnasl_web/live/round_live.ex:1945
 #, elixir-autogen, elixir-format
 msgid "Move missing?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2179
+#: lib/alnasl_web/live/game_live.ex:2315
 #, elixir-autogen, elixir-format
 msgid "Move no. in list"
 msgstr ""
 
 #: lib/alnasl_web/board_log_words.ex:19
-#: lib/alnasl_web/live/game_live.ex:1727
-#: lib/alnasl_web/live/game_live.ex:1947
+#: lib/alnasl_web/live/game_live.ex:1863
+#: lib/alnasl_web/live/game_live.ex:2083
 #: lib/alnasl_web/live/pgn_live.ex:612
 #: lib/alnasl_web/live/pgn_live.ex:628
 #: lib/alnasl_web/live/pgn_live.ex:801
-#: lib/alnasl_web/words.ex:1742
+#: lib/alnasl_web/words.ex:1805
 #, elixir-autogen, elixir-format
 msgid "Moves"
 msgstr ""
@@ -843,7 +843,7 @@ msgstr ""
 msgid "Moves found"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2133
+#: lib/alnasl_web/live/game_live.ex:2269
 #, elixir-autogen, elixir-format
 msgid "Moves to add, in order"
 msgstr ""
@@ -853,7 +853,7 @@ msgstr ""
 msgid "Moves went by unseen and the board cannot say which they were. Pick the right ones below; Alnasl has kept following the game underneath."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1968
+#: lib/alnasl_web/live/boards_live.ex:1985
 #: lib/alnasl_web/live/halls_live.ex:591
 #: lib/alnasl_web/live/halls_live.ex:636
 #: lib/alnasl_web/live/halls_live.ex:639
@@ -878,13 +878,13 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:346
+#: lib/alnasl_web/words.ex:360
 #, elixir-autogen, elixir-format
 msgid "No board is feeding this game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:876
-#: lib/alnasl_web/live/game_live.ex:1002
+#: lib/alnasl_web/live/game_live.ex:969
+#: lib/alnasl_web/live/game_live.ex:1095
 #, elixir-autogen, elixir-format
 msgid "No board is linked to this game. Link one on the Boards page."
 msgstr ""
@@ -900,7 +900,7 @@ msgstr ""
 msgid "No boards yet"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1154
+#: lib/alnasl_web/words.ex:1217
 #, elixir-autogen, elixir-format
 msgid "No connection to the results site. Moves are kept."
 msgstr ""
@@ -926,7 +926,7 @@ msgstr ""
 msgid "No moves"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1953
+#: lib/alnasl_web/live/game_live.ex:2089
 #, elixir-autogen, elixir-format
 msgid "No moves yet."
 msgstr ""
@@ -936,12 +936,12 @@ msgstr ""
 msgid "No relay key is filled in. An admin of the results site makes one for the tournament."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:376
+#: lib/alnasl_web/live/game_live.ex:406
 #, elixir-autogen, elixir-format
 msgid "No sequence of up to 6 moves leads to what the board reads. Type the moves, or set the position."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2071
+#: lib/alnasl_web/live/boards_live.ex:2088
 #, elixir-autogen, elixir-format
 msgid "No serial port found. Plug in the board or its adapter and look again."
 msgstr ""
@@ -964,7 +964,7 @@ msgstr ""
 msgid "Not linked"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1275
+#: lib/alnasl_web/live/game_live.ex:1368
 #: lib/alnasl_web/live/round_live.ex:1939
 #, elixir-autogen, elixir-format
 msgid "Not sending"
@@ -989,17 +989,17 @@ msgid "Note"
 msgstr ""
 
 #: lib/alnasl_web/components/attention_components.ex:191
-#: lib/alnasl_web/live/game_live.ex:1701
+#: lib/alnasl_web/live/game_live.ex:1837
 #, elixir-autogen, elixir-format
 msgid "Nothing is final until you say so."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1236
+#: lib/alnasl_web/live/game_live.ex:1329
 #, elixir-autogen, elixir-format
 msgid "Nothing is known about board %{n} of round %{r}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:788
+#: lib/alnasl_web/live/game_live.ex:881
 #, elixir-autogen, elixir-format
 msgid "Nothing is sent for this board until you resume."
 msgstr ""
@@ -1041,14 +1041,14 @@ msgid "One file may hold many games."
 msgstr ""
 
 #: lib/alnasl_web/controllers/door_html.ex:51
-#: lib/alnasl_web/live/boards_live.ex:1854
+#: lib/alnasl_web/live/boards_live.ex:1872
 #: lib/alnasl_web/live/outbox_live.ex:392
 #: lib/alnasl_web/live/support_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1995
+#: lib/alnasl_web/live/boards_live.ex:2012
 #, elixir-autogen, elixir-format
 msgid "Ordinary (lifts, slides, a takeback)"
 msgstr ""
@@ -1060,7 +1060,7 @@ msgstr ""
 msgid "Out of sync"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:762
+#: lib/alnasl_web/words.ex:776
 #, elixir-autogen, elixir-format
 msgid "Out of sync: the board does not match the game."
 msgstr ""
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "PIN"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2246
+#: lib/alnasl_web/live/game_live.ex:2382
 #, elixir-autogen, elixir-format
 msgid "Pause sending"
 msgstr ""
@@ -1086,7 +1086,7 @@ msgstr ""
 msgid "Pawn left on the last rank counts as"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1994
+#: lib/alnasl_web/live/boards_live.ex:2011
 #, elixir-autogen, elixir-format
 msgid "Perfect"
 msgstr ""
@@ -1106,7 +1106,7 @@ msgstr ""
 msgid "Play them all on simulator boards"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2378
+#: lib/alnasl_web/live/game_live.ex:2514
 #: lib/alnasl_web/live/pgn_live.ex:610
 #: lib/alnasl_web/live/pgn_live.ex:626
 #: lib/alnasl_web/live/pgn_live.ex:799
@@ -1115,7 +1115,7 @@ msgstr ""
 msgid "Players"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2077
+#: lib/alnasl_web/live/boards_live.ex:2094
 #, elixir-autogen, elixir-format
 msgid "Port"
 msgstr ""
@@ -1125,7 +1125,7 @@ msgstr ""
 msgid "Position on board %{n}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:838
+#: lib/alnasl_web/words.ex:878
 #, elixir-autogen, elixir-format
 msgid "Promotion piece not seen, a queen assumed: %{moves}"
 msgstr ""
@@ -1156,7 +1156,7 @@ msgstr ""
 msgid "Readings"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1446
+#: lib/alnasl_web/live/boards_live.ex:1448
 #, elixir-autogen, elixir-format
 msgid "Reads"
 msgstr ""
@@ -1197,7 +1197,7 @@ msgstr ""
 msgid "Relay key"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1576
+#: lib/alnasl_web/live/boards_live.ex:1581
 #: lib/alnasl_web/live/bridge_components.ex:140
 #: lib/alnasl_web/live/halls_live.ex:1030
 #: lib/alnasl_web/live/setup_live.ex:1934
@@ -1212,27 +1212,27 @@ msgstr ""
 msgid "Remove \"%{name}\"? Its game and captures are kept."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2356
+#: lib/alnasl_web/live/game_live.ex:2492
 #, elixir-autogen, elixir-format
 msgid "Reopen the game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2097
+#: lib/alnasl_web/live/game_live.ex:2233
 #, elixir-autogen, elixir-format
 msgid "Repair"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1745
+#: lib/alnasl_web/words.ex:1808
 #, elixir-autogen, elixir-format
 msgid "Repairs"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2233
+#: lib/alnasl_web/live/game_live.ex:2369
 #, elixir-autogen, elixir-format
 msgid "Replace the game by this position?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:628
+#: lib/alnasl_web/words.ex:642
 #, elixir-autogen, elixir-format
 msgid "Replay of a capture"
 msgstr ""
@@ -1242,8 +1242,8 @@ msgstr ""
 msgid "Replay through the tracker"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1741
-#: lib/alnasl_web/live/game_live.ex:2432
+#: lib/alnasl_web/live/game_live.ex:1877
+#: lib/alnasl_web/live/game_live.ex:2568
 #: lib/alnasl_web/live/pgn_live.ex:614
 #: lib/alnasl_web/live/pgn_live.ex:632
 #: lib/alnasl_web/live/pgn_live.ex:803
@@ -1252,17 +1252,17 @@ msgstr ""
 msgid "Result"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1064
+#: lib/alnasl_web/words.ex:1110
 #, elixir-autogen, elixir-format
 msgid "Result %{result}, from the position."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1070
+#: lib/alnasl_web/words.ex:1116
 #, elixir-autogen, elixir-format
 msgid "Result %{result}, set by the arbiter in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:612
+#: lib/alnasl_web/live/game_live.ex:705
 #, elixir-autogen, elixir-format
 msgid "Result set: %{r}"
 msgstr ""
@@ -1283,27 +1283,27 @@ msgstr ""
 #: lib/alnasl_web/live/outbox_live.ex:20
 #: lib/alnasl_web/live/outbox_live.ex:282
 #: lib/alnasl_web/tour.ex:233
-#: lib/alnasl_web/words.ex:1744
+#: lib/alnasl_web/words.ex:1807
 #, elixir-autogen, elixir-format
 msgid "Results"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2253
+#: lib/alnasl_web/live/game_live.ex:2389
 #, elixir-autogen, elixir-format
 msgid "Resume sending"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2107
+#: lib/alnasl_web/live/game_live.ex:2243
 #, elixir-autogen, elixir-format
 msgid "Resync from here"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1713
+#: lib/alnasl_web/live/boards_live.ex:1718
 #, elixir-autogen, elixir-format
 msgid "Right"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1996
+#: lib/alnasl_web/live/boards_live.ex:2013
 #, elixir-autogen, elixir-format
 msgid "Rough (knocks, swaps, missed moves)"
 msgstr ""
@@ -1317,8 +1317,8 @@ msgid "Round"
 msgstr ""
 
 #: lib/alnasl_web/components/wall_components.ex:60
-#: lib/alnasl_web/live/game_live.ex:1202
-#: lib/alnasl_web/live/game_live.ex:1203
+#: lib/alnasl_web/live/game_live.ex:1295
+#: lib/alnasl_web/live/game_live.ex:1296
 #: lib/alnasl_web/live/round_live.ex:173
 #: lib/alnasl_web/live/round_live.ex:1224
 #, elixir-autogen, elixir-format
@@ -1341,7 +1341,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:667
+#: lib/alnasl_web/live/game_live.ex:760
 #: lib/alnasl_web/live/setup_live.ex:430
 #: lib/alnasl_web/live/setup_live.ex:469
 #: lib/alnasl_web/live/setup_live.ex:515
@@ -1352,7 +1352,7 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2102
+#: lib/alnasl_web/live/game_live.ex:2238
 #, elixir-autogen, elixir-format
 msgid "Search deeper for the moves between the last certain position and what the board reads now."
 msgstr ""
@@ -1378,7 +1378,7 @@ msgstr ""
 msgid "Sending failed. It is tried again."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:789
+#: lib/alnasl_web/live/game_live.ex:882
 #, elixir-autogen, elixir-format
 msgid "Sending resumed. The game was sent in full."
 msgstr ""
@@ -1394,22 +1394,22 @@ msgstr ""
 msgid "Sent lately"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2319
+#: lib/alnasl_web/live/game_live.ex:2455
 #, elixir-autogen, elixir-format
 msgid "Sent to the results site as provisional; the published result comes from the pairing program."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2005
+#: lib/alnasl_web/live/boards_live.ex:2022
 #, elixir-autogen, elixir-format
 msgid "Serial port"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2059
+#: lib/alnasl_web/live/boards_live.ex:2076
 #, elixir-autogen, elixir-format
 msgid "Serial ports on this machine"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2234
+#: lib/alnasl_web/live/game_live.ex:2370
 #, elixir-autogen, elixir-format
 msgid "Set position"
 msgstr ""
@@ -1433,12 +1433,12 @@ msgstr ""
 msgid "Setup"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1409
+#: lib/alnasl_web/words.ex:1472
 #, elixir-autogen, elixir-format
 msgid "Setup was changed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2185
+#: lib/alnasl_web/live/game_live.ex:2321
 #, elixir-autogen, elixir-format
 msgid "Should be"
 msgstr ""
@@ -1453,8 +1453,8 @@ msgstr ""
 msgid "Shown at the top left: tells two boxes apart."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1450
-#: lib/alnasl_web/live/boards_live.ex:1656
+#: lib/alnasl_web/live/boards_live.ex:1452
+#: lib/alnasl_web/live/boards_live.ex:1661
 #, elixir-autogen, elixir-format
 msgid "Signal"
 msgstr ""
@@ -1464,7 +1464,7 @@ msgstr ""
 msgid "Simulate"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:627
+#: lib/alnasl_web/words.ex:641
 #, elixir-autogen, elixir-format
 msgid "Simulator"
 msgstr ""
@@ -1474,7 +1474,7 @@ msgstr ""
 msgid "Simulator %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1956
+#: lib/alnasl_web/live/boards_live.ex:1973
 #, elixir-autogen, elixir-format
 msgid "Simulator (no hardware)"
 msgstr ""
@@ -1492,13 +1492,13 @@ msgstr ""
 msgid "Skip to the page"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2196
+#: lib/alnasl_web/live/game_live.ex:2332
 #, elixir-autogen, elixir-format
 msgid "Start from a position"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1452
-#: lib/alnasl_web/live/boards_live.ex:1673
+#: lib/alnasl_web/live/boards_live.ex:1454
+#: lib/alnasl_web/live/boards_live.ex:1678
 #, elixir-autogen, elixir-format
 msgid "Start position"
 msgstr ""
@@ -1508,20 +1508,20 @@ msgstr ""
 msgid "Start round %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1448
-#: lib/alnasl_web/live/boards_live.ex:1589
+#: lib/alnasl_web/live/boards_live.ex:1450
+#: lib/alnasl_web/live/boards_live.ex:1594
 #: lib/alnasl_web/live/outbox_live.ex:357
 #: lib/alnasl_web/live/round_live.ex:1484
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2263
+#: lib/alnasl_web/live/game_live.ex:2399
 #, elixir-autogen, elixir-format
 msgid "Stop the simulated game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2163
+#: lib/alnasl_web/live/game_live.ex:2299
 #, elixir-autogen, elixir-format
 msgid "Take back the last move?"
 msgstr ""
@@ -1531,7 +1531,7 @@ msgstr ""
 msgid "Take games out (round %{n})"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2229
+#: lib/alnasl_web/live/game_live.ex:2365
 #, elixir-autogen, elixir-format
 msgid "Take it from the board"
 msgstr ""
@@ -1590,7 +1590,7 @@ msgstr ""
 msgid "That is not a .pgn file."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:598
+#: lib/alnasl_web/live/game_live.ex:691
 #, elixir-autogen, elixir-format
 msgid "That is not a position (FEN) Alnasl can use."
 msgstr ""
@@ -1601,12 +1601,12 @@ msgstr ""
 msgid "That is not the PIN."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1298
+#: lib/alnasl_web/words.ex:1361
 #, elixir-autogen, elixir-format
 msgid "The PIN was given from %{from}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:671
+#: lib/alnasl_web/words.ex:685
 #, elixir-autogen, elixir-format
 msgid "The board answers."
 msgstr ""
@@ -1616,7 +1616,7 @@ msgstr ""
 msgid "The board cannot be explained"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:743
+#: lib/alnasl_web/words.ex:757
 #, elixir-autogen, elixir-format
 msgid "The board could not be opened: %{reason}"
 msgstr ""
@@ -1636,48 +1636,49 @@ msgstr ""
 msgid "The board does not show the starting position of this game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:342
+#: lib/alnasl_web/words.ex:356
 #, elixir-autogen, elixir-format
 msgid "The board is no longer followed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1015
+#: lib/alnasl_web/live/game_live.ex:459
+#: lib/alnasl_web/live/game_live.ex:1108
 #, elixir-autogen, elixir-format
 msgid "The board is not connected. Connect it on the Boards page."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:796
+#: lib/alnasl_web/live/game_live.ex:889
 #, elixir-autogen, elixir-format
 msgid "The board is now read the other way up."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:754
+#: lib/alnasl_web/words.ex:768
 #, elixir-autogen, elixir-format
 msgid "The board is plugged in turned round; it is read the other way up."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2100
-#: lib/alnasl_web/live/game_live.ex:3074
+#: lib/alnasl_web/live/game_live.ex:2236
+#: lib/alnasl_web/live/game_live.ex:3217
 #, elixir-autogen, elixir-format
 msgid "The board is right"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:757
+#: lib/alnasl_web/words.ex:771
 #, elixir-autogen, elixir-format
 msgid "The board is the right way round again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:672
+#: lib/alnasl_web/words.ex:686
 #, elixir-autogen, elixir-format
 msgid "The board stopped answering."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1700
+#: lib/alnasl_web/live/game_live.ex:1836
 #, elixir-autogen, elixir-format
 msgid "The board suggests a result: %{r}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:759
+#: lib/alnasl_web/words.ex:773
 #, elixir-autogen, elixir-format
 msgid "The board was turned round by hand."
 msgstr ""
@@ -1709,7 +1710,7 @@ msgstr ""
 msgid "The capture was played through a fresh tracker. Nothing was saved or sent."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:940
+#: lib/alnasl_web/words.ex:986
 #, elixir-autogen, elixir-format
 msgid "The clock was pressed %{presses} times for %{plies} moves: a move may be missing."
 msgstr ""
@@ -1719,27 +1720,27 @@ msgstr ""
 msgid "The game is now board %{n} of round %{r}, and is on its way to the results site."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:779
+#: lib/alnasl_web/live/game_live.ex:872
 #, elixir-autogen, elixir-format
 msgid "The game is open again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:342
+#: lib/alnasl_web/words.ex:356
 #, elixir-autogen, elixir-format
 msgid "The game is over"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:751
+#: lib/alnasl_web/words.ex:765
 #, elixir-autogen, elixir-format
 msgid "The game moved from \"%{from}\" to \"%{to}\"."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:597
+#: lib/alnasl_web/live/game_live.ex:690
 #, elixir-autogen, elixir-format
 msgid "The game now starts from that position."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1072
+#: lib/alnasl_web/words.ex:1118
 #, elixir-autogen, elixir-format
 msgid "The game was reopened by the arbiter in Alnasl."
 msgstr ""
@@ -1749,22 +1750,22 @@ msgstr ""
 msgid "The kings are in the centre"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1055
+#: lib/alnasl_web/words.ex:1101
 #, elixir-autogen, elixir-format
 msgid "The kings are in the centre: %{result}?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1354
+#: lib/alnasl_web/live/game_live.ex:1447
 #, elixir-autogen, elixir-format
 msgid "The last certain position"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:936
+#: lib/alnasl_web/words.ex:982
 #, elixir-autogen, elixir-format
 msgid "The last move was replaced: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:397
+#: lib/alnasl_web/live/game_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "The last move was taken back. The board is read again when it next changes."
 msgstr ""
@@ -1784,7 +1785,7 @@ msgstr ""
 msgid "The players signal a result: %{result}. Confirm it below."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1365
+#: lib/alnasl_web/live/game_live.ex:1458
 #, elixir-autogen, elixir-format
 msgid "The position"
 msgstr ""
@@ -1794,17 +1795,17 @@ msgstr ""
 msgid "The position did not match the moves."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1058
+#: lib/alnasl_web/words.ex:1104
 #, elixir-autogen, elixir-format
 msgid "The position is decided: %{result}?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:339
+#: lib/alnasl_web/words.ex:353
 #, elixir-autogen, elixir-format
 msgid "The position is not a finished move yet."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:933
+#: lib/alnasl_web/words.ex:973
 #, elixir-autogen, elixir-format
 msgid "The promotion piece was put on the board: %{moves}"
 msgstr ""
@@ -1824,7 +1825,7 @@ msgstr ""
 msgid "The relay key is accepted for this tournament."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:615
+#: lib/alnasl_web/live/game_live.ex:708
 #: lib/alnasl_web/live/round_live.ex:792
 #, elixir-autogen, elixir-format
 msgid "The result could not be set."
@@ -1846,12 +1847,12 @@ msgstr ""
 msgid "The results site does not know this tournament. Has it been published?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1156
+#: lib/alnasl_web/words.ex:1219
 #, elixir-autogen, elixir-format
 msgid "The results site is back. Sending what was kept."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1159
+#: lib/alnasl_web/words.ex:1222
 #, elixir-autogen, elixir-format
 msgid "The results site refuses what Alnasl sends. Check the relay key."
 msgstr ""
@@ -1871,7 +1872,7 @@ msgstr ""
 msgid "The search for the moves that lead to this position took too long and was stopped. Use the tools below."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:382
+#: lib/alnasl_web/live/game_live.ex:412
 #, elixir-autogen, elixir-format
 msgid "The search took too long and was stopped. Type the moves, or set the position."
 msgstr ""
@@ -1962,12 +1963,12 @@ msgstr ""
 msgid "The results site held other moves for this game. The game was sent again in full."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1162
+#: lib/alnasl_web/words.ex:1225
 #, elixir-autogen, elixir-format
 msgid "The results site held other moves for this game; it was sent again in full."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1177
+#: lib/alnasl_web/words.ex:1240
 #, elixir-autogen, elixir-format
 msgid "The results site holds more moves for this game than Alnasl does."
 msgstr ""
@@ -1982,17 +1983,17 @@ msgstr ""
 msgid "The results site refuses: %{code}."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:807
+#: lib/alnasl_web/live/game_live.ex:900
 #, elixir-autogen, elixir-format
 msgid "The simulated board plays on."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:806
+#: lib/alnasl_web/live/game_live.ex:899
 #, elixir-autogen, elixir-format
 msgid "The simulated board stands still."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1656
+#: lib/alnasl_web/live/game_live.ex:1792
 #, elixir-autogen, elixir-format
 msgid "The starting position is not right"
 msgstr ""
@@ -2017,7 +2018,7 @@ msgstr ""
 msgid "The tracker is back to its defaults."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2240
+#: lib/alnasl_web/live/game_live.ex:2376
 #, elixir-autogen, elixir-format
 msgid "This board"
 msgstr ""
@@ -2068,7 +2069,7 @@ msgstr ""
 msgid "This step failed."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1986
+#: lib/alnasl_web/live/boards_live.ex:2003
 #, elixir-autogen, elixir-format
 msgid "Times faster than life"
 msgstr ""
@@ -2088,38 +2089,38 @@ msgstr ""
 msgid "Tries"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1876
+#: lib/alnasl_web/live/boards_live.ex:1894
 #, elixir-autogen, elixir-format
 msgid "Turn %{name} round"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1879
+#: lib/alnasl_web/live/boards_live.ex:1897
 #, elixir-autogen, elixir-format
 msgid "Turn round"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1877
-#: lib/alnasl_web/live/game_live.ex:2254
+#: lib/alnasl_web/live/boards_live.ex:1895
+#: lib/alnasl_web/live/game_live.ex:2390
 #, elixir-autogen, elixir-format
 msgid "Turn the board round"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:407
+#: lib/alnasl_web/live/game_live.ex:500
 #, elixir-autogen, elixir-format
 msgid "Type one or more moves, like: Nf3 Nc6 Bb5"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2121
+#: lib/alnasl_web/live/game_live.ex:2257
 #, elixir-autogen, elixir-format
 msgid "Type the moves"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2164
+#: lib/alnasl_web/live/game_live.ex:2300
 #, elixir-autogen, elixir-format
 msgid "Undo last move"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2142
+#: lib/alnasl_web/live/game_live.ex:2278
 #, elixir-autogen, elixir-format
 msgid "Undo or change a move"
 msgstr ""
@@ -2134,7 +2135,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2081
+#: lib/alnasl_web/live/boards_live.ex:2098
 #, elixir-autogen, elixir-format
 msgid "Used by"
 msgstr ""
@@ -2165,7 +2166,7 @@ msgstr ""
 msgid "What"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1584
+#: lib/alnasl_web/live/boards_live.ex:1589
 #, elixir-autogen, elixir-format
 msgid "What %{name} reads"
 msgstr ""
@@ -2175,7 +2176,7 @@ msgstr ""
 msgid "What happened"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1347
+#: lib/alnasl_web/live/game_live.ex:1440
 #, elixir-autogen, elixir-format
 msgid "What is certain"
 msgstr ""
@@ -2185,37 +2186,37 @@ msgstr ""
 msgid "What is waiting"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2079
+#: lib/alnasl_web/live/boards_live.ex:2096
 #, elixir-autogen, elixir-format
 msgid "What it says it is"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1336
+#: lib/alnasl_web/live/game_live.ex:1429
 #, elixir-autogen, elixir-format
 msgid "What the board reads"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1342
+#: lib/alnasl_web/live/game_live.ex:1435
 #, elixir-autogen, elixir-format
 msgid "What the board reads now"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2592
+#: lib/alnasl_web/live/game_live.ex:2735
 #, elixir-autogen, elixir-format
 msgid "Which moves were played?"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:254
-#: lib/alnasl_web/board_log_words.ex:264
+#: lib/alnasl_web/board_log_words.ex:269
+#: lib/alnasl_web/board_log_words.ex:279
 #: lib/alnasl_web/components/ready_components.ex:319
 #: lib/alnasl_web/live/boards_live.ex:767
 #: lib/alnasl_web/live/fair_play_live.ex:843
-#: lib/alnasl_web/live/game_live.ex:1373
-#: lib/alnasl_web/live/game_live.ex:2380
+#: lib/alnasl_web/live/game_live.ex:1466
+#: lib/alnasl_web/live/game_live.ex:2516
 #: lib/alnasl_web/live/pgn_live.ex:997
 #: lib/alnasl_web/live/round_live.ex:1844
 #: lib/alnasl_web/live/round_live.ex:2063
-#: lib/alnasl_web/words.ex:661
+#: lib/alnasl_web/words.ex:675
 #, elixir-autogen, elixir-format
 msgid "White"
 msgstr ""
@@ -2236,20 +2237,20 @@ msgid "Yes, attach it"
 msgstr ""
 
 #: lib/alnasl_web/live/setup_live.ex:3605
-#: lib/alnasl_web/words.ex:519
+#: lib/alnasl_web/words.ex:533
 #, elixir-autogen, elixir-format
 msgid "bishop"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:510
-#: lib/alnasl_web/words.ex:513
+#: lib/alnasl_web/words.ex:524
+#: lib/alnasl_web/words.ex:527
 #, elixir-autogen, elixir-format
 msgid "black %{piece}"
 msgstr ""
 
 #: lib/alnasl_web/live/boards_live.ex:247
 #: lib/alnasl_web/live/boards_live.ex:847
-#: lib/alnasl_web/live/boards_live.ex:1823
+#: lib/alnasl_web/live/boards_live.ex:1841
 #: lib/alnasl_web/live/log_live.ex:141
 #: lib/alnasl_web/live/pgn_live.ex:846
 #: lib/alnasl_web/live/setup_live.ex:1458
@@ -2262,25 +2263,25 @@ msgstr ""
 msgid "board no."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:619
+#: lib/alnasl_web/words.ex:633
 #, elixir-autogen, elixir-format
 msgid "by hand"
 msgstr ""
 
 #: lib/alnasl_web/live/boards_live.ex:1340
 #: lib/alnasl_web/live/boards_live.ex:1346
-#: lib/alnasl_web/live/boards_live.ex:2006
+#: lib/alnasl_web/live/boards_live.ex:2023
 #: lib/alnasl_web/live/pgn_live.ex:837
 #, elixir-autogen, elixir-format
 msgid "choose..."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1541
+#: lib/alnasl_web/live/boards_live.ex:1546
 #, elixir-autogen, elixir-format
 msgid "clock"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1670
+#: lib/alnasl_web/live/boards_live.ex:1675
 #, elixir-autogen, elixir-format
 msgid "clock battery low"
 msgstr ""
@@ -2290,39 +2291,39 @@ msgstr ""
 msgid "decoded from raw bytes"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1528
+#: lib/alnasl_web/live/boards_live.ex:1530
 #, elixir-autogen, elixir-format
 msgid "firmware %{v}"
 msgstr ""
 
 #: lib/alnasl_web/live/pgn_live.ex:634
-#: lib/alnasl_web/words.ex:620
+#: lib/alnasl_web/words.ex:634
 #, elixir-autogen, elixir-format
 msgid "from PGN"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1678
+#: lib/alnasl_web/live/boards_live.ex:1683
 #, elixir-autogen, elixir-format
 msgid "game under way"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:516
+#: lib/alnasl_web/words.ex:530
 #, elixir-autogen, elixir-format
 msgid "king"
 msgstr ""
 
 #: lib/alnasl_web/live/setup_live.ex:3606
-#: lib/alnasl_web/words.ex:520
+#: lib/alnasl_web/words.ex:534
 #, elixir-autogen, elixir-format
 msgid "knight"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1538
+#: lib/alnasl_web/live/boards_live.ex:1543
 #, elixir-autogen, elixir-format
 msgid "last seen %{t}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1844
+#: lib/alnasl_web/live/boards_live.ex:1862
 #, elixir-autogen, elixir-format
 msgid "linked to round %{r}, board %{n}"
 msgstr ""
@@ -2377,23 +2378,23 @@ msgstr ""
 msgid "nothing more"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1969
+#: lib/alnasl_web/live/boards_live.ex:1986
 #, elixir-autogen, elixir-format
 msgid "optional"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:521
+#: lib/alnasl_web/words.ex:535
 #, elixir-autogen, elixir-format
 msgid "pawn"
 msgstr ""
 
 #: lib/alnasl_web/live/setup_live.ex:3603
-#: lib/alnasl_web/words.ex:517
+#: lib/alnasl_web/words.ex:531
 #, elixir-autogen, elixir-format
 msgid "queen"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:617
+#: lib/alnasl_web/words.ex:631
 #, elixir-autogen, elixir-format
 msgid "queen assumed"
 msgstr ""
@@ -2409,13 +2410,13 @@ msgid "result %{r}"
 msgstr ""
 
 #: lib/alnasl_web/live/setup_live.ex:3604
-#: lib/alnasl_web/words.ex:518
+#: lib/alnasl_web/words.ex:532
 #, elixir-autogen, elixir-format
 msgid "rook"
 msgstr ""
 
 #: lib/alnasl_web/board_log_words.ex:46
-#: lib/alnasl_web/live/boards_live.ex:1527
+#: lib/alnasl_web/live/boards_live.ex:1529
 #: lib/alnasl_web/live/walk_live.ex:544
 #: lib/alnasl_web/table_words.ex:14
 #, elixir-autogen, elixir-format
@@ -2459,7 +2460,7 @@ msgstr ""
 msgid "there is no route to it. Is the network up?"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1586
+#: lib/alnasl_web/live/boards_live.ex:1591
 #, elixir-autogen, elixir-format
 msgid "turned round"
 msgstr ""
@@ -2469,23 +2470,23 @@ msgstr ""
 msgid "up to move %{n} (%{san})"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:509
-#: lib/alnasl_web/words.ex:514
+#: lib/alnasl_web/words.ex:523
+#: lib/alnasl_web/words.ex:528
 #, elixir-autogen, elixir-format
 msgid "white %{piece}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:434
+#: lib/alnasl_web/words.ex:448
 #, elixir-autogen, elixir-format
 msgid "Black's clock is running and White has not moved"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:953
+#: lib/alnasl_web/words.ex:999
 #, elixir-autogen, elixir-format
 msgid "Clock alarm: Black's clock is running from the starting position. The clock is turned round or was started the wrong way."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:947
+#: lib/alnasl_web/words.ex:993
 #, elixir-autogen, elixir-format
 msgid "Clock alarm: White's clock is running from the starting position. The clock is turned round or was started the wrong way."
 msgstr ""
@@ -2496,12 +2497,12 @@ msgstr ""
 msgid "Clock wrong way"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1743
+#: lib/alnasl_web/words.ex:1806
 #, elixir-autogen, elixir-format
 msgid "Clocks"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:957
+#: lib/alnasl_web/words.ex:1003
 #, elixir-autogen, elixir-format
 msgid "The clock is the right way again."
 msgstr ""
@@ -2511,17 +2512,17 @@ msgstr ""
 msgid "The pieces are being followed, but the clock times of the moves are the wrong way round. Stop the clock, set it down with White's display toward White (to the right of the board, lever up on White's side) and start it again. This goes away by itself once the clock is right."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:431
+#: lib/alnasl_web/words.ex:445
 #, elixir-autogen, elixir-format
 msgid "White's clock is running and Black has not moved"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1716
+#: lib/alnasl_web/live/boards_live.ex:1721
 #, elixir-autogen, elixir-format
 msgid "pieces and clock"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1226
+#: lib/alnasl_web/words.ex:1289
 #, elixir-autogen, elixir-format
 msgid "\"%{a}\" and \"%{b}\" changed places for the round."
 msgstr ""
@@ -2531,7 +2532,7 @@ msgstr ""
 msgid "\"%{a}\" and \"%{b}\" changed places for this round."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1220
+#: lib/alnasl_web/words.ex:1283
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" (table %{table}) feeds this board for the round."
 msgstr ""
@@ -2551,12 +2552,12 @@ msgstr ""
 msgid "\"%{name}\" is connected but feeds no board of this round."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1195
+#: lib/alnasl_web/words.ex:1258
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" is table %{table}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1198
+#: lib/alnasl_web/words.ex:1261
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" no longer has a table number."
 msgstr ""
@@ -2576,12 +2577,12 @@ msgstr ""
 msgid "%{done} of %{all} board(s) numbered in this run."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1183
+#: lib/alnasl_web/words.ex:1246
 #, elixir-autogen, elixir-format
 msgid "%{name} is back. Sending what was kept."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1186
+#: lib/alnasl_web/words.ex:1249
 #, elixir-autogen, elixir-format
 msgid "%{name} refuses what Alnasl sends. See the Results page."
 msgstr ""
@@ -2606,7 +2607,7 @@ msgstr ""
 msgid "An electronic board carries its serial number on a label underneath. Lift a piece on the board you think it is: Alnasl says whether you are right."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2035
+#: lib/alnasl_web/live/boards_live.ex:2052
 #, elixir-autogen, elixir-format
 msgid "A board the box already knows is recognised by its own serial number, wherever it is plugged in now - another port, hub, adapter or bridge of this hall: its old row comes back, with its table number and its game."
 msgstr ""
@@ -2636,17 +2637,17 @@ msgstr ""
 msgid "Already table %{n}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1282
+#: lib/alnasl_web/words.ex:1345
 #, elixir-autogen, elixir-format
 msgid "Another board (serial %{seen}) is on the cable of \"%{name}\": it was added as \"%{new}\", and \"%{name}\" waits for its own board."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1192
+#: lib/alnasl_web/words.ex:1255
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: sending to %{name} switched off."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1189
+#: lib/alnasl_web/words.ex:1252
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: sending to %{name} switched on."
 msgstr ""
@@ -2667,7 +2668,7 @@ msgstr ""
 msgid "Back to Boards"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1839
+#: lib/alnasl_web/live/boards_live.ex:1857
 #, elixir-autogen, elixir-format
 msgid "Back to board %{n}"
 msgstr ""
@@ -2697,7 +2698,7 @@ msgstr ""
 msgid "Board %{n}: the pieces on \"%{name}\" are not in the starting position (%{count} wrong). Colours swapped, or king and queen?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1230
+#: lib/alnasl_web/words.ex:1293
 #, elixir-autogen, elixir-format
 msgid "Board %{serial} is back on another port (%{to}): recognised as \"%{name}\", it keeps its number."
 msgstr ""
@@ -2887,7 +2888,7 @@ msgstr ""
 msgid "Look for \"%{name}\": %{sticker}."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1476
+#: lib/alnasl_web/live/boards_live.ex:1478
 #: lib/alnasl_web/live/walk_live.ex:507
 #, elixir-autogen, elixir-format
 msgid "New board"
@@ -2908,7 +2909,7 @@ msgstr ""
 msgid "No board has been touched yet."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1180
+#: lib/alnasl_web/words.ex:1243
 #, elixir-autogen, elixir-format
 msgid "No connection to %{name}. The games are kept for it."
 msgstr ""
@@ -2986,7 +2987,7 @@ msgstr ""
 msgid "Optional. Alnasl pushes each game of one round to a Lichess broadcast round as it changes - besides the results site, and without waiting for it. On Lichess, make the broadcast and its round first; leave the round's source empty."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1747
+#: lib/alnasl_web/words.ex:1810
 #, elixir-autogen, elixir-format
 msgid "Other destinations"
 msgstr ""
@@ -3038,7 +3039,7 @@ msgstr ""
 msgid "Set it up"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1856
+#: lib/alnasl_web/live/boards_live.ex:1874
 #, elixir-autogen, elixir-format
 msgid "Show me"
 msgstr ""
@@ -3105,7 +3106,7 @@ msgid "Switched off"
 msgstr ""
 
 #: lib/alnasl_web/controllers/labels_html.ex:31
-#: lib/alnasl_web/live/boards_live.ex:1454
+#: lib/alnasl_web/live/boards_live.ex:1456
 #, elixir-autogen, elixir-format
 msgid "Table"
 msgstr ""
@@ -3121,7 +3122,7 @@ msgstr ""
 msgid "Table %{n} is on more than one board: %{names}. A sticker belongs on one."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1202
+#: lib/alnasl_web/words.ex:1265
 #, elixir-autogen, elixir-format
 msgid "Table %{table} is now \"%{to}\"; \"%{from}\" lost that number."
 msgstr ""
@@ -3132,13 +3133,13 @@ msgstr ""
 msgid "Table labels"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1741
+#: lib/alnasl_web/live/boards_live.ex:1759
 #, elixir-autogen, elixir-format
 msgid "Table number of %{name}"
 msgstr ""
 
 #: lib/alnasl_web/tour.ex:185
-#: lib/alnasl_web/words.ex:1748
+#: lib/alnasl_web/words.ex:1811
 #, elixir-autogen, elixir-format
 msgid "Table numbers"
 msgstr ""
@@ -3168,7 +3169,7 @@ msgstr ""
 msgid "The board on the cable of \"%{name}\" says it is serial %{seen}, not %{serial}. Nothing was changed mid-game: check which board stands there."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1274
+#: lib/alnasl_web/words.ex:1337
 #, elixir-autogen, elixir-format
 msgid "The board on this cable says it is serial %{seen}, not %{serial}. Left alone: a game is under way."
 msgstr ""
@@ -3275,7 +3276,7 @@ msgstr ""
 msgid "Which round of the tournament it is"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1727
+#: lib/alnasl_web/words.ex:1790
 #, elixir-autogen, elixir-format
 msgid "a destination"
 msgstr ""
@@ -3291,14 +3292,14 @@ msgstr ""
 msgid "no port"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1434
-#: lib/alnasl_web/live/boards_live.ex:1485
+#: lib/alnasl_web/live/boards_live.ex:1436
+#: lib/alnasl_web/live/boards_live.ex:1487
 #: lib/alnasl_web/live/walk_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "no serial"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1752
+#: lib/alnasl_web/live/boards_live.ex:1770
 #, elixir-autogen, elixir-format
 msgid "no."
 msgstr ""
@@ -3319,17 +3320,17 @@ msgstr ""
 msgid "table %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1828
+#: lib/alnasl_web/live/boards_live.ex:1846
 #, elixir-autogen, elixir-format
 msgid "table %{t} plays board %{b}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1723
+#: lib/alnasl_web/words.ex:1786
 #, elixir-autogen, elixir-format
 msgid "the results site"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1489
+#: lib/alnasl_web/live/boards_live.ex:1491
 #, elixir-autogen, elixir-format
 msgid "touched %{t}"
 msgstr ""
@@ -3339,7 +3340,7 @@ msgstr ""
 msgid "touched at %{t}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1997
+#: lib/alnasl_web/live/boards_live.ex:2014
 #, elixir-autogen, elixir-format
 msgid "Bullet (a move a second, slammed and knocked-over pieces)"
 msgstr ""
@@ -3415,7 +3416,7 @@ msgstr ""
 msgid "The beep needs the browser's permission, which a tap gives. An iPhone plays nothing with the ring/silent switch on silent, and iPhones do not vibrate; Android phones do."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1425
+#: lib/alnasl_web/live/game_live.ex:1518
 #, elixir-autogen, elixir-format
 msgid "%{at} of %{n}"
 msgstr ""
@@ -3430,138 +3431,138 @@ msgstr ""
 msgid "A player parks a piece beside the board, or a sensor loses one: Alnasl follows the moves and shows \"not seen on ...\" until the piece is seen again, moves, or is taken. One piece at a time; a king never. Off: such a board waits, and becomes an alarm."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1446
+#: lib/alnasl_web/live/game_live.ex:1539
 #, elixir-autogen, elixir-format
 msgid "Back to the game as it is played (End)"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:866
+#: lib/alnasl_web/words.ex:906
 #, elixir-autogen, elixir-format
 msgid "Black %{piece} is gone from %{square} and the game goes on: taken to stand there unseen."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:472
+#: lib/alnasl_web/words.ex:486
 #, elixir-autogen, elixir-format
 msgid "Black %{piece} not seen on %{square}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1422
+#: lib/alnasl_web/live/game_live.ex:1515
 #, elixir-autogen, elixir-format
 msgid "One move back (Left arrow)"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1437
+#: lib/alnasl_web/live/game_live.ex:1530
 #, elixir-autogen, elixir-format
 msgid "One move forward (Right arrow)"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2217
+#: lib/alnasl_web/live/game_live.ex:2353
 #, elixir-autogen, elixir-format
 msgid "Taken from the board: a side may castle wherever its king and rook stand on their home squares, and the side to move is the one whose clock runs (White without a clock). Change the text if the game says otherwise."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1562
+#: lib/alnasl_web/live/game_live.ex:1698
 #, elixir-autogen, elixir-format
 msgid "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:927
+#: lib/alnasl_web/words.ex:967
 #, elixir-autogen, elixir-format
 msgid "The piece that was not seen is accounted for."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1321
+#: lib/alnasl_web/live/game_live.ex:1414
 #, elixir-autogen, elixir-format
 msgid "The position after move %{n} in the list"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1414
+#: lib/alnasl_web/live/game_live.ex:1507
 #, elixir-autogen, elixir-format
 msgid "To the start of the game (Home)"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:858
+#: lib/alnasl_web/words.ex:898
 #, elixir-autogen, elixir-format
 msgid "White %{piece} is gone from %{square} and the game goes on: taken to stand there unseen."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:465
+#: lib/alnasl_web/words.ex:479
 #, elixir-autogen, elixir-format
 msgid "White %{piece} not seen on %{square}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:618
+#: lib/alnasl_web/words.ex:632
 #, elixir-autogen, elixir-format
 msgid "a piece not seen"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:523
+#: lib/alnasl_web/words.ex:537
 #, elixir-autogen, elixir-format
 msgid "piece"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2710
+#: lib/alnasl_web/live/game_live.ex:2853
 #, elixir-autogen, elixir-format
 msgid "%{count} line left"
 msgid_plural "%{count} lines left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:533
+#: lib/alnasl_web/words.ex:547
 #, elixir-autogen, elixir-format
 msgid "%{count} move guessed"
 msgid_plural "%{count} moves guessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:530
+#: lib/alnasl_web/words.ex:544
 #, elixir-autogen, elixir-format
 msgid "%{count} move reconstructed"
 msgid_plural "%{count} moves reconstructed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/game_live.ex:361
+#: lib/alnasl_web/live/game_live.ex:391
 #, elixir-autogen, elixir-format
 msgid "Added: %{moves}. %{n} other line(s) lead to the same board, so these are marked as a guess - check them."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2633
+#: lib/alnasl_web/live/game_live.ex:2776
 #, elixir-autogen, elixir-format
 msgid "After them"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1118
+#: lib/alnasl_web/words.ex:1181
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: \"the board is right\" - found and added %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1137
+#: lib/alnasl_web/words.ex:1200
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: \"the board is right\" - nothing was found."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1131
+#: lib/alnasl_web/words.ex:1194
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: \"the board is right\" - only the moves just taken back fit (%{moves}); not put back."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1124
+#: lib/alnasl_web/words.ex:1187
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: \"the board is right\" - several lines fit, %{moves} was taken"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1140
+#: lib/alnasl_web/words.ex:1203
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: said which moves were played: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2623
+#: lib/alnasl_web/live/game_live.ex:2766
 #, elixir-autogen, elixir-format
 msgid "Before them"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2040
+#: lib/alnasl_web/live/game_live.ex:2176
 #, elixir-autogen, elixir-format
 msgid "Check them"
 msgstr ""
@@ -3571,32 +3572,32 @@ msgstr ""
 msgid "For games of a few minutes or less. It changes two things: a move must stand for %{settle} ms instead of %{settle_default}, and a board put back to the position before the last move is not read as a takeback - at that speed it is a piece going to and fro. Nothing else is touched, how many moves Alnasl reconstructs included. \"Back to the defaults\" undoes it."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:357
+#: lib/alnasl_web/live/game_live.ex:387
 #, elixir-autogen, elixir-format
 msgid "Found and added: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:833
+#: lib/alnasl_web/words.ex:873
 #, elixir-autogen, elixir-format
 msgid "Guessed: more than one line of moves fits, this one was taken: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2746
+#: lib/alnasl_web/live/game_live.ex:2889
 #, elixir-autogen, elixir-format
 msgid "Keep it as it stands"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2023
+#: lib/alnasl_web/live/game_live.ex:2159
 #, elixir-autogen, elixir-format
 msgid "More than one line of moves led to what the board showed. Alnasl took one and went on. Compare with a scoresheet when there is a moment."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2656
+#: lib/alnasl_web/live/game_live.ex:2799
 #, elixir-autogen, elixir-format
 msgid "Move %{n} in the list, Black: which was it?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2652
+#: lib/alnasl_web/live/game_live.ex:2795
 #, elixir-autogen, elixir-format
 msgid "Move %{n} in the list, White: which was it?"
 msgstr ""
@@ -3610,14 +3611,14 @@ msgstr ""
 #: lib/alnasl_web/components/hall_play_components.ex:105
 #: lib/alnasl_web/components/hall_play_components.ex:153
 #: lib/alnasl_web/components/tour.ex:60
-#: lib/alnasl_web/live/game_live.ex:2767
+#: lib/alnasl_web/live/game_live.ex:2910
 #: lib/alnasl_web/live/setup_live.ex:3428
 #: lib/alnasl_web/live/setup_live.ex:3444
 #, elixir-autogen, elixir-format
 msgid "Not now"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2763
+#: lib/alnasl_web/live/game_live.ex:2906
 #, elixir-autogen, elixir-format
 msgid "One question back"
 msgstr ""
@@ -3632,37 +3633,37 @@ msgstr ""
 msgid "Reconstructed"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:803
+#: lib/alnasl_web/words.ex:843
 #, elixir-autogen, elixir-format
 msgid "Reconstructed, not seen one by one (one line fits): %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:883
+#: lib/alnasl_web/live/game_live.ex:976
 #, elixir-autogen, elixir-format
 msgid "Settled: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:887
+#: lib/alnasl_web/live/game_live.ex:980
 #, elixir-autogen, elixir-format
 msgid "Settled: %{moves}. %{dropped} later move(s) no longer fit and were removed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2644
+#: lib/alnasl_web/live/game_live.ex:2787
 #, elixir-autogen, elixir-format
 msgid "So far"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2717
+#: lib/alnasl_web/live/game_live.ex:2860
 #, elixir-autogen, elixir-format
 msgid "That leaves one line:"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2706
+#: lib/alnasl_web/live/game_live.ex:2849
 #, elixir-autogen, elixir-format
 msgid "The board after %{move}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:369
+#: lib/alnasl_web/live/game_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "The board still shows the moves you took back (%{moves}), and nothing else leads to what it reads. Put the pieces right, type the moves, or set the position."
 msgstr ""
@@ -3672,27 +3673,27 @@ msgstr ""
 msgid "The last moves were not seen one by one; they were worked out from the position. Orange: only one line of moves fits. Red: more than one did, and Alnasl took one - check those against a scoresheet."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2726
+#: lib/alnasl_web/live/game_live.ex:2869
 #, elixir-autogen, elixir-format
 msgid "The outlined moves differ from the game as it stands."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2638
+#: lib/alnasl_web/live/game_live.ex:2781
 #, elixir-autogen, elixir-format
 msgid "The position after those moves"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2628
+#: lib/alnasl_web/live/game_live.ex:2771
 #, elixir-autogen, elixir-format
 msgid "The position before those moves"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:894
+#: lib/alnasl_web/live/game_live.ex:987
 #, elixir-autogen, elixir-format
 msgid "Those moves no longer fit the game. Nothing was changed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2737
+#: lib/alnasl_web/live/game_live.ex:2880
 #, elixir-autogen, elixir-format
 msgid "Use this line"
 msgstr ""
@@ -3702,27 +3703,27 @@ msgstr ""
 msgid "When the board has run ahead of the game, Alnasl looks for the moves in between rather than stop: up to this many (%{default} by default) over the squares it saw change, and up to 4 when it saw nothing of them. Every move found that way is marked: \"reconstructed\" when one line of moves fits, \"guessed\" when several did and one was taken. 2 is the least: one move missed and the next one seen."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2708
+#: lib/alnasl_web/live/game_live.ex:2851
 #, elixir-autogen, elixir-format
 msgid "as it stands"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:613
+#: lib/alnasl_web/words.ex:627
 #, elixir-autogen, elixir-format
 msgid "guessed"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2078
+#: lib/alnasl_web/live/game_live.ex:2214
 #, elixir-autogen, elixir-format
 msgid "not seen one by one, and only one line of moves fits."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:612
+#: lib/alnasl_web/words.ex:626
 #, elixir-autogen, elixir-format
 msgid "reconstructed"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:709
+#: lib/alnasl_web/live/game_live.ex:802
 #, elixir-autogen, elixir-format
 msgid "A new game on this board. Set up the pieces; the first move starts it. The game before it is kept below."
 msgstr ""
@@ -3732,7 +3733,7 @@ msgstr ""
 msgid "Always"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1092
+#: lib/alnasl_web/words.ex:1138
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: a new game on this board, game %{n}."
 msgstr ""
@@ -3752,29 +3753,29 @@ msgstr ""
 msgid "Board %{n}: closed without a result."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2440
+#: lib/alnasl_web/live/game_live.ex:2583
 #, elixir-autogen, elixir-format
 msgid "Change the result"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2312
+#: lib/alnasl_web/live/game_live.ex:2448
 #: lib/alnasl_web/live/round_live.ex:2132
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2542
+#: lib/alnasl_web/live/game_live.ex:2685
 #, elixir-autogen, elixir-format
 msgid "Closed without a result"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2441
+#: lib/alnasl_web/live/game_live.ex:2584
 #: lib/alnasl_web/live/round_live.ex:2110
 #, elixir-autogen, elixir-format
 msgid "Finish game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2544
+#: lib/alnasl_web/live/game_live.ex:2687
 #, elixir-autogen, elixir-format
 msgid "Finished: %{r}"
 msgstr ""
@@ -3785,12 +3786,12 @@ msgid "For game after game on one board: when the starting position is back on a
 msgstr ""
 
 #: lib/alnasl_web/live/fair_play_live.ex:1773
-#: lib/alnasl_web/live/game_live.ex:2399
+#: lib/alnasl_web/live/game_live.ex:2535
 #, elixir-autogen, elixir-format
 msgid "Game %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2396
+#: lib/alnasl_web/live/game_live.ex:2532
 #, elixir-autogen, elixir-format
 msgid "Games on this board this round"
 msgstr ""
@@ -3805,7 +3806,7 @@ msgstr ""
 msgid "New game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2339
+#: lib/alnasl_web/live/game_live.ex:2475
 #, elixir-autogen, elixir-format
 msgid "New game on this board"
 msgstr ""
@@ -3820,7 +3821,7 @@ msgstr ""
 msgid "No connected board is linked to board %{n}."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2314
+#: lib/alnasl_web/live/game_live.ex:2450
 #: lib/alnasl_web/live/round_live.ex:2133
 #, elixir-autogen, elixir-format
 msgid "No result"
@@ -3836,153 +3837,153 @@ msgstr ""
 msgid "Start a new game when the pieces are set up again"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:609
+#: lib/alnasl_web/live/game_live.ex:702
 #, elixir-autogen, elixir-format
 msgid "The game is closed without a result."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1061
+#: lib/alnasl_web/words.ex:1107
 #, elixir-autogen, elixir-format
 msgid "The game was closed without a result."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1075
+#: lib/alnasl_web/words.ex:1121
 #, elixir-autogen, elixir-format
 msgid "The pieces are set up again: game %{n} on this board begins."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2285
-#: lib/alnasl_web/live/game_live.ex:2288
+#: lib/alnasl_web/live/game_live.ex:2421
+#: lib/alnasl_web/live/game_live.ex:2424
 #, elixir-autogen, elixir-format
 msgid "This game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2293
+#: lib/alnasl_web/live/game_live.ex:2429
 #, elixir-autogen, elixir-format
 msgid "game %{n} on this board"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2400
+#: lib/alnasl_web/live/game_live.ex:2536
 #, elixir-autogen, elixir-format
 msgid "in play"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:604
+#: lib/alnasl_web/words.ex:618
 #, elixir-autogen, elixir-format
 msgid "%{move} %{read} was read; the board now says it was %{move} %{now}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:811
+#: lib/alnasl_web/words.ex:851
 #, elixir-autogen, elixir-format
 msgid "%{number} %{read} was read; the board now says it was %{number} %{now}. The game from there: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:819
+#: lib/alnasl_web/words.ex:859
 #, elixir-autogen, elixir-format
 msgid "%{number} %{read} was read; Alnasl now takes it to have been %{number} %{now} - a guess. The game from there: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:849
+#: lib/alnasl_web/words.ex:889
 #, elixir-autogen, elixir-format
 msgid "A %{piece} reads on %{read} and stands on %{square}: set down between the two. The moves are followed with it on %{square}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:829
+#: lib/alnasl_web/words.ex:869
 #, elixir-autogen, elixir-format
 msgid "A move that was read wrong was put right: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2055
+#: lib/alnasl_web/live/game_live.ex:2191
 #, elixir-autogen, elixir-format
 msgid "A piece set down between two squares is read on one of them. A later move made no sense with it there, and does with it on the square beside."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:457
+#: lib/alnasl_web/words.ex:471
 #, elixir-autogen, elixir-format
 msgid "Black %{piece} read on %{read}, taken to stand on %{square}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2066
+#: lib/alnasl_web/live/game_live.ex:2202
 #, elixir-autogen, elixir-format
 msgid "Check it"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:866
+#: lib/alnasl_web/live/game_live.ex:959
 #, elixir-autogen, elixir-format
 msgid "Move %{n} is not a guessed or rewritten move any more."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2613
+#: lib/alnasl_web/live/game_live.ex:2756
 #, elixir-autogen, elixir-format
 msgid "Moves %{from} to %{to} in the list are the only way Alnasl can find from the first board to the second. If the scoresheet says otherwise, a move before them was not what Alnasl has, or a move was made that the rules do not allow. Keep them (they become yours, and lose their mark), take them back, or type what was played."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2602
+#: lib/alnasl_web/live/game_live.ex:2745
 #, elixir-autogen, elixir-format
 msgid "Moves %{from} to %{to} in the list: %{n} lines of moves lead from the first board to the second. One question at a time; moves that every line has are not asked about."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:327
+#: lib/alnasl_web/live/game_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Moves %{from} to %{to} were taken back. The board is read again when it next changes; \"the board is right\" will not put the same moves back."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2611
+#: lib/alnasl_web/live/game_live.ex:2754
 #, elixir-autogen, elixir-format
 msgid "No other line of the same moves fits what the board showed."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2029
+#: lib/alnasl_web/live/game_live.ex:2165
 #, elixir-autogen, elixir-format
 msgid "One line of moves was found for what the board showed, and Alnasl cannot vouch for it: it could not rule out others, or it has more moves than the clock was pressed for. Compare with a scoresheet when there is a moment."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2755
+#: lib/alnasl_web/live/game_live.ex:2898
 #, elixir-autogen, elixir-format
 msgid "Take them back"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2753
+#: lib/alnasl_web/live/game_live.ex:2896
 #, elixir-autogen, elixir-format
 msgid "Take these moves back?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:351
+#: lib/alnasl_web/live/game_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "That question is closed: the game has changed since."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:856
+#: lib/alnasl_web/live/game_live.ex:949
 #, elixir-autogen, elixir-format
 msgid "The board is not connected, so its moves cannot be gone over here. Connect it on the Boards page, or change the moves with the tools below."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2759
+#: lib/alnasl_web/live/game_live.ex:2902
 #, elixir-autogen, elixir-format
 msgid "Type the right moves"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:449
+#: lib/alnasl_web/words.ex:463
 #, elixir-autogen, elixir-format
 msgid "White %{piece} read on %{read}, taken to stand on %{square}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:615
+#: lib/alnasl_web/words.ex:629
 #, elixir-autogen, elixir-format
 msgid "one line found"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2530
+#: lib/alnasl_web/live/game_live.ex:2673
 #, elixir-autogen, elixir-format
 msgid "read as %{san}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:614
+#: lib/alnasl_web/words.ex:628
 #, elixir-autogen, elixir-format
 msgid "rewritten"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1541
+#: lib/alnasl_web/words.ex:1604
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" plays in %{tournament}."
 msgstr ""
@@ -4017,12 +4018,12 @@ msgstr ""
 msgid "%{name}: %{n} waiting"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1795
+#: lib/alnasl_web/live/boards_live.ex:1813
 #, elixir-autogen, elixir-format
 msgid "%{name}: not linked"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1789
+#: lib/alnasl_web/live/boards_live.ex:1807
 #, elixir-autogen, elixir-format
 msgid "%{name}: round %{r}, board %{n}"
 msgstr ""
@@ -4032,32 +4033,32 @@ msgstr ""
 msgid "%{n} game(s) are sent again, to replace what is held."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1430
+#: lib/alnasl_web/words.ex:1493
 #, elixir-autogen, elixir-format
 msgid "%{server} answers again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1434
+#: lib/alnasl_web/words.ex:1497
 #, elixir-autogen, elixir-format
 msgid "%{server} does not answer. The boards go on with the pairings Alnasl has."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1440
+#: lib/alnasl_web/words.ex:1503
 #, elixir-autogen, elixir-format
 msgid "%{server} refuses the connect code: wrong, or withdrawn there. Alnasl has stopped asking."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1447
+#: lib/alnasl_web/words.ex:1510
 #, elixir-autogen, elixir-format
 msgid "%{server} speaks a version of the board link this Alnasl does not know."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1419
+#: lib/alnasl_web/words.ex:1482
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} was added and accepted."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1413
+#: lib/alnasl_web/words.ex:1476
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} was added. It could not be checked yet; Alnasl keeps asking."
 msgstr ""
@@ -4067,7 +4068,7 @@ msgstr ""
 msgid "A connect code from OpenPairings (Settings, Live boards) brings a tournament - or a whole group of them - to Alnasl: pairings, colours, rate of play, and the results page with its relay key. A round paired there starts here by itself. One hall can hold several codes."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1452
+#: lib/alnasl_web/words.ex:1515
 #, elixir-autogen, elixir-format
 msgid "A tournament arrived over the link: %{name}."
 msgstr ""
@@ -4089,17 +4090,17 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1621
+#: lib/alnasl_web/words.ex:1684
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: %{games} game(s) sent to %{name} again, to replace what it holds."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1615
+#: lib/alnasl_web/words.ex:1678
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game is set aside and a new one begins for the pairing as it is now."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1602
+#: lib/alnasl_web/words.ex:1665
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game is the new pairing's. The moves stand."
 msgstr ""
@@ -4158,7 +4159,7 @@ msgstr ""
 msgid "Give the first and the last table: 5 and 8."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1492
+#: lib/alnasl_web/live/game_live.ex:1628
 #, elixir-autogen, elixir-format
 msgid "Keep the moves and give the game the names of the pairing as it is now? Use this when the players are the ones in the new pairing - a colour switch, a corrected name."
 msgstr ""
@@ -4226,12 +4227,12 @@ msgstr ""
 msgid "Nothing received yet."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1480
+#: lib/alnasl_web/live/game_live.ex:1616
 #, elixir-autogen, elixir-format
 msgid "Nothing was thrown away: the game is kept as it is, and is not reported to the pairing program until you say what it is. The results site and Lichess still get its moves, under the names it had."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2420
+#: lib/alnasl_web/live/game_live.ex:2556
 #, elixir-autogen, elixir-format
 msgid "One game of a board goes to the results site, to Lichess and to the pairing program: they know a game by its round and board, or by its pairing. The others are kept here."
 msgstr ""
@@ -4241,7 +4242,7 @@ msgstr ""
 msgid "Only for a tournament without a connect code: a tournament of OpenPairings brings its results page and relay key with it. Who plays is then said by hand on each board's page, or read from a PGN - Alnasl does not read pairings from the results site."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:451
+#: lib/alnasl_web/board_log_words.ex:466
 #: lib/alnasl_web/destination_words.ex:13
 #, elixir-autogen, elixir-format
 msgid "OpenPairings"
@@ -4302,7 +4303,7 @@ msgstr ""
 msgid "OpenPairings is on round %{n}; the boards follow round %{here}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1596
+#: lib/alnasl_web/words.ex:1659
 #, elixir-autogen, elixir-format
 msgid "OpenPairings moved this game from board %{from} to board %{to}; it went along."
 msgstr ""
@@ -4340,12 +4341,12 @@ msgstr ""
 msgid "Pairing changed in OpenPairings"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1749
+#: lib/alnasl_web/words.ex:1812
 #, elixir-autogen, elixir-format
 msgid "Pairing program"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1751
+#: lib/alnasl_web/words.ex:1814
 #, elixir-autogen, elixir-format
 msgid "Pairings"
 msgstr ""
@@ -4380,7 +4381,7 @@ msgstr ""
 msgid "Round %{n}: %{count} thing(s) to look at"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1580
+#: lib/alnasl_web/words.ex:1643
 #, elixir-autogen, elixir-format
 msgid "Round %{round} started: %{name}."
 msgstr ""
@@ -4405,7 +4406,7 @@ msgstr ""
 msgid "Rounds start by themselves: on"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2391
+#: lib/alnasl_web/live/game_live.ex:2527
 #, elixir-autogen, elixir-format
 msgid "Save the names"
 msgstr ""
@@ -4415,12 +4416,12 @@ msgstr ""
 msgid "Send again, whatever is held"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1506
+#: lib/alnasl_web/live/game_live.ex:1642
 #, elixir-autogen, elixir-format
 msgid "Set it aside, begin again"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1502
+#: lib/alnasl_web/live/game_live.ex:1638
 #, elixir-autogen, elixir-format
 msgid "Set this game aside (it is kept, with its PGN) and begin a new one on this board for the pairing as it is now?"
 msgstr ""
@@ -4430,7 +4431,7 @@ msgstr ""
 msgid "Something answers at that address, but not as OpenPairings' board link. A login page of the hall's network, or another program on that port?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1496
+#: lib/alnasl_web/words.ex:1559
 #, elixir-autogen, elixir-format
 msgid "Tables %{from}-%{to} play in %{name}."
 msgstr ""
@@ -4482,8 +4483,8 @@ msgstr ""
 msgid "That address answers, but not as OpenPairings' board link."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:638
-#: lib/alnasl_web/live/game_live.ex:693
+#: lib/alnasl_web/live/game_live.ex:731
+#: lib/alnasl_web/live/game_live.ex:786
 #: lib/alnasl_web/live/round_live.ex:846
 #: lib/alnasl_web/live/setup_live.ex:605
 #: lib/alnasl_web/live/setup_live.ex:728
@@ -4545,7 +4546,7 @@ msgstr ""
 msgid "The code reaches no tournament just now: it was deleted or archived, or the group is empty."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1428
+#: lib/alnasl_web/words.ex:1491
 #, elixir-autogen, elixir-format
 msgid "The connect code for %{server} was removed from Alnasl."
 msgstr ""
@@ -4555,42 +4556,42 @@ msgstr ""
 msgid "The connect code is accepted."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:645
+#: lib/alnasl_web/live/game_live.ex:738
 #, elixir-autogen, elixir-format
 msgid "The game is set aside and kept below. Set up the pieces: the board begins again for the pairing as it is now."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:628
+#: lib/alnasl_web/live/game_live.ex:721
 #, elixir-autogen, elixir-format
 msgid "The moves stand. The game now carries the names of the pairing as it is, and is sent again."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:674
+#: lib/alnasl_web/live/game_live.ex:767
 #, elixir-autogen, elixir-format
 msgid "The names of this tournament come from the pairing program."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1460
+#: lib/alnasl_web/live/game_live.ex:1596
 #, elixir-autogen, elixir-format
 msgid "The pairing changed in OpenPairings"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1584
+#: lib/alnasl_web/words.ex:1647
 #, elixir-autogen, elixir-format
 msgid "The pairing of this board changed in OpenPairings after the game had begun. The game is kept; the arbiter decides."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1590
+#: lib/alnasl_web/words.ex:1653
 #, elixir-autogen, elixir-format
 msgid "The pairing of this board is gone in OpenPairings: the round was paired again after the game had begun. The game is kept; the arbiter decides."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1455
+#: lib/alnasl_web/words.ex:1518
 #, elixir-autogen, elixir-format
 msgid "The pairing program lists %{name} again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1459
+#: lib/alnasl_web/words.ex:1522
 #, elixir-autogen, elixir-format
 msgid "The pairing program no longer lists %{name}. Nothing is reported to it any more."
 msgstr ""
@@ -4605,7 +4606,7 @@ msgstr ""
 msgid "The tournament is removed from Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1496
+#: lib/alnasl_web/live/game_live.ex:1632
 #, elixir-autogen, elixir-format
 msgid "These moves are that game"
 msgstr ""
@@ -4616,22 +4617,22 @@ msgstr ""
 msgid "These tables play here"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1471
+#: lib/alnasl_web/live/game_live.ex:1607
 #, elixir-autogen, elixir-format
 msgid "This game was begun as %{white} - %{black}. The pairing program no longer has a game on this board."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1463
+#: lib/alnasl_web/live/game_live.ex:1599
 #, elixir-autogen, elixir-format
 msgid "This game was begun as %{white} - %{black}. The pairing program now has %{new_white} - %{new_black} on this board."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2385
+#: lib/alnasl_web/live/game_live.ex:2521
 #, elixir-autogen, elixir-format
 msgid "This tournament has no pairing program to ask: say here who plays, or attach a PGN that says it."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1764
+#: lib/alnasl_web/live/boards_live.ex:1782
 #, elixir-autogen, elixir-format
 msgid "Tournament of %{name}"
 msgstr ""
@@ -4642,7 +4643,7 @@ msgstr ""
 #: lib/alnasl_web/live/setup_live.ex:2084
 #: lib/alnasl_web/live/wizard_components.ex:535
 #: lib/alnasl_web/live/wizard_components.ex:543
-#: lib/alnasl_web/words.ex:1750
+#: lib/alnasl_web/words.ex:1813
 #, elixir-autogen, elixir-format
 msgid "Tournaments"
 msgstr ""
@@ -4725,7 +4726,7 @@ msgstr ""
 
 #: lib/alnasl_web/hall.ex:530
 #: lib/alnasl_web/table_words.ex:40
-#: lib/alnasl_web/words.ex:1730
+#: lib/alnasl_web/words.ex:1793
 #, elixir-autogen, elixir-format
 msgid "the hall's own tournament"
 msgstr ""
@@ -4880,7 +4881,7 @@ msgstr ""
 msgid "The first time, Windows asks whether the program may be reached from the network. Say yes for private networks."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:2065
+#: lib/alnasl_web/live/boards_live.ex:2082
 #, elixir-autogen, elixir-format
 msgid "The serial port library is not built into this copy of Alnasl, so real boards cannot be opened here. Simulator boards work. The installed versions have it; a copy built from the source code on Windows has it when asked for (README, \"Serial ports\")."
 msgstr ""
@@ -4921,12 +4922,12 @@ msgstr ""
 msgid "This is the newest version."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1640
+#: lib/alnasl_web/words.ex:1703
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started by the arbiter, with games in progress."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1645
+#: lib/alnasl_web/words.ex:1708
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started by the arbiter."
 msgstr ""
@@ -4981,47 +4982,47 @@ msgstr ""
 msgid "a board without a number"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1258
+#: lib/alnasl_web/words.ex:1321
 #, elixir-autogen, elixir-format
 msgid "%{port} is a loop: %{count} board answers on it. Each has its own row now."
 msgid_plural "%{port} is a loop: %{count} boards answer on it. Each has its own row now."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:1267
+#: lib/alnasl_web/words.ex:1330
 #, elixir-autogen, elixir-format
 msgid "A board was plugged into the loop on %{port}: added as \"%{name}\"."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1651
-#: lib/alnasl_web/live/boards_live.ex:2045
+#: lib/alnasl_web/live/boards_live.ex:1656
+#: lib/alnasl_web/live/boards_live.ex:2062
 #, elixir-autogen, elixir-format
 msgid "Asking the port..."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:630
+#: lib/alnasl_web/words.ex:644
 #, elixir-autogen, elixir-format
 msgid "Electronic board on a loop"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1959
+#: lib/alnasl_web/live/boards_live.ex:1976
 #, elixir-autogen, elixir-format
 msgid "Electronic board, or several on a loop (serial port)"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1626
+#: lib/alnasl_web/live/boards_live.ex:1631
 #, elixir-autogen, elixir-format
 msgid "Does not answer on the loop: taken off it, switched off, or the cable before it is out. It is back by itself when it answers."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1633
+#: lib/alnasl_web/live/boards_live.ex:1638
 #, elixir-autogen, elixir-format
 msgid "More than one board answers on this port: it is a loop."
 msgid_plural "More than one board answers on this port (%{count}): it is a loop."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/boards_live.ex:2025
+#: lib/alnasl_web/live/boards_live.ex:2042
 #, elixir-autogen, elixir-format
 msgid "One board or a loop of them: the box asks the port who is on it, which takes a few seconds, and gives every board that answers a row of its own."
 msgstr ""
@@ -5031,7 +5032,7 @@ msgstr ""
 msgid "Only one board answers on that port now. It is read as one board again."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1652
+#: lib/alnasl_web/live/boards_live.ex:1657
 #, elixir-autogen, elixir-format
 msgid "Read it as a loop"
 msgstr ""
@@ -5048,7 +5049,7 @@ msgstr[1] ""
 msgid "The port could not be opened. Try again in a moment."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1522
+#: lib/alnasl_web/live/boards_live.ex:1524
 #, elixir-autogen, elixir-format
 msgid "answers as %{a}"
 msgstr ""
@@ -5152,17 +5153,17 @@ msgstr ""
 msgid "Data folder"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1795
+#: lib/alnasl_web/words.ex:1858
 #, elixir-autogen, elixir-format
 msgid "From source (a checkout)"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1791
+#: lib/alnasl_web/words.ex:1854
 #, elixir-autogen, elixir-format
 msgid "Installed (Windows installer)"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1792
+#: lib/alnasl_web/words.ex:1855
 #, elixir-autogen, elixir-format
 msgid "Installed as a service (Linux)"
 msgstr ""
@@ -5250,7 +5251,7 @@ msgstr ""
 msgid "OpenPairings: other version"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1794
+#: lib/alnasl_web/words.ex:1857
 #, elixir-autogen, elixir-format
 msgid "Portable copy (a release folder)"
 msgstr ""
@@ -5358,7 +5359,7 @@ msgid_plural "All %{count} boards now play in %{name}: a board's table number is
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:1545
+#: lib/alnasl_web/words.ex:1608
 #, elixir-autogen, elixir-format
 msgid "The board now plays in %{tournament}."
 msgid_plural "All %{count} boards now play in %{tournament}."
@@ -5397,17 +5398,17 @@ msgstr ""
 msgid "The game under way (%{moves} moves) was closed without a result and kept where it was; the board begins again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1574
+#: lib/alnasl_web/words.ex:1637
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) stayed where it was."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1566
+#: lib/alnasl_web/words.ex:1629
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) was closed without a result; the board begins again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1558
+#: lib/alnasl_web/words.ex:1621
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) went with it to %{tournament}."
 msgstr ""
@@ -5427,7 +5428,7 @@ msgstr ""
 msgid "This copy of Alnasl"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1554
+#: lib/alnasl_web/words.ex:1617
 #, elixir-autogen, elixir-format
 msgid "Undone: the boards left %{tournament}."
 msgstr ""
@@ -5451,37 +5452,37 @@ msgstr ""
 msgid "Which tables play in %{names}?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:3072
+#: lib/alnasl_web/live/game_live.ex:3215
 #, elixir-autogen, elixir-format
 msgid "A move is missing before this"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:364
+#: lib/alnasl_web/words.ex:378
 #, elixir-autogen, elixir-format
 msgid "A move that is not legal: %{piece} %{from}-%{to}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:384
+#: lib/alnasl_web/words.ex:398
 #, elixir-autogen, elixir-format
 msgid "A piece of its own side stands there."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:357
+#: lib/alnasl_web/words.ex:371
 #, elixir-autogen, elixir-format
 msgid "Black moved (%{move}), but it is White's turn"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:385
+#: lib/alnasl_web/words.ex:399
 #, elixir-autogen, elixir-format
 msgid "It leaves its own king in check."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:795
+#: lib/alnasl_web/words.ex:835
 #, elixir-autogen, elixir-format
 msgid "Not a legal move: black %{piece} %{from}-%{to}. %{why} Not added to the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:786
+#: lib/alnasl_web/words.ex:826
 #, elixir-autogen, elixir-format
 msgid "Not a legal move: white %{piece} %{from}-%{to}. %{why} Not added to the game."
 msgstr ""
@@ -5491,22 +5492,22 @@ msgstr ""
 msgid "Nothing was added to the game. Put the piece back and the board carries on by itself. If a move was made before it that the board did not see, add that move below."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:768
+#: lib/alnasl_web/words.ex:808
 #, elixir-autogen, elixir-format
 msgid "Out of turn: Black moved %{move} (%{from}-%{to}) with White to move. Not added to the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:777
+#: lib/alnasl_web/words.ex:817
 #, elixir-autogen, elixir-format
 msgid "Out of turn: White moved %{move} (%{from}-%{to}) with Black to move. Not added to the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:383
+#: lib/alnasl_web/words.ex:397
 #, elixir-autogen, elixir-format
 msgid "Something stands in its way."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:389
+#: lib/alnasl_web/words.ex:403
 #, elixir-autogen, elixir-format
 msgid "That piece does not move like that."
 msgstr ""
@@ -5516,28 +5517,28 @@ msgstr ""
 msgid "The board shows a legal move by the side that is not to move. Nothing was added to the game. Put the piece back and the board carries on by itself. If a move was made before it that the board did not see, add that move below."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:360
+#: lib/alnasl_web/words.ex:374
 #, elixir-autogen, elixir-format
 msgid "White moved (%{move}), but it is Black's turn"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:616
+#: lib/alnasl_web/words.ex:630
 #, elixir-autogen, elixir-format
 msgid "after a gap in contact"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2340
+#: lib/alnasl_web/live/game_live.ex:2476
 #: lib/alnasl_web/live/round_live.ex:2147
 #, elixir-autogen, elixir-format
 msgid "An extra game: it stays in Alnasl"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1079
+#: lib/alnasl_web/words.ex:1125
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: a new game on this board, game %{n}. It is the game of the pairing: the one before it stays in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1086
+#: lib/alnasl_web/words.ex:1132
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: an extra game on this board, game %{n}. It stays in Alnasl."
 msgstr ""
@@ -5552,22 +5553,22 @@ msgstr ""
 msgid "Board %{n}: this game is the one that leaves Alnasl now."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1689
+#: lib/alnasl_web/words.ex:1752
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result and start a new one? The new game becomes the game of the pairing and is the one sent to the results site, OpenPairings and Lichess; this one is kept in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1698
+#: lib/alnasl_web/words.ex:1761
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result and start an extra one? The extra game stays in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1096
+#: lib/alnasl_web/words.ex:1142
 #, elixir-autogen, elixir-format
 msgid "Game %{n} on this board is the one that leaves Alnasl now, in place of the game before it."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2351
+#: lib/alnasl_web/live/game_live.ex:2487
 #: lib/alnasl_web/live/round_live.ex:2159
 #, elixir-autogen, elixir-format
 msgid "It replaces the game of the pairing"
@@ -5599,18 +5600,18 @@ msgstr ""
 msgid "Open the results site"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1711
+#: lib/alnasl_web/words.ex:1774
 #, elixir-autogen, elixir-format
 msgid "Send this game instead? It becomes the game of the pairing and replaces what the results site, OpenPairings and Lichess hold for this board; the game that was sent is kept in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1267
+#: lib/alnasl_web/live/game_live.ex:1360
 #: lib/alnasl_web/live/round_live.ex:2188
 #, elixir-autogen, elixir-format
 msgid "Send this one instead"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1685
+#: lib/alnasl_web/words.ex:1748
 #, elixir-autogen, elixir-format
 msgid "Start a new game on this board? It becomes the game of the pairing and is the one sent to the results site, OpenPairings and Lichess; this one is kept in Alnasl."
 msgstr ""
@@ -5625,33 +5626,33 @@ msgstr ""
 msgid "The results page has no short name yet."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1256
+#: lib/alnasl_web/live/game_live.ex:1349
 #, elixir-autogen, elixir-format
 msgid "The results site, OpenPairings and Lichess know one game of a board and a round, and they hold another one for this board. Nothing of this game is sent."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1705
+#: lib/alnasl_web/words.ex:1768
 #, elixir-autogen, elixir-format
 msgid "This game has a result. Start a new game that replaces it as the game of the pairing? The result already sent is replaced by the new game; this one is kept in Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:686
+#: lib/alnasl_web/live/game_live.ex:779
 #, elixir-autogen, elixir-format
 msgid "This game is the one that leaves Alnasl now. The results site, OpenPairings and Lichess are sent it in full; the game before it is kept below."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2299
+#: lib/alnasl_web/live/game_live.ex:2435
 #, elixir-autogen, elixir-format
 msgid "This game on the results site"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1252
+#: lib/alnasl_web/live/game_live.ex:1345
 #: lib/alnasl_web/live/round_live.ex:2175
 #, elixir-autogen, elixir-format
 msgid "This game stays in Alnasl: it is game %{n} on this board."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2408
+#: lib/alnasl_web/live/game_live.ex:2544
 #, elixir-autogen, elixir-format
 msgid "is the one that leaves Alnasl"
 msgstr ""
@@ -5661,12 +5662,12 @@ msgstr ""
 msgid "sends to"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2407
+#: lib/alnasl_web/live/game_live.ex:2543
 #, elixir-autogen, elixir-format
 msgid "stays in Alnasl"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1474
+#: lib/alnasl_web/words.ex:1537
 #, elixir-autogen, elixir-format
 msgid "%{name} is asked through the connect code for %{server} from now on."
 msgstr ""
@@ -5676,7 +5677,7 @@ msgstr ""
 msgid "%{name} is asked through this code from now on. Its boards and games are as they were."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1481
+#: lib/alnasl_web/words.ex:1544
 #, elixir-autogen, elixir-format
 msgid "%{name} was in Alnasl twice, through two connect codes. Made one: %{boards} board(s) and %{games} game(s) moved to the first."
 msgstr ""
@@ -5686,7 +5687,7 @@ msgstr ""
 msgid "(%{done} of %{of} finished)"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1466
+#: lib/alnasl_web/words.ex:1529
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} reaches %{name}, which Alnasl already has through another code. No second copy was made."
 msgstr ""
@@ -5741,7 +5742,7 @@ msgstr ""
 msgid "This code reaches %{tournament}, which Alnasl already has through %{other} (code %{hint})."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1490
+#: lib/alnasl_web/words.ex:1553
 #, elixir-autogen, elixir-format
 msgid "Two copies of one tournament could not be made one: %{reason}"
 msgstr ""
@@ -5767,7 +5768,7 @@ msgstr ""
 msgid "Mac: download the new zip from the page above, stop Alnasl, and put the new Alnasl.app in place of the old one in Applications. Your data is not in the app and is used as it is."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1793
+#: lib/alnasl_web/words.ex:1856
 #, elixir-autogen, elixir-format
 msgid "The Mac app (Alnasl.app)"
 msgstr ""
@@ -5803,7 +5804,7 @@ msgstr ""
 msgid "Bridges"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:631
+#: lib/alnasl_web/words.ex:645
 #, elixir-autogen, elixir-format
 msgid "Electronic board, through a bridge"
 msgstr ""
@@ -5848,12 +5849,12 @@ msgstr ""
 msgid "Stop reading this port on the bridge?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1290
+#: lib/alnasl_web/words.ex:1353
 #, elixir-autogen, elixir-format
 msgid "The bridge \"%{name}\" joined."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1296
+#: lib/alnasl_web/words.ex:1359
 #, elixir-autogen, elixir-format
 msgid "The bridge \"%{name}\" was removed; its boards with it."
 msgstr ""
@@ -5927,7 +5928,7 @@ msgstr ""
 msgid "A hall keeps at least one owner. Make someone else owner first."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1372
+#: lib/alnasl_web/words.ex:1435
 #, elixir-autogen, elixir-format
 msgid "A hall was made: %{name}."
 msgstr ""
@@ -5942,7 +5943,7 @@ msgstr ""
 msgid "A phone signs in with its own account, or with a sign-in code from here: a QR code that signs it in as you, once, within five minutes."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1399
+#: lib/alnasl_web/words.ex:1462
 #, elixir-autogen, elixir-format
 msgid "A wrong password was tried from %{from}."
 msgstr ""
@@ -5953,17 +5954,17 @@ msgstr ""
 msgid "Accounts"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1805
+#: lib/alnasl_web/words.ex:1868
 #, elixir-autogen, elixir-format
 msgid "Adds and removes bridges, invites people, and everything an arbiter does."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1396
+#: lib/alnasl_web/words.ex:1459
 #, elixir-autogen, elixir-format
 msgid "An admin gave an account a temporary password."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1393
+#: lib/alnasl_web/words.ex:1456
 #, elixir-autogen, elixir-format
 msgid "An admin's account was made at the first 02cloud sign-in."
 msgstr ""
@@ -5974,7 +5975,7 @@ msgstr ""
 msgid "An invitation"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1387
+#: lib/alnasl_web/words.ex:1450
 #, elixir-autogen, elixir-format
 msgid "An invitation to %{hall} was taken up (%{role})."
 msgstr ""
@@ -6009,7 +6010,7 @@ msgstr ""
 msgid "Every page asks who you are. People, roles and invitations are on the page of each hall."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1810
+#: lib/alnasl_web/words.ex:1873
 #, elixir-autogen, elixir-format
 msgid "Follows the games and changes nothing."
 msgstr ""
@@ -6019,7 +6020,7 @@ msgstr ""
 msgid "Forgot your password? Alnasl sends no mail: an admin can give you a temporary one."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1808
+#: lib/alnasl_web/words.ex:1871
 #, elixir-autogen, elixir-format
 msgid "Games, corrections, rounds, and the links to OpenPairings and the results site."
 msgstr ""
@@ -6137,7 +6138,7 @@ msgstr ""
 msgid "Point the phone's camera at the code: it signs the phone in as you."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1564
+#: lib/alnasl_web/live/boards_live.ex:1569
 #: lib/alnasl_web/live/bridge_components.ex:129
 #: lib/alnasl_web/live/halls_live.ex:640
 #, elixir-autogen, elixir-format
@@ -6198,7 +6199,7 @@ msgstr ""
 msgid "Signing in with 02cloud is not set up on this Alnasl."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1380
+#: lib/alnasl_web/words.ex:1443
 #, elixir-autogen, elixir-format
 msgid "Someone was invited to %{hall} as %{role}."
 msgstr ""
@@ -6264,12 +6265,12 @@ msgstr ""
 msgid "The box has an owner now. Every page asks who you are from here on."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1376
+#: lib/alnasl_web/words.ex:1439
 #, elixir-autogen, elixir-format
 msgid "The box's first account was made. Every page asks who is there from now on."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1302
+#: lib/alnasl_web/words.ex:1365
 #, elixir-autogen, elixir-format
 msgid "The bridge \"%{name}\" moved to another hall, its boards with it."
 msgstr ""
@@ -6360,12 +6361,12 @@ msgstr ""
 msgid "Your role in this hall lets you follow the games, not change them."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1799
+#: lib/alnasl_web/words.ex:1862
 #, elixir-autogen, elixir-format
 msgid "arbiter"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1798
+#: lib/alnasl_web/words.ex:1861
 #, elixir-autogen, elixir-format
 msgid "owner"
 msgstr ""
@@ -6382,7 +6383,7 @@ msgstr ""
 msgid "until %{date}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1800
+#: lib/alnasl_web/words.ex:1863
 #, elixir-autogen, elixir-format
 msgid "viewer"
 msgstr ""
@@ -6565,7 +6566,7 @@ msgstr ""
 msgid "Connected: %{about}. %{count} tournament(s) in Alnasl now."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1423
+#: lib/alnasl_web/words.ex:1486
 #, elixir-autogen, elixir-format
 msgid "Connecting an account on %{server} did not finish: it could not be asked."
 msgstr ""
@@ -6683,7 +6684,7 @@ msgstr ""
 msgid "Type the name of the hall to confirm: %{name}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1373
+#: lib/alnasl_web/words.ex:1436
 #, elixir-autogen, elixir-format
 msgid "A hall was deleted: %{name}."
 msgstr ""
@@ -6801,7 +6802,7 @@ msgstr ""
 msgid "tables %{from} to %{to}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1504
+#: lib/alnasl_web/words.ex:1567
 #, elixir-autogen, elixir-format
 msgid "%{name} is no longer played in %{hall}."
 msgstr ""
@@ -7768,7 +7769,7 @@ msgstr ""
 msgid "not connected now"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1407
+#: lib/alnasl_web/words.ex:1470
 #, elixir-autogen, elixir-format
 msgid "%{from} tried the PIN too often and was made to wait."
 msgstr ""
@@ -7786,14 +7787,14 @@ msgstr[1] ""
 msgid "that address is on this server's own network, not the internet."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1662
+#: lib/alnasl_web/live/boards_live.ex:1667
 #, elixir-autogen, elixir-format
 msgid "dropped %{count} time"
 msgid_plural "dropped %{count} times"
 msgstr[0] "dropped %{count} time"
 msgstr[1] "dropped %{count} times"
 
-#: lib/alnasl_web/live/boards_live.ex:1659
+#: lib/alnasl_web/live/boards_live.ex:1664
 #, elixir-autogen, elixir-format
 msgid "never dropped"
 msgstr "never dropped"
@@ -7808,7 +7809,7 @@ msgstr ""
 msgid "Open the live boards on the results site"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1641
+#: lib/alnasl_web/live/boards_live.ex:1646
 #, elixir-autogen, elixir-format
 msgid "It is being read as a loop: a row for each board appears in a moment. If none does, try it by hand."
 msgstr ""
@@ -8258,7 +8259,7 @@ msgstr ""
 msgid "%{n} move(s) discarded."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1172
+#: lib/alnasl_web/words.ex:1235
 #, elixir-autogen, elixir-format
 msgid "%{n} moves that could not be sent were discarded."
 msgstr ""
@@ -8737,13 +8738,13 @@ msgstr ""
 msgid "uploaded by %{who}"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1614
+#: lib/alnasl_web/live/boards_live.ex:1619
 #, elixir-autogen, elixir-format
 msgid "No clock heard"
 msgstr ""
 
 #: lib/alnasl_web/words.ex:246
-#: lib/alnasl_web/words.ex:370
+#: lib/alnasl_web/words.ex:384
 #, elixir-autogen, elixir-format
 msgid "The board is set up for a new game"
 msgstr ""
@@ -8805,7 +8806,7 @@ msgstr ""
 msgid "Back to the live page"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1551
+#: lib/alnasl_web/live/boards_live.ex:1556
 #, elixir-autogen, elixir-format
 msgid "New name of %{name}"
 msgstr ""
@@ -9013,12 +9014,12 @@ msgstr ""
 msgid "What went to the results site and OpenPairings, and what is waiting. Without internet nothing is lost: it waits here and goes out in order."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:727
+#: lib/alnasl_web/live/game_live.ex:820
 #, elixir-autogen, elixir-format
 msgid "A board is connected to this game. Disconnect it on the Boards page first, then delete the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1293
+#: lib/alnasl_web/words.ex:1356
 #, elixir-autogen, elixir-format
 msgid "A bridge was renamed \"%{name}\"."
 msgstr ""
@@ -9028,7 +9029,7 @@ msgstr ""
 msgid "A bridge's name is one to 80 characters."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1606
+#: lib/alnasl_web/words.ex:1669
 #, elixir-autogen, elixir-format
 msgid "A game was deleted: %{white} - %{black}, %{moves} moves, result %{result}."
 msgstr ""
@@ -9048,17 +9049,17 @@ msgstr ""
 msgid "Delete this analysis"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2364
+#: lib/alnasl_web/live/game_live.ex:2500
 #, elixir-autogen, elixir-format
 msgid "Delete this game"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:985
+#: lib/alnasl_web/live/game_live.ex:1078
 #, elixir-autogen, elixir-format
 msgid "Delete this game, which has not been finished? Its moves, its PGN file and what waits to be sent of it go, and the board is empty again for the pairing. What was already sent to the results site or the pairing program stays there."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:989
+#: lib/alnasl_web/live/game_live.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Delete this game? Its moves, its PGN file and what waits to be sent of it go, and the board is empty again for the pairing. What was already sent to the results site or the pairing program stays there."
 msgstr ""
@@ -9098,7 +9099,7 @@ msgstr ""
 msgid "The analysis is deleted. A frozen copy of the report is kept below."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:736
+#: lib/alnasl_web/live/game_live.ex:829
 #, elixir-autogen, elixir-format
 msgid "The game was deleted."
 msgstr ""
@@ -9108,7 +9109,7 @@ msgstr ""
 msgid "There is no analysis to delete."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2368
+#: lib/alnasl_web/live/game_live.ex:2504
 #, elixir-autogen, elixir-format
 msgid "To delete this game, disconnect its board first."
 msgstr ""
@@ -9123,12 +9124,12 @@ msgstr ""
 msgid "deleted the analysis"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:842
+#: lib/alnasl_web/words.ex:882
 #, elixir-autogen, elixir-format
 msgid "Square %{square} has stopped reading what stands on it. It is not read any more: what the game puts there is taken to be there. Check the board after the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:441
+#: lib/alnasl_web/words.ex:455
 #, elixir-autogen, elixir-format
 msgid "Square %{square} seems dead"
 msgstr ""
@@ -9143,7 +9144,7 @@ msgstr ""
 msgid "The results site does not show this round yet. The moves go as soon as it is published."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1166
+#: lib/alnasl_web/words.ex:1229
 #, elixir-autogen, elixir-format
 msgid "The results site shows no more live games for this tournament; this game is tried again with its next move."
 msgstr ""
@@ -9153,12 +9154,12 @@ msgstr ""
 msgid "rating under 1000"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:503
+#: lib/alnasl_web/words.ex:517
 #, elixir-autogen, elixir-format
 msgid "Black %{piece} on %{square} reads as a %{read}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:495
+#: lib/alnasl_web/words.ex:509
 #, elixir-autogen, elixir-format
 msgid "White %{piece} on %{square} reads as a %{read}"
 msgstr ""
@@ -9224,12 +9225,12 @@ msgstr ""
 msgid "Starting at"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1248
+#: lib/alnasl_web/words.ex:1311
 #, elixir-autogen, elixir-format
 msgid "Table %{dropped} was given to board %{serial} on another port; that row went when the board was recognised as \"%{name}\", and it stays table %{table}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1239
+#: lib/alnasl_web/words.ex:1302
 #, elixir-autogen, elixir-format
 msgid "Table %{dropped} was given to board %{serial} on another port; that row went when the board was recognised as \"%{name}\", which has no table number."
 msgstr ""
@@ -9342,7 +9343,7 @@ msgstr ""
 #: lib/alnasl_web/components/layouts.ex:406
 #: lib/alnasl_web/components/layouts.ex:765
 #: lib/alnasl_web/components/layouts.ex:887
-#: lib/alnasl_web/live/game_live.ex:2279
+#: lib/alnasl_web/live/game_live.ex:2415
 #, elixir-autogen, elixir-format
 msgid "Show advanced features"
 msgstr ""
@@ -9372,66 +9373,66 @@ msgstr ""
 msgid "This page is part of full mode"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:537
+#: lib/alnasl_web/words.ex:551
 #, elixir-autogen, elixir-format
 msgid "%{count} move from the board's memory"
 msgid_plural "%{count} moves from the board's memory"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:676
+#: lib/alnasl_web/words.ex:690
 #, elixir-autogen, elixir-format
 msgid "%{count} move read back from the board's own memory and added to the game: %{moves}"
 msgid_plural "%{count} moves read back from the board's own memory and added to the game: %{moves}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:740
+#: lib/alnasl_web/words.ex:754
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the board's version of the game from its memory was set aside."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:736
+#: lib/alnasl_web/words.ex:750
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the board's version of the game from its memory was used."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:574
+#: lib/alnasl_web/words.ex:588
 #, elixir-autogen, elixir-format
 msgid "Its memory does not show the position this game began from, but it has a game from the starting position. Using it replaces the moves here."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:568
+#: lib/alnasl_web/words.ex:582
 #, elixir-autogen, elixir-format
 msgid "Its memory has more than one game that begins like this one, and the newest goes on from where this one stands. The game here is unchanged until you choose."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:555
+#: lib/alnasl_web/words.ex:569
 #, elixir-autogen, elixir-format
 msgid "Its own memory, read back when it came back, goes another way from %{move} on. The game here is unchanged until you choose."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1543
+#: lib/alnasl_web/live/game_live.ex:1679
 #, elixir-autogen, elixir-format
 msgid "Keep the game as it is"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:579
+#: lib/alnasl_web/words.ex:593
 #, elixir-autogen, elixir-format
 msgid "No moves after the point where they part."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1532
+#: lib/alnasl_web/live/game_live.ex:1668
 #, elixir-autogen, elixir-format
 msgid "Play the board's version into the game? The moves after the point where the two part are replaced, and the game is sent again in full."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:771
+#: lib/alnasl_web/live/game_live.ex:864
 #, elixir-autogen, elixir-format
 msgid "That version is no longer waiting: it was dealt with already."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:550
+#: lib/alnasl_web/words.ex:564
 #, elixir-autogen, elixir-format
 msgid "The board remembers a game Alnasl cannot place"
 msgstr ""
@@ -9442,67 +9443,67 @@ msgstr ""
 msgid "The board remembers it differently"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:548
+#: lib/alnasl_web/words.ex:562
 #, elixir-autogen, elixir-format
 msgid "The board remembers more moves, but it is not sure of which game"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:545
+#: lib/alnasl_web/words.ex:559
 #, elixir-autogen, elixir-format
 msgid "The board remembers more of this game"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:544
+#: lib/alnasl_web/words.ex:558
 #, elixir-autogen, elixir-format
 msgid "The board remembers this game differently"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:719
+#: lib/alnasl_web/words.ex:733
 #, elixir-autogen, elixir-format
 msgid "The board's own memory could not be read: %{reason}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:685
+#: lib/alnasl_web/words.ex:699
 #, elixir-autogen, elixir-format
 msgid "The board's own memory has another version of this game. It waits on the game page for the arbiter."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:763
+#: lib/alnasl_web/live/game_live.ex:856
 #, elixir-autogen, elixir-format
 msgid "The game has changed since the board's memory was read, so this version no longer fits. Dismiss it."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:759
+#: lib/alnasl_web/live/game_live.ex:852
 #, elixir-autogen, elixir-format
 msgid "The game stays as it was. The board's version is set aside."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:756
+#: lib/alnasl_web/live/game_live.ex:849
 #, elixir-autogen, elixir-format
 msgid "The moves from the board's memory are in the game now."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:562
+#: lib/alnasl_web/words.ex:576
 #, elixir-autogen, elixir-format
 msgid "The pieces were set up again since, but an older game in its memory goes on from where this one stands. It may be this game, or one played before it with the same opening."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1536
+#: lib/alnasl_web/live/game_live.ex:1672
 #, elixir-autogen, elixir-format
 msgid "Use the board's version"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:622
+#: lib/alnasl_web/words.ex:636
 #, elixir-autogen, elixir-format
 msgid "from its memory"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2089
+#: lib/alnasl_web/live/game_live.ex:2225
 #, elixir-autogen, elixir-format
 msgid "nobody was reading the board when they were played; it wrote them down itself and they were read back when it came back."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1210
+#: lib/alnasl_web/words.ex:1273
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" (table %{table}) fed board %{board} in the round before; that does not carry into round %{round}, and it follows its table number again."
 msgstr ""
@@ -9517,7 +9518,7 @@ msgstr ""
 msgid "Boards on a bridge - Arkab on another computer in the hall - are read there. Read beside a port makes the bridge read the boards on it; they appear in the list below."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1960
+#: lib/alnasl_web/live/boards_live.ex:1977
 #, elixir-autogen, elixir-format
 msgid "On a bridge (Arkab)"
 msgstr ""
@@ -9555,7 +9556,7 @@ msgstr ""
 msgid "Another box runs this hall now. This box reads no boards and sends nothing, so that the two cannot disagree."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1360
+#: lib/alnasl_web/words.ex:1423
 #, elixir-autogen, elixir-format
 msgid "Another box runs this hall now. This box stopped reading the boards."
 msgstr ""
@@ -9593,7 +9594,7 @@ msgstr ""
 msgid "Cloud and spare"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1355
+#: lib/alnasl_web/words.ex:1418
 #, elixir-autogen, elixir-format
 msgid "Copying the hall from the cloud failed (%{why}); this box stays a spare."
 msgstr ""
@@ -9812,22 +9813,22 @@ msgstr ""
 msgid "That is not a pairing link or code."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1332
+#: lib/alnasl_web/words.ex:1395
 #, elixir-autogen, elixir-format
 msgid "The active box went silent; this spare took the hall."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1317
+#: lib/alnasl_web/words.ex:1380
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" took its hall over."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1308
+#: lib/alnasl_web/words.ex:1371
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" was paired with this hall."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1312
+#: lib/alnasl_web/words.ex:1375
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" was removed from its hall; its key no longer works."
 msgstr ""
@@ -9842,7 +9843,7 @@ msgstr ""
 msgid "The cloud did not answer. Is the box online?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1329
+#: lib/alnasl_web/words.ex:1392
 #, elixir-autogen, elixir-format
 msgid "The cloud handed the hall to this box."
 msgstr ""
@@ -9857,12 +9858,12 @@ msgstr ""
 msgid "The hall could not be copied here. This box stays a spare."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1320
+#: lib/alnasl_web/words.ex:1383
 #, elixir-autogen, elixir-format
 msgid "The hall was handed to the box \"%{name}\"."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1367
+#: lib/alnasl_web/words.ex:1430
 #, elixir-autogen, elixir-format
 msgid "The queue for the cloud is full (%{cap} events); the whole state goes up when the line is back."
 msgstr ""
@@ -9887,7 +9888,7 @@ msgstr ""
 msgid "This box is still paired with another hall. Remove it there first."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1326
+#: lib/alnasl_web/words.ex:1389
 #, elixir-autogen, elixir-format
 msgid "This box left its hall in the cloud."
 msgstr ""
@@ -9902,7 +9903,7 @@ msgstr ""
 msgid "This box stands by as a spare now."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1325
+#: lib/alnasl_web/words.ex:1388
 #, elixir-autogen, elixir-format
 msgid "This box stands by as a spare."
 msgstr ""
@@ -9912,17 +9913,17 @@ msgstr ""
 msgid "This box stands by: it reads no boards and sends nothing. When the active box has been silent too long, or you press Take over, it copies the hall from the cloud and runs it. Plug the boards into this box first."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1336
+#: lib/alnasl_web/words.ex:1399
 #, elixir-autogen, elixir-format
 msgid "This box took the hall over: %{games} games and %{boards} boards copied."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1323
+#: lib/alnasl_web/words.ex:1386
 #, elixir-autogen, elixir-format
 msgid "This box was paired with the hall \"%{hall}\" in the cloud."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1363
+#: lib/alnasl_web/words.ex:1426
 #, elixir-autogen, elixir-format
 msgid "This box was removed from its hall in the cloud and runs on its own."
 msgstr ""
@@ -9983,134 +9984,134 @@ msgstr ""
 msgid "stepped down"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2913
+#: lib/alnasl_web/live/game_live.ex:3056
 #, elixir-autogen, elixir-format
 msgid "\"%{move}\" in the field is not legal there; the board shows the moves before it."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2809
+#: lib/alnasl_web/live/game_live.ex:2952
 #, elixir-autogen, elixir-format
 msgid "Add moves at the end"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2924
+#: lib/alnasl_web/live/game_live.ex:3067
 #, elixir-autogen, elixir-format
 msgid "Add this move"
 msgid_plural "Add these %{count} moves"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/game_live.ex:2945
+#: lib/alnasl_web/live/game_live.ex:3088
 #, elixir-autogen, elixir-format
 msgid "Bishop"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2836
+#: lib/alnasl_web/live/game_live.ex:2979
 #, elixir-autogen, elixir-format
 msgid "Black to move. Tap a piece, then where it goes."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2820
+#: lib/alnasl_web/live/game_live.ex:2963
 #, elixir-autogen, elixir-format
 msgid "Change a move"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2819
+#: lib/alnasl_web/live/game_live.ex:2962
 #, elixir-autogen, elixir-format
 msgid "Change move %{n}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2663
+#: lib/alnasl_web/live/game_live.ex:2806
 #, elixir-autogen, elixir-format
 msgid "Each arrow is one of the moves it can have been, numbered as in the list below; the solid one is the likeliest. Tap an arrow or a move to answer."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2825
+#: lib/alnasl_web/live/game_live.ex:2968
 #, elixir-autogen, elixir-format
 msgid "Give the number of the move under \"Undo or change a move\" first."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2946
+#: lib/alnasl_web/live/game_live.ex:3089
 #, elixir-autogen, elixir-format
 msgid "Knight"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2950
+#: lib/alnasl_web/live/game_live.ex:3093
 #, elixir-autogen, elixir-format
 msgid "Nothing stands there. Tap a piece of the side to move."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2935
+#: lib/alnasl_web/live/game_live.ex:3078
 #, elixir-autogen, elixir-format
 msgid "One move back"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2801
+#: lib/alnasl_web/live/game_live.ex:2944
 #, elixir-autogen, elixir-format
 msgid "Play the moves on the board"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2891
+#: lib/alnasl_web/live/game_live.ex:3034
 #, elixir-autogen, elixir-format
 msgid "Promote to"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2943
+#: lib/alnasl_web/live/game_live.ex:3086
 #, elixir-autogen, elixir-format
 msgid "Queen"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2944
+#: lib/alnasl_web/live/game_live.ex:3087
 #, elixir-autogen, elixir-format
 msgid "Rook"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2831
+#: lib/alnasl_web/live/game_live.ex:2974
 #, elixir-autogen, elixir-format
 msgid "Tap the piece that moved, then where it went: it becomes move %{n}."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2953
+#: lib/alnasl_web/live/game_live.ex:3096
 #, elixir-autogen, elixir-format
 msgid "That is not a legal move. Nothing was added."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2952
+#: lib/alnasl_web/live/game_live.ex:3095
 #, elixir-autogen, elixir-format
 msgid "That piece has no legal move."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2951
+#: lib/alnasl_web/live/game_live.ex:3094
 #, elixir-autogen, elixir-format
 msgid "That piece is not the side to move."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2849
+#: lib/alnasl_web/live/game_live.ex:2992
 #, elixir-autogen, elixir-format
 msgid "The board to play the moves on"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2671
+#: lib/alnasl_web/live/game_live.ex:2814
 #, elixir-autogen, elixir-format
 msgid "The position before this move, with an arrow for each move it can be"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2954
+#: lib/alnasl_web/live/game_live.ex:3097
 #, elixir-autogen, elixir-format
 msgid "There is no position to play in."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2802
+#: lib/alnasl_web/live/game_live.ex:2945
 #, elixir-autogen, elixir-format
 msgid "What the taps do"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2839
+#: lib/alnasl_web/live/game_live.ex:2982
 #, elixir-autogen, elixir-format
 msgid "White to move. Tap a piece, then where it goes."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1402
+#: lib/alnasl_web/words.ex:1465
 #, elixir-autogen, elixir-format
 msgid "%{from} tried passwords too often and was made to wait."
 msgstr ""
@@ -10373,7 +10374,7 @@ msgid "Setup, Access: let other machines in the hall open this site. Each is ask
 msgstr ""
 
 #: lib/alnasl_web/controllers/door_html.ex:40
-#: lib/alnasl_web/live/game_live.ex:1765
+#: lib/alnasl_web/live/game_live.ex:1901
 #: lib/alnasl_web/live/setup_live.ex:1576
 #: lib/alnasl_web/live/setup_live.ex:3726
 #, elixir-autogen, elixir-format
@@ -10425,129 +10426,129 @@ msgstr ""
 msgid "With accounts, every browser signs in and nobody is asked for the PIN. It is kept all the same, and shown here to the box's admins."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1349
+#: lib/alnasl_web/words.ex:1412
 #, elixir-autogen, elixir-format
 msgid "Replicating the database stopped (exit %{status}); trying again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1343
+#: lib/alnasl_web/words.ex:1406
 #, elixir-autogen, elixir-format
 msgid "The replica was newer than the cloud for %{games} games; those came from it."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:691
+#: lib/alnasl_web/words.ex:705
 #, elixir-autogen, elixir-format
 msgid "The board's own memory confirms %{count} move that was guessed. It was right, and the mark is gone."
 msgid_plural "The board's own memory confirms %{count} moves that were guessed. They were right, and the marks are gone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:702
+#: lib/alnasl_web/words.ex:716
 #, elixir-autogen, elixir-format
 msgid "The board's own memory could not be held up against the game (%{reason})."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:714
+#: lib/alnasl_web/words.ex:728
 #, elixir-autogen, elixir-format
 msgid "The board's own memory did not come in time. The missed moves were worked out from the board instead."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:698
+#: lib/alnasl_web/words.ex:712
 #, elixir-autogen, elixir-format
 msgid "The board's own memory matches the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:708
+#: lib/alnasl_web/words.ex:722
 #, elixir-autogen, elixir-format
 msgid "The game has moved on while the board was away. Waiting for the board's own memory before guessing."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:638
+#: lib/alnasl_web/words.ex:652
 #, elixir-autogen, elixir-format
 msgid "it is not a memory"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:637
+#: lib/alnasl_web/words.ex:651
 #, elixir-autogen, elixir-format
 msgid "it shows nowhere the game has been"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:636
+#: lib/alnasl_web/words.ex:650
 #, elixir-autogen, elixir-format
 msgid "the game does not replay"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1659
+#: lib/alnasl_web/words.ex:1722
 #, elixir-autogen, elixir-format
 msgid "A command from OpenPairings could not be carried out: %{why}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1648
+#: lib/alnasl_web/words.ex:1711
 #, elixir-autogen, elixir-format
 msgid "Arbiter via OpenPairings: %{what}. Done."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1652
+#: lib/alnasl_web/words.ex:1715
 #, elixir-autogen, elixir-format
 msgid "Arbiter via OpenPairings: %{what}. Not done: %{why}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1678
+#: lib/alnasl_web/words.ex:1741
 #, elixir-autogen, elixir-format
 msgid "finish the game on the box"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1667
+#: lib/alnasl_web/words.ex:1730
 #, elixir-autogen, elixir-format
 msgid "keep the guessed moves"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1674
+#: lib/alnasl_web/words.ex:1737
 #, elixir-autogen, elixir-format
 msgid "link the board to a game"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1677
+#: lib/alnasl_web/words.ex:1740
 #, elixir-autogen, elixir-format
 msgid "look at the board afresh"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1676
+#: lib/alnasl_web/words.ex:1739
 #, elixir-autogen, elixir-format
 msgid "restart the board"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1670
+#: lib/alnasl_web/words.ex:1733
 #, elixir-autogen, elixir-format
 msgid "set the board's memory aside"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1671
+#: lib/alnasl_web/words.ex:1734
 #, elixir-autogen, elixir-format
 msgid "set the position"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1672
+#: lib/alnasl_web/words.ex:1735
 #, elixir-autogen, elixir-format
 msgid "take moves back"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1668
+#: lib/alnasl_web/words.ex:1731
 #, elixir-autogen, elixir-format
 msgid "take the guessed moves back"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1673
+#: lib/alnasl_web/words.ex:1736
 #, elixir-autogen, elixir-format
 msgid "turn the board round"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1675
+#: lib/alnasl_web/words.ex:1738
 #, elixir-autogen, elixir-format
 msgid "unlink the board"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1669
+#: lib/alnasl_web/words.ex:1732
 #, elixir-autogen, elixir-format
 msgid "use the board's memory"
 msgstr ""
@@ -10611,18 +10612,18 @@ msgstr ""
 msgid "Clock not answering"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1729
+#: lib/alnasl_web/live/game_live.ex:1865
 #: lib/alnasl_web/live/round_live.ex:1128
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1008
+#: lib/alnasl_web/words.ex:1054
 #, elixir-autogen, elixir-format
 msgid "No clock on this board: the game started at the round's start time, %{at}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1013
+#: lib/alnasl_web/words.ex:1059
 #, elixir-autogen, elixir-format
 msgid "No clock on this board: the game started without one."
 msgstr ""
@@ -10658,19 +10659,19 @@ msgstr ""
 msgid "The clock does not answer"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1017
+#: lib/alnasl_web/words.ex:1063
 #, elixir-autogen, elixir-format
 msgid "The clock stands the other way round: its times are read the other way from now on, and those of the moves from move %{ply} on are swapped."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:973
+#: lib/alnasl_web/words.ex:1019
 #, elixir-autogen, elixir-format
 msgid "The clock started a game already under way: %{count} move was caught up from the board's memory."
 msgid_plural "The clock started a game already under way: %{count} moves were caught up from the board's memory."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:1002
+#: lib/alnasl_web/words.ex:1048
 #, elixir-autogen, elixir-format
 msgid "The clock started the game from the position on the board: %{fen}"
 msgstr ""
@@ -10712,102 +10713,102 @@ msgstr ""
 msgid "%{n} polls in a row without an answer: the board counts as not heard, and moves may be reconstructed across the gap."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:373
+#: lib/alnasl_web/board_log_words.ex:388
 #, elixir-autogen, elixir-format
 msgid "%{piece} lifted from %{square}"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:377
+#: lib/alnasl_web/board_log_words.ex:392
 #, elixir-autogen, elixir-format
 msgid "%{piece} set down on %{square}"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:256
+#: lib/alnasl_web/board_log_words.ex:271
 #, elixir-autogen, elixir-format
 msgid "%{result} from the position: %{side} is checkmated after %{last}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:266
+#: lib/alnasl_web/board_log_words.ex:281
 #, elixir-autogen, elixir-format
 msgid "%{result} from the position: %{side} is to move and has no legal move (stalemate)."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:274
+#: lib/alnasl_web/board_log_words.ex:289
 #, elixir-autogen, elixir-format
 msgid "%{result} from the position: neither side has enough material left to mate."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:244
+#: lib/alnasl_web/board_log_words.ex:259
 #, elixir-autogen, elixir-format
 msgid "%{result} from the result gesture: white king on %{white}, black king on %{black}, %{colour}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:283
+#: lib/alnasl_web/board_log_words.ex:298
 #, elixir-autogen, elixir-format
 msgid "%{result} set by itself: it is a fact of the position, and \"Offer mate and stalemate to the results site without waiting for me\" is on."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:304
+#: lib/alnasl_web/board_log_words.ex:319
 #, elixir-autogen, elixir-format
 msgid "%{result} set by the arbiter in OpenPairings (a command Alnasl fetched)%{was}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:311
+#: lib/alnasl_web/board_log_words.ex:326
 #, elixir-autogen, elixir-format
 msgid "%{result} set by the arbiter on the board's page%{was}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:297
+#: lib/alnasl_web/board_log_words.ex:312
 #, elixir-autogen, elixir-format
 msgid "%{result} stays a suggestion for the arbiter: \"Offer mate and stalemate to the results site without waiting for me\" is off."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:290
+#: lib/alnasl_web/board_log_words.ex:305
 #, elixir-autogen, elixir-format
 msgid "%{result} stays a suggestion for the arbiter: a gesture is never taken as a result by itself."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:279
+#: lib/alnasl_web/board_log_words.ex:294
 #, elixir-autogen, elixir-format
 msgid "%{result} suggested (%{why})."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:168
+#: lib/alnasl_web/board_log_words.ex:176
 #, elixir-autogen, elixir-format
 msgid "%{san} recognised."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:162
+#: lib/alnasl_web/board_log_words.ex:170
 #, elixir-autogen, elixir-format
 msgid "%{san} recognised: %{who} from %{from} to %{to}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:381
+#: lib/alnasl_web/board_log_words.ex:396
 #, elixir-autogen, elixir-format
 msgid "%{square}: %{before} replaced by %{after}"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:345
+#: lib/alnasl_web/board_log_words.ex:360
 #, elixir-autogen, elixir-format
 msgid "%{where} answered update %{seq} without applying it: %{why}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:359
+#: lib/alnasl_web/board_log_words.ex:374
 #, elixir-autogen, elixir-format
 msgid "%{where} could not be reached for update %{seq}; it is tried again (%{why})."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:352
+#: lib/alnasl_web/board_log_words.ex:367
 #, elixir-autogen, elixir-format
 msgid "%{where} refused update %{seq}: %{why}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:342
+#: lib/alnasl_web/board_log_words.ex:357
 #, elixir-autogen, elixir-format
 msgid "%{where} took update %{seq}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:445
+#: lib/alnasl_web/board_log_words.ex:460
 #, elixir-autogen, elixir-format
 msgid "(as the board suggested)"
 msgstr ""
@@ -10817,33 +10818,33 @@ msgstr ""
 msgid "(read turned round)"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:448
+#: lib/alnasl_web/board_log_words.ex:463
 #, elixir-autogen, elixir-format
 msgid "(the board suggested %{other})"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1749
+#: lib/alnasl_web/live/game_live.ex:1885
 #: lib/alnasl_web/live/setup_live.ex:3647
 #, elixir-autogen, elixir-format
 msgid "Board debug log"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:215
+#: lib/alnasl_web/board_log_words.ex:224
 #, elixir-autogen, elixir-format
 msgid "Clock pressed: Black's time stops, White's runs."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:217
+#: lib/alnasl_web/board_log_words.ex:226
 #, elixir-autogen, elixir-format
 msgid "Clock pressed: White's time stops, Black's runs."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1760
+#: lib/alnasl_web/live/game_live.ex:1896
 #, elixir-autogen, elixir-format
 msgid "Copied"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1761
+#: lib/alnasl_web/live/game_live.ex:1897
 #, elixir-autogen, elixir-format
 msgid "Copy"
 msgstr ""
@@ -10858,12 +10859,12 @@ msgstr ""
 msgid "Driver started: %{driver}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:421
+#: lib/alnasl_web/board_log_words.ex:436
 #, elixir-autogen, elixir-format
 msgid "Entered by hand."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:413
+#: lib/alnasl_web/board_log_words.ex:428
 #, elixir-autogen, elixir-format
 msgid "First read as %{read}, a piece set down beside its square, and put right."
 msgstr ""
@@ -10878,52 +10879,52 @@ msgstr ""
 msgid "For whoever knows live boards and wants to see the works: beside the board, on its page, everything the board did lately - every square that changed, the move Alnasl made of it and on what grounds, the clock, why a result was suggested or set, and what each destination answered. Shown to whoever may arbitrate there, never to spectators. The last %{n} lines of each board are kept in memory, also while this is off, and are gone with a restart."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:394
+#: lib/alnasl_web/board_log_words.ex:409
 #, elixir-autogen, elixir-format
 msgid "Held back: the board's memory is expected first."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:452
+#: lib/alnasl_web/board_log_words.ex:467
 #, elixir-autogen, elixir-format
 msgid "Lichess"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:199
+#: lib/alnasl_web/board_log_words.ex:208
 #, elixir-autogen, elixir-format
 msgid "Linked to round %{round}, board %{board}, game %{game} (%{plies} plies restored, %{status})."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:208
+#: lib/alnasl_web/board_log_words.ex:217
 #, elixir-autogen, elixir-format
 msgid "Not linked to any game: readings are not used."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:408
+#: lib/alnasl_web/board_log_words.ex:423
 #, elixir-autogen, elixir-format
 msgid "Not seen move by move: worked out from the squares; only this line of moves fits."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:402
+#: lib/alnasl_web/board_log_words.ex:417
 #, elixir-autogen, elixir-format
 msgid "Not seen: one of several lines of moves that fit the board was taken. Check it."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:405
+#: lib/alnasl_web/board_log_words.ex:420
 #, elixir-autogen, elixir-format
 msgid "Not seen: worked out after a gap in contact; only this line of moves fits."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:390
+#: lib/alnasl_web/board_log_words.ex:405
 #, elixir-autogen, elixir-format
 msgid "Not used: the board feeds no game."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:391
+#: lib/alnasl_web/board_log_words.ex:406
 #, elixir-autogen, elixir-format
 msgid "Not used: the game is over."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1788
+#: lib/alnasl_web/live/game_live.ex:1924
 #, elixir-autogen, elixir-format
 msgid "Nothing yet. Lift a piece."
 msgstr ""
@@ -10933,29 +10934,29 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:328
+#: lib/alnasl_web/board_log_words.ex:343
 #, elixir-autogen, elixir-format
 msgid "Queued for every destination: %{what} (%{count} ply, update %{seq})."
 msgid_plural "Queued for every destination: %{what} (%{count} plies, update %{seq})."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:1067
+#: lib/alnasl_web/words.ex:1113
 #, elixir-autogen, elixir-format
 msgid "Result %{result}, set by the arbiter in OpenPairings."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:435
+#: lib/alnasl_web/board_log_words.ex:450
 #, elixir-autogen, elixir-format
 msgid "Seen and legal, made while a piece stood unseen."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:438
+#: lib/alnasl_web/board_log_words.ex:453
 #, elixir-autogen, elixir-format
 msgid "Seen: the piece left one square and arrived on the other, and it is legal there."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:424
+#: lib/alnasl_web/board_log_words.ex:439
 #, elixir-autogen, elixir-format
 msgid "Seen; the promotion piece was not, so a queen is assumed."
 msgstr ""
@@ -10970,12 +10971,12 @@ msgstr ""
 msgid "Starting the driver again."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:418
+#: lib/alnasl_web/board_log_words.ex:433
 #, elixir-autogen, elixir-format
 msgid "Taken from the board's own memory."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1803
+#: lib/alnasl_web/live/game_live.ex:1939
 #, elixir-autogen, elixir-format
 msgid "Technical detail"
 msgstr ""
@@ -10992,52 +10993,52 @@ msgstr[1] ""
 msgid "The board says who it is: %{parts}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:222
+#: lib/alnasl_web/board_log_words.ex:231
 #, elixir-autogen, elixir-format
 msgid "The clock is started: Black's time runs."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:220
+#: lib/alnasl_web/board_log_words.ex:229
 #, elixir-autogen, elixir-format
 msgid "The clock is started: White's time runs."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:223
+#: lib/alnasl_web/board_log_words.ex:232
 #, elixir-autogen, elixir-format
 msgid "The clock is stopped."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:232
+#: lib/alnasl_web/board_log_words.ex:247
 #, elixir-autogen, elixir-format
 msgid "The clock is switched off or unplugged: no clock checks until it reports again."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:212
+#: lib/alnasl_web/board_log_words.ex:221
 #, elixir-autogen, elixir-format
 msgid "The clock reports."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:187
+#: lib/alnasl_web/board_log_words.ex:196
 #, elixir-autogen, elixir-format
 msgid "The game is cut back to %{keep} plies (%{reason}), then: %{moves}"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:195
+#: lib/alnasl_web/board_log_words.ex:204
 #, elixir-autogen, elixir-format
 msgid "The game starts over from the position on the board (a set-up position)."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:450
+#: lib/alnasl_web/board_log_words.ex:465
 #, elixir-autogen, elixir-format
 msgid "The results site"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:150
+#: lib/alnasl_web/board_log_words.ex:158
 #, elixir-autogen, elixir-format
 msgid "Tracker: %{status}."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:133
+#: lib/alnasl_web/board_log_words.ex:141
 #, elixir-autogen, elixir-format
 msgid "Tracker: a change on the board, waiting for it to stand still."
 msgstr ""
@@ -11047,8 +11048,8 @@ msgstr ""
 msgid "Tracker: following the game."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:143
-#: lib/alnasl_web/board_log_words.ex:146
+#: lib/alnasl_web/board_log_words.ex:151
+#: lib/alnasl_web/board_log_words.ex:154
 #, elixir-autogen, elixir-format
 msgid "Tracker: out of sync - %{why}."
 msgstr ""
@@ -11058,37 +11059,37 @@ msgstr ""
 msgid "Tracker: the kings stand in the centre (%{result}); waiting."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:137
+#: lib/alnasl_web/board_log_words.ex:145
 #, elixir-autogen, elixir-format
 msgid "Tracker: waiting for the starting position."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:179
+#: lib/alnasl_web/board_log_words.ex:187
 #, elixir-autogen, elixir-format
 msgid "a move read too early and revised"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:181
+#: lib/alnasl_web/board_log_words.ex:189
 #, elixir-autogen, elixir-format
 msgid "a move read wrong and put right"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:157
+#: lib/alnasl_web/board_log_words.ex:165
 #, elixir-autogen, elixir-format
 msgid "a piece"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:178
+#: lib/alnasl_web/board_log_words.ex:186
 #, elixir-autogen, elixir-format
 msgid "a takeback"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:240
+#: lib/alnasl_web/board_log_words.ex:255
 #, elixir-autogen, elixir-format
 msgid "both on dark squares (d4, e5): Black won"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:239
+#: lib/alnasl_web/board_log_words.ex:254
 #, elixir-autogen, elixir-format
 msgid "both on light squares (e4, d5): White won"
 msgstr ""
@@ -11103,37 +11104,37 @@ msgstr ""
 msgid "loop address %{a}"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:241
+#: lib/alnasl_web/board_log_words.ex:256
 #, elixir-autogen, elixir-format
 msgid "one on a light and one on a dark square: a draw"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:182
+#: lib/alnasl_web/board_log_words.ex:190
 #, elixir-autogen, elixir-format
 msgid "the arbiter"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:183
+#: lib/alnasl_web/board_log_words.ex:192
 #, elixir-autogen, elixir-format
 msgid "the board's memory"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:325
+#: lib/alnasl_web/board_log_words.ex:340
 #, elixir-autogen, elixir-format
 msgid "the change"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:322
+#: lib/alnasl_web/board_log_words.ex:337
 #, elixir-autogen, elixir-format
 msgid "the clocks, as they read now"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:180
+#: lib/alnasl_web/board_log_words.ex:188
 #, elixir-autogen, elixir-format
 msgid "the promotion piece set down"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:325
+#: lib/alnasl_web/board_log_words.ex:340
 #, elixir-autogen, elixir-format
 msgid "the whole game again"
 msgstr ""
@@ -11168,54 +11169,54 @@ msgstr ""
 msgid "Move it to %{to}? %{from} is then linked to nothing."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:723
+#: lib/alnasl_web/words.ex:737
 #, elixir-autogen, elixir-format
 msgid "%{count} move read back from the box's own recording of this board, from the starting position on. The game is whole again and sent that way."
 msgid_plural "%{count} moves read back from the box's own recording of this board, from the starting position on. The game is whole again and sent that way."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:731
+#: lib/alnasl_web/words.ex:745
 #, elixir-autogen, elixir-format
 msgid "The box's own recording of this board could not put the game back (%{reason})."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:644
+#: lib/alnasl_web/words.ex:658
 #, elixir-autogen, elixir-format
 msgid "it does not end where the board stands"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:643
+#: lib/alnasl_web/words.ex:657
 #, elixir-autogen, elixir-format
 msgid "no moves were recorded after it"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:642
+#: lib/alnasl_web/words.ex:656
 #, elixir-autogen, elixir-format
 msgid "no starting position was recorded"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:641
+#: lib/alnasl_web/words.ex:655
 #, elixir-autogen, elixir-format
 msgid "nothing was recorded"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1046
+#: lib/alnasl_web/words.ex:1092
 #, elixir-autogen, elixir-format
 msgid "%{name} is on no pairing: %{why}."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1027
+#: lib/alnasl_web/words.ex:1073
 #, elixir-autogen, elixir-format
 msgid "%{name} plays board %{board} of %{tournament}: its players are that pairing's."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1034
+#: lib/alnasl_web/words.ex:1080
 #, elixir-autogen, elixir-format
 msgid "%{name} put on board %{board} by hand."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1038
+#: lib/alnasl_web/words.ex:1084
 #, elixir-autogen, elixir-format
 msgid "%{name}: LiveChess has the players of board %{board} with the colours the other way round."
 msgstr ""
@@ -11225,13 +11226,13 @@ msgstr ""
 msgid "LiveChess"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1023
+#: lib/alnasl_web/words.ex:1069
 #, elixir-autogen, elixir-format
 msgid "LiveChess says the game ended %{result}."
 msgstr ""
 
 #: lib/alnasl_web/live/boards_live.ex:785
-#: lib/alnasl_web/words.ex:1052
+#: lib/alnasl_web/words.ex:1098
 #, elixir-autogen, elixir-format
 msgid "LiveChess says: forfeit (%{side})."
 msgstr ""
@@ -11271,17 +11272,17 @@ msgstr ""
 msgid "The colours are the other way round from the pairing."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:655
+#: lib/alnasl_web/words.ex:669
 #, elixir-autogen, elixir-format
 msgid "another LiveChess game has the same players"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:656
+#: lib/alnasl_web/words.ex:670
 #, elixir-autogen, elixir-format
 msgid "another board plays that pairing"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:663
+#: lib/alnasl_web/words.ex:677
 #, elixir-autogen, elixir-format
 msgid "both players"
 msgstr ""
@@ -11291,12 +11292,12 @@ msgstr ""
 msgid "match %{m}, board %{b}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:653
+#: lib/alnasl_web/words.ex:667
 #, elixir-autogen, elixir-format
 msgid "more than one pairing of the round has these players"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:650
+#: lib/alnasl_web/words.ex:664
 #, elixir-autogen, elixir-format
 msgid "no pairing of the round has these players"
 msgstr ""
@@ -11306,7 +11307,7 @@ msgstr ""
 msgid "round %{r}, game %{g}"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:657
+#: lib/alnasl_web/words.ex:671
 #, elixir-autogen, elixir-format
 msgid "the round has no pairings yet"
 msgstr ""
@@ -11362,12 +11363,12 @@ msgstr ""
 msgid "%{hall} is playing %{x}. Replace it with %{y} there?"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1527
+#: lib/alnasl_web/words.ex:1590
 #, elixir-autogen, elixir-format
 msgid "%{hall} played more than one tournament that had nothing to do with the others. It keeps %{kept}; %{aside} is set aside, games and all."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1519
+#: lib/alnasl_web/words.ex:1582
 #, elixir-autogen, elixir-format
 msgid "%{hall} plays %{to} now. %{from} is set aside there, games and all."
 msgstr ""
@@ -11382,7 +11383,7 @@ msgstr ""
 msgid "%{hall} plays %{y} now; its boards moved there. %{x} is set aside: its games, PGN and recordings stay, and Setup can switch back."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1511
+#: lib/alnasl_web/words.ex:1574
 #, elixir-autogen, elixir-format
 msgid "%{name} arrived for %{hall}, which plays something else. It waits in Setup until someone says what the hall plays."
 msgstr ""
@@ -11424,7 +11425,7 @@ msgstr ""
 msgid "Close them without a result and start fresh"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1536
+#: lib/alnasl_web/words.ex:1599
 #, elixir-autogen, elixir-format
 msgid "Could not check which tournament each hall plays: %{reason}"
 msgstr ""
@@ -11619,12 +11620,12 @@ msgstr ""
 msgid "Type the PIN: from another machine it is asked again before installing."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1630
+#: lib/alnasl_web/words.ex:1693
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started from %{from}, with games in progress."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1636
+#: lib/alnasl_web/words.ex:1699
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started from %{from}."
 msgstr ""
@@ -11644,22 +11645,22 @@ msgstr ""
 msgid "or update by hand with:"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:996
+#: lib/alnasl_web/words.ex:1042
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game starts from the position on the board: %{fen}"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1687
+#: lib/alnasl_web/live/game_live.ex:1823
 #, elixir-autogen, elixir-format
 msgid "Start from this position"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:528
+#: lib/alnasl_web/live/game_live.ex:621
 #, elixir-autogen, elixir-format
 msgid "That position cannot be played: each side needs one king."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1660
+#: lib/alnasl_web/live/game_live.ex:1796
 #, elixir-autogen, elixir-format
 msgid "The board does not show the position this game starts from"
 msgstr ""
@@ -11669,22 +11670,22 @@ msgstr ""
 msgid "The board does not show the position this game starts from."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:394
+#: lib/alnasl_web/words.ex:408
 #, elixir-autogen, elixir-format
 msgid "The board seems to be turned round (White's pieces at the far end). The squares below are named as if it were turned back:"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:523
+#: lib/alnasl_web/live/game_live.ex:616
 #, elixir-autogen, elixir-format
 msgid "The game starts from the position on the board, White to move. The half of the clock that runs now is White's."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:981
+#: lib/alnasl_web/words.ex:1027
 #, elixir-autogen, elixir-format
 msgid "The pieces are not set up as the game starts. The box does not begin the game from them: put them right, or start from this position on the board page."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:986
+#: lib/alnasl_web/words.ex:1032
 #, elixir-autogen, elixir-format
 msgid "The pieces are put right: the first move starts the game."
 msgstr ""
@@ -11694,17 +11695,17 @@ msgstr ""
 msgid "The position this game starts from is on the board. The first move starts the game."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:990
+#: lib/alnasl_web/words.ex:1036
 #, elixir-autogen, elixir-format
 msgid "This game had a starting position set up wrong (taken from the board by an earlier version), and no moves: it starts from the normal starting position again."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:3018
+#: lib/alnasl_web/live/game_live.ex:3161
 #, elixir-autogen, elixir-format
 msgid "This is not the starting position: %{unusual}%{more} Start the game from it anyway, White to move? The half of the clock that runs from then on is White's."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1675
+#: lib/alnasl_web/live/game_live.ex:1811
 #, elixir-autogen, elixir-format
 msgid "To start from this position anyway, turn the board round first (\"Turn the board round\" under the tools)."
 msgstr ""
@@ -11731,73 +11732,73 @@ msgid_plural "The board handed over its own memory again: %{count} events. It wa
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/words.ex:621
+#: lib/alnasl_web/words.ex:635
 #, elixir-autogen, elixir-format
 msgid "from the box's recording"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:882
+#: lib/alnasl_web/words.ex:922
 #, elixir-autogen, elixir-format
 msgid "%{move} is only possible with %{square} empty, where the %{piece} not detected is assumed. Nothing added; the arbiter decides."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:374
+#: lib/alnasl_web/words.ex:388
 #, elixir-autogen, elixir-format
 msgid "%{move} needs %{square} empty, where the %{piece} is assumed"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:874
+#: lib/alnasl_web/words.ex:914
 #, elixir-autogen, elixir-format
 msgid "%{square} %{piece} not detected at the start; the game went on, so it is assumed to be there."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:483
+#: lib/alnasl_web/words.ex:497
 #, elixir-autogen, elixir-format
 msgid "%{square} %{piece} not detected; assumed to be there"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:891
+#: lib/alnasl_web/words.ex:931
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: %{squares} not detected, the game goes on as if there."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:897
+#: lib/alnasl_web/words.ex:937
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game was played without %{squares} (odds); it starts from %{fen}."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:565
-#: lib/alnasl_web/live/game_live.ex:589
+#: lib/alnasl_web/live/game_live.ex:658
+#: lib/alnasl_web/live/game_live.ex:682
 #, elixir-autogen, elixir-format
 msgid "No piece is missing from the start of this game any more."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:560
+#: lib/alnasl_web/live/game_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "Noted: the piece was not detected, and the game goes on as if it stood there."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:582
+#: lib/alnasl_web/live/game_live.ex:675
 #, elixir-autogen, elixir-format
 msgid "Nothing changed: without that piece, move %{n} (%{move}) is not legal, so the game cannot have been played without it."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1631
+#: lib/alnasl_web/live/game_live.ex:1767
 #, elixir-autogen, elixir-format
 msgid "Piece not detected"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1642
+#: lib/alnasl_web/live/game_live.ex:1778
 #, elixir-autogen, elixir-format
 msgid "Played without this piece (odds)"
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:427
+#: lib/alnasl_web/board_log_words.ex:442
 #, elixir-autogen, elixir-format
 msgid "Takes the piece that was not detected but assumed there. The board saw a piece arrive on an empty square, which reads the same: check it."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:432
+#: lib/alnasl_web/board_log_words.ex:447
 #, elixir-autogen, elixir-format
 msgid "Takes the piece that was not detected but assumed there: check it."
 msgstr ""
@@ -11807,37 +11808,37 @@ msgstr ""
 msgid "That move is only possible if %{square} is empty, and the game takes the piece that was not detected there to be standing on it. Nothing was added to the game. If the game was in fact played without that piece, choose \"Played without this piece (odds)\" below; otherwise put the piece back."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1610
+#: lib/alnasl_web/live/game_live.ex:1746
 #, elixir-autogen, elixir-format
 msgid "The board never showed this piece on its starting square. The game was followed as if it stood there: it is put back when it appears there, and a move by it counts when it appears where it can go."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:576
+#: lib/alnasl_web/live/game_live.ex:669
 #, elixir-autogen, elixir-format
 msgid "The game now starts without that piece. Its moves are kept, and the results site, OpenPairings and the PGN file get the new start."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1637
+#: lib/alnasl_web/live/game_live.ex:1773
 #, elixir-autogen, elixir-format
 msgid "The game was played without this piece, as an odds game? The game then starts from the starting position without it, and keeps its moves if they are all legal from there. The results site, OpenPairings and the PGN file get the new start."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1626
+#: lib/alnasl_web/live/game_live.ex:1762
 #, elixir-autogen, elixir-format
 msgid "The piece stood on its square and the board did not detect it? The game goes on as if it stands there, and this note stays."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1616
+#: lib/alnasl_web/live/game_live.ex:1752
 #, elixir-autogen, elixir-format
 msgid "You said the piece was there but not detected."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:624
+#: lib/alnasl_web/words.ex:638
 #, elixir-autogen, elixir-format
 msgid "or a move to an empty square"
 msgstr ""
 
-#: lib/alnasl_web/words.ex:623
+#: lib/alnasl_web/words.ex:637
 #, elixir-autogen, elixir-format
 msgid "took a piece not detected: check"
 msgstr ""
@@ -11862,17 +11863,17 @@ msgstr ""
 msgid "The line to the board went: the program that reads the serial port stopped. Opening it again."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:913
+#: lib/alnasl_web/words.ex:953
 #, elixir-autogen, elixir-format
 msgid "%{piece} on %{square} lifted and put back (%{seconds} s). Move %{move}, Black to move."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:919
+#: lib/alnasl_web/words.ex:959
 #, elixir-autogen, elixir-format
 msgid "%{piece} on %{square} lifted and put back (%{seconds} s). Move %{move}, White to move."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:1737
+#: lib/alnasl_web/words.ex:1800
 #, elixir-autogen, elixir-format
 msgid "Lifted and put back"
 msgstr ""
@@ -11931,7 +11932,7 @@ msgstr ""
 msgid "A square seems dead"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1722
+#: lib/alnasl_web/live/game_live.ex:1858
 #, elixir-autogen, elixir-format
 msgid "About this board"
 msgstr ""
@@ -11941,13 +11942,13 @@ msgstr ""
 msgid "Another board on this port"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2537
+#: lib/alnasl_web/live/game_live.ex:2680
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: change the result to %{r}?"
 msgstr ""
 
 #: lib/alnasl_web/components/attention_components.ex:86
-#: lib/alnasl_web/live/game_live.ex:2540
+#: lib/alnasl_web/live/game_live.ex:2683
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: finish the game as %{r}?"
 msgstr ""
@@ -11983,7 +11984,7 @@ msgstr ""
 msgid "Every board at once, in the order they were connected in."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1728
+#: lib/alnasl_web/live/game_live.ex:1864
 #, elixir-autogen, elixir-format
 msgid "Fix"
 msgstr ""
@@ -12004,7 +12005,7 @@ msgstr ""
 msgid "Give every board, in the order they were connected, consecutive table numbers - and link each to that board of round %{n}?"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1973
+#: lib/alnasl_web/live/game_live.ex:2109
 #, elixir-autogen, elixir-format
 msgid "In blue: a piece picked up and returned to its square. The board cannot tell why, and does not see a touch without a lift."
 msgstr ""
@@ -12019,7 +12020,7 @@ msgstr ""
 msgid "Needs you (%{count})"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1218
+#: lib/alnasl_web/live/game_live.ex:1311
 #, elixir-autogen, elixir-format
 msgid "Next board needing you: %{n}"
 msgstr ""
@@ -12106,7 +12107,7 @@ msgstr ""
 msgid "Setting up the hall"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1403
+#: lib/alnasl_web/live/game_live.ex:1496
 #, elixir-autogen, elixir-format
 msgid "Show what the board reads"
 msgstr ""
@@ -12156,7 +12157,7 @@ msgstr ""
 msgid "The moves go on, their times do not. Check the clock and its cable."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1396
+#: lib/alnasl_web/live/game_live.ex:1489
 #, elixir-autogen, elixir-format
 msgid "The outlined squares are where the board and the game differ."
 msgstr ""
@@ -12188,7 +12189,7 @@ msgid_plural "and %{count} more things"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/game_live.ex:1220
+#: lib/alnasl_web/live/game_live.ex:1313
 #, elixir-autogen, elixir-format
 msgid "Next: %{n}"
 msgstr ""
@@ -12379,7 +12380,7 @@ msgstr ""
 msgid "who plays"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:2275
+#: lib/alnasl_web/live/game_live.ex:2411
 #, elixir-autogen, elixir-format
 msgid "More repair tools (start from a position, pause sending) are part of the advanced features."
 msgstr "More repair tools (start from a position, pause sending) are part of the advanced features."
@@ -12411,12 +12412,12 @@ msgstr ""
 msgid "Accepting keeps the moves and gives each game the names of the pairing as it is now - a colour switch, a corrected name. A board whose game is no longer in the pairing stays for you, on its own page."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:969
+#: lib/alnasl_web/words.ex:1015
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the clock is read the other way round from now on."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:966
+#: lib/alnasl_web/words.ex:1012
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the moves are complete, no move is missing."
 msgstr ""
@@ -12426,12 +12427,12 @@ msgstr ""
 msgid "As many boards as OpenPairings has in the round. Boards, \"Add a board\": choose the port the cable is in and press Add. A chain of boards on one cable is found board by board, up to twelve."
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1516
+#: lib/alnasl_web/live/boards_live.ex:1518
 #, elixir-autogen, elixir-format
 msgid "Details"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1589
+#: lib/alnasl_web/live/game_live.ex:1725
 #, elixir-autogen, elixir-format
 msgid "Every move of the game is in the list? The warning goes, and a move missed from now on is still noticed."
 msgstr ""
@@ -12443,7 +12444,7 @@ msgid_plural "Keep the moves of %{count} games and give them the names of their 
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/boards_live.ex:1483
+#: lib/alnasl_web/live/boards_live.ex:1485
 #, elixir-autogen, elixir-format
 msgid "No serial number on the loop: see the note above the table."
 msgstr ""
@@ -12453,7 +12454,7 @@ msgstr ""
 msgid "Not linked to a game yet"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:537
+#: lib/alnasl_web/live/game_live.ex:630
 #, elixir-autogen, elixir-format
 msgid "Noted: no move is missing."
 msgstr ""
@@ -12465,47 +12466,47 @@ msgid_plural "OpenPairings has %{count} boards in round %{round}; this box reads
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/alnasl_web/live/game_live.ex:547
+#: lib/alnasl_web/live/game_live.ex:640
 #, elixir-autogen, elixir-format
 msgid "The clock is read the other way round from now on."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:226
+#: lib/alnasl_web/board_log_words.ex:236
 #, elixir-autogen, elixir-format
 msgid "The clock showed which half is White's: the one it calls Black's. Kept for next time."
 msgstr ""
 
-#: lib/alnasl_web/board_log_words.ex:229
+#: lib/alnasl_web/board_log_words.ex:242
 #, elixir-autogen, elixir-format
 msgid "The clock showed which half is White's: the one it calls White's. Kept for next time."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1579
+#: lib/alnasl_web/live/game_live.ex:1715
 #, elixir-autogen, elixir-format
 msgid "The clock was pressed more often than moves were read. Compare the moves below with the game on the board. If they are all there, say so: the presses are counted again from here."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1594
+#: lib/alnasl_web/live/game_live.ex:1730
 #, elixir-autogen, elixir-format
 msgid "The moves are complete"
 msgstr ""
 
-#: lib/alnasl_web/live/boards_live.ex:1435
+#: lib/alnasl_web/live/boards_live.ex:1437
 #, elixir-autogen, elixir-format
 msgid "These boards do not say their serial number on a loop. Plug each into a port of its own once, and the box knows it by its serial number from then on."
 msgstr ""
 
-#: lib/alnasl_web/words.ex:961
+#: lib/alnasl_web/words.ex:1007
 #, elixir-autogen, elixir-format
 msgid "This clock stands the other way from the rest of the hall. The box follows the clock; check that it is meant to."
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1392
+#: lib/alnasl_web/live/game_live.ex:1485
 #, elixir-autogen, elixir-format
 msgid "Turn the clock round"
 msgstr ""
 
-#: lib/alnasl_web/live/game_live.ex:1388
+#: lib/alnasl_web/live/game_live.ex:1481
 #, elixir-autogen, elixir-format
 msgid "White's time shows on Black's side? The clock is read the other way round from now on, the times of the moves since it was last decided are swapped, and this board remembers it."
 msgstr ""
@@ -12520,4 +12521,137 @@ msgstr ""
 #: lib/alnasl_web/live/round_live.ex:1770
 #, elixir-autogen, elixir-format
 msgid "unknown"
+msgstr ""
+
+#: lib/alnasl_web/words.ex:1152
+#, elixir-autogen, elixir-format
+msgid "Arbiter in Alnasl: the game ended after ply %{keep}; the move after it was taken off."
+msgid_plural "Arbiter in Alnasl: the game ended after ply %{keep}; the %{count} moves after it were taken off."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/words.ex:1161
+#, elixir-autogen, elixir-format
+msgid "Arbiter in Alnasl: the move taken off was put back."
+msgid_plural "Arbiter in Alnasl: the %{count} moves taken off were put back."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/live/game_live.ex:1576
+#, elixir-autogen, elixir-format
+msgid "One move was taken off the end of this game."
+msgid_plural "%{count} moves were taken off the end of this game."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/live/game_live.ex:1582
+#, elixir-autogen, elixir-format
+msgid "Put them back"
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:1559
+#, elixir-autogen, elixir-format
+msgid "Takes off the move after %{move}."
+msgid_plural "Takes off the %{count} moves after %{move}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/words.ex:340
+#, elixir-autogen, elixir-format
+msgid "The board is being cleared"
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:1556
+#: lib/alnasl_web/live/game_live.ex:3244
+#, elixir-autogen, elixir-format
+msgid "The game ended here"
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:262
+#, elixir-autogen, elixir-format
+msgid "The game ends after %{move}: the move after it is taken off, and the game is sent again to the results site and the pairing program. It can be put back until the game changes. Go on?"
+msgid_plural "The game ends after %{move}: the %{count} moves after it are taken off, and the game is sent again to the results site and the pairing program. They can be put back until the game changes. Go on?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/live/game_live.ex:444
+#, elixir-autogen, elixir-format
+msgid "The game ends after move %{move} now; the move after it was taken off and the game sent again. Set the result below."
+msgid_plural "The game ends after move %{move} now; the %{count} moves after it were taken off and the game sent again. Set the result below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/alnasl_web/words.ex:341
+#, elixir-autogen, elixir-format
+msgid "The game ends with its last move: what the pieces do after it is not added. Set the result below. If the game is in fact still going on, put the position back, or add the move by hand."
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:487
+#, elixir-autogen, elixir-format
+msgid "The game has changed since, so the moves cannot simply go back on."
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:464
+#, elixir-autogen, elixir-format
+msgid "The game has changed since: pick the move again."
+msgstr ""
+
+#: lib/alnasl_web/words.ex:977
+#, elixir-autogen, elixir-format
+msgid "The last move, never pressed for, was the first piece of the board being cleared: it came off again."
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:478
+#, elixir-autogen, elixir-format
+msgid "The moves are back, and the game was sent again."
+msgstr ""
+
+#: lib/alnasl_web/board_log_words.ex:133
+#, elixir-autogen, elixir-format
+msgid "Tracker: the board is being cleared; nothing more is added to the game."
+msgstr ""
+
+#: lib/alnasl_web/board_log_words.ex:191
+#, elixir-autogen, elixir-format
+msgid "the board being cleared: that move was the first piece put away"
+msgstr ""
+
+#: lib/alnasl_web/words.ex:788
+#, elixir-autogen, elixir-format
+msgid "OpenPairings has the result %{result}, and the game was closed with it - while moves were still being made on the board. Check that it is the right board."
+msgstr ""
+
+#: lib/alnasl_web/words.ex:782
+#, elixir-autogen, elixir-format
+msgid "OpenPairings has the result %{result}: the game is closed with it."
+msgstr ""
+
+#: lib/alnasl_web/words.ex:347
+#, elixir-autogen, elixir-format
+msgid "The board no longer follows the game - did it end?"
+msgstr ""
+
+#: lib/alnasl_web/words.ex:802
+#, elixir-autogen, elixir-format
+msgid "The board no longer follows the game: it went back before moves the clock was pressed for. The game was gone over, or it is not over - the moves stand, and nothing more is added."
+msgstr ""
+
+#: lib/alnasl_web/words.ex:348
+#, elixir-autogen, elixir-format
+msgid "The board went back before moves the clock was pressed for, and nobody pressed it since: the game being gone over, by the look of it. The moves stand as they were pressed for, and nothing the board shows now is added. Set the result below; if the game ended earlier, pick its last move in the list first. If the game is in fact still going on, put the position back and press the clock."
+msgstr ""
+
+#: lib/alnasl_web/words.ex:795
+#, elixir-autogen, elixir-format
+msgid "The result %{result} was taken away in OpenPairings: the game is open again, as it was. Nothing is added until a move is pressed for."
+msgstr ""
+
+#: lib/alnasl_web/live/game_live.ex:2575
+#, elixir-autogen, elixir-format
+msgid "The result in OpenPairings: %{result}. It closed the game here: the board is no longer read for it, and nothing it shows now changes it. It is changed in OpenPairings; taken away there, the game is open here again."
+msgstr ""
+
+#: lib/alnasl_web/board_log_words.ex:136
+#, elixir-autogen, elixir-format
+msgid "Tracker: the board went back before moves the clock was pressed for; the game is being gone over, and nothing more is added."
 msgstr ""

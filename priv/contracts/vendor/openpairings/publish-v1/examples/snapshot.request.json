@@ -56,6 +56,7 @@
       "results": true,
       "standings": true,
       "standings_top": 10,
+      "live_per_page": 4,
       "page_seconds": 15,
       "hold_new_round": true,
       "announcement": "Round 3 starts at 14:00."

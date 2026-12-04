@@ -3147,6 +3147,17 @@ tr.sought td:first-child {
   justify-content: center;
 }
 
+/* "The game ended here", under the move picked. */
+.end-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
 /* --- theme picker ---------------------------------------------------------- */
 
 .theme-picker-item {

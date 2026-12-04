@@ -47,7 +47,7 @@ De regel onder de balk, de pagina Borden, de pagina Live en "Klaar voor ronde N?
 
 ### Wat naar OpenPairings teruggaat {#goes-back}
 
-Per partij: de zetten, de klokken, de PGN en het resultaat dat het bord zag, met hoeveel zetten Alnasl afgeleid of geraden heeft. Het staat daar naast de paring, in het rood als het verschilt van het resultaat dat de arbiter invoerde. Een bord voert nooit een resultaat in.
+Per partij: de zetten, de klokken, de PGN en het resultaat dat het bord zag, met hoeveel zetten Alnasl afgeleid of geraden heeft. Het staat daar naast de paring, in het rood als het verschilt van het resultaat dat de arbiter invoerde. Een bord voert nooit een resultaat in. Heeft de arbiter er een ingevoerd, dan wordt de partij ermee afgesloten op de box, en dat resultaat gaat terug ([Een uitslag ingevoerd in OpenPairings](04-following-games.md#official-result)).
 
 
 ### De borden sturen vanuit OpenPairings en Manubrium {#live-board-control}

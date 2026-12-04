@@ -129,6 +129,14 @@ defmodule AlnaslWeb.BoardLogWords do
               result: result
             )
 
+          :clearing ->
+            gettext("Tracker: the board is being cleared; nothing more is added to the game.")
+
+          :analysis ->
+            gettext(
+              "Tracker: the board went back before moves the clock was pressed for; the game is being gone over, and nothing more is added."
+            )
+
           _other ->
             gettext("Tracker: a change on the board, waiting for it to stand still.")
         end
@@ -180,6 +188,7 @@ defmodule AlnaslWeb.BoardLogWords do
         :promotion -> gettext("the promotion piece set down")
         :misread -> gettext("a move read wrong and put right")
         :arbiter -> gettext("the arbiter")
+        :cleared -> gettext("the board being cleared: that move was the first piece put away")
         :memory -> gettext("the board's memory")
         other -> to_string(other)
       end

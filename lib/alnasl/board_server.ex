@@ -1473,16 +1473,37 @@ defmodule Alnasl.BoardServer do
     state = advance(state, t)
     t = max(t, state.last_t)
 
-    if state.held? do
+    cond do
+      state.held? ->
+        hold_back(state, event)
+
+      state.game.status == "finished" ->
+        finished(state, t, event)
+
+      true ->
+        playing(state, t, event)
+    end
+  end
+
+  # A finished game is finished, whatever the board or the clock does: the
+  # clock is still shown, but nothing it does reaches the game - a press
+  # after the result, over a board being gone over, made moves of it. Not
+  # the tracker either: the game opened again (`repair(:reopen)`) is where
+  # it was when it closed.
+  defp finished(state, t, event) do
+    {session, events} = Session.handle(state.session, t, event)
+    session = %{session | tracker: state.session.tracker}
+    events = Enum.filter(events, &match?({:clock, _}, &1))
+    apply_events(%{state | session: session, last_t: t}, events, t)
+  end
+
+  defp playing(state, t, event) do
+    {session, events} = Session.handle(state.session, t, event)
+
+    if state.hold != nil and reconstructs?(events) do
       hold_back(state, event)
     else
-      {session, events} = Session.handle(state.session, t, event)
-
-      if state.hold != nil and reconstructs?(events) do
-        hold_back(state, event)
-      else
-        apply_events(%{state | session: session, last_t: t}, events, t)
-      end
+      apply_events(%{state | session: session, last_t: t}, events, t)
     end
   end
 
@@ -1734,6 +1755,19 @@ defmodule Alnasl.BoardServer do
     %{state | alarmed?: false}
   end
 
+  # The board gone back before moves the clock was pressed for: said once
+  # for each length of the game, however often the board comes and goes.
+  defp log_status(state, :settling, :analysis) do
+    count = length(state.session.tracker.plies)
+
+    if Map.get(state, :left_game) == count do
+      state
+    else
+      Log.add(:warn, "board.left_game", %{plies: count}, ref(state))
+      Map.put(state, :left_game, count)
+    end
+  end
+
   defp log_status(state, _status, _detail), do: state
 
   # A result the board suggests. Kept for the arbiter; sent on by itself only
@@ -1955,6 +1989,43 @@ defmodule Alnasl.BoardServer do
     tracked(state, t, &Tracker.undo(&1, t), "repair.undo", %{move: last})
   end
 
+  # "The game ended here": the moves after the first `keep` come off -
+  # pieces put away after the game, read as moves. The reply carries them
+  # as they were stored, for `:put_back`.
+  defp repair(state, :end_at, keep, t) do
+    count = length(state.session.tracker.plies)
+
+    if is_integer(keep) and keep >= 1 and keep < count do
+      removed = state.game.plies |> Jason.decode!() |> Enum.drop(keep)
+
+      {:ok, state} =
+        tracked(state, t, &Tracker.undo(&1, t, count - keep), "repair.ended_here", %{
+          keep: keep,
+          removed: count - keep
+        })
+
+      {{:ok, removed}, state}
+    else
+      {{:error, :no_such_move}, state}
+    end
+  end
+
+  # And back: while the game is still where the cut left it.
+  defp repair(state, :put_back, {keep, removed}, t) do
+    current = Jason.decode!(state.game.plies)
+    whole = Games.plies(%{state.game | plies: Jason.encode!(current ++ removed)})
+
+    with true <- length(state.session.tracker.plies) == keep or {:error, :changed},
+         {:ok, tracker} <- Tracker.put_back(state.session.tracker, t, whole),
+         {:ok, game} <- Games.uncut(state.game, keep, removed) do
+      Log.add(:info, "repair.put_back", %{moves: length(removed), by: "arbiter"}, ref(state))
+      state = %{state | game: game, session: %{state.session | tracker: tracker}}
+      {:ok, enqueue(state, t, true)}
+    else
+      _changed -> {{:error, :changed}, state}
+    end
+  end
+
   defp repair(state, :append, sans, t) do
     case Tracker.append(state.session.tracker, t, sans) do
       {:ok, result} -> tracked(state, t, fn _tr -> result end, "repair.append", %{moves: sans})
@@ -2104,6 +2175,10 @@ defmodule Alnasl.BoardServer do
   defp repair(state, :result, result, t) when is_binary(result),
     do: repair(state, :result, {result, "arbiter"}, t)
 
+  defp repair(%{game: %{official: official}} = state, :result, {result, _by}, _t)
+       when is_binary(official) and result != state.game.result,
+       do: {{:error, :official}, state}
+
   defp repair(state, :result, {result, by}, t) do
     if result in Alnasl.Games.Game.results() do
       dbg(state, :result, "result.by_hand", %{
@@ -2187,6 +2262,41 @@ defmodule Alnasl.BoardServer do
     {:ok, state |> enqueue(t, true) |> refeed() |> hand_clock()}
   end
 
+  # The pairing program's result for this game (`Alnasl.Boards.official/2`):
+  # the game closes with it, and the board is no longer read for it. Gone
+  # again, the game opens as it was, and the tracker waits for a move pressed
+  # for before it adds anything (`Alnasl.Tracker.part/1`): the board has
+  # usually been gone over, or cleared, in the meantime.
+  defp repair(%{game: %{id: id}} = state, :official, {game_id, _raw}, _t) when id != game_id,
+    do: {{:error, :other_game}, state}
+
+  defp repair(%{game: %{official: raw}} = state, :official, {_id, raw}, _t),
+    do: {{:ok, state.game}, state}
+
+  defp repair(state, :official, {_id, nil}, t) do
+    Log.add(:warn, "result.official_removed", %{result: state.game.official}, ref(state))
+    tracker = Tracker.part(state.session.tracker)
+
+    state = %{
+      state
+      | game: Games.reopen_official(state.game),
+        session: %{state.session | tracker: tracker}
+    }
+
+    state = state |> enqueue(t, true) |> refeed()
+    {{:ok, state.game}, state}
+  end
+
+  # Finished already as that result closes it: written down, nothing sent.
+  defp repair(state, :official, {_id, raw}, t) do
+    if Games.closed_as?(state.game, raw) do
+      game = Games.close_official(state.game, raw)
+      {{:ok, game}, %{state | game: game, warning: nil}}
+    else
+      close_official(state, raw, t)
+    end
+  end
+
   defp repair(state, :reopen, _args, t) do
     Log.add(:info, "result.reopened", %{}, ref(state))
     state = %{state | game: Games.reopen(state.game)}
@@ -2242,6 +2352,19 @@ defmodule Alnasl.BoardServer do
   end
 
   defp repair(state, _unknown, _args, _t), do: {{:error, :unknown}, state}
+
+  defp close_official(state, raw, t) do
+    if Games.being_played?(state.game, System.os_time(:millisecond)),
+      do: Log.add(:warn, "result.official_early", %{result: raw}, ref(state)),
+      else: Log.add(:info, "result.official", %{result: raw}, ref(state))
+
+    dbg(state, :result, "result.official", %{result: raw, suggestion: state.game.suggestion})
+
+    state =
+      enqueue(%{state | game: Games.close_official(state.game, raw), warning: nil}, t, false)
+
+    {{:ok, state.game}, state}
+  end
 
   defp names(pieces), do: Enum.map_join(pieces, " ", &Position.square_name(&1.square))
 
@@ -2569,6 +2692,7 @@ defmodule Alnasl.BoardServer do
         suggestion: game.suggestion,
         paused: game.paused,
         game_status: game.status,
+        official: game.official,
         game_id: game.id,
         game_no: game.game_no,
         local: game.local,
