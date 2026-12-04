@@ -57,6 +57,12 @@ Een klok die zijn tijden nog niet gemeld heeft (een DGT 3000 op een kabelketting
 
 Een speler die een stuk neerzet, het terugneemt en iets anders speelt voor hij de klok indrukt, heeft de tweede zet gespeeld, niet de eerste. Zolang de eigen klok van de speler aan zet nog loopt, mag hij de laatste zet nog veranderen: het stuk terugzetten, of het naar een ander veld verplaatsen, vervangt die zet zonder waarschuwing, zonder zet buiten de beurt en zonder geraden zet. De uitslagensite toont de zet die die seconden stond en dan de gespeelde, zoals bij elke teruggenomen zet. Na de druk op de klok staat de zet. Zonder klok verandert er niets: een zet staat zodra hij stilstaat.
 
+### Het einde van een partij, en de stukken die opgeruimd worden {#clearing-up}
+
+Een zet waarvoor de klok ingedrukt werd, wordt nooit veranderd door wat de stukken daarna doen. Alleen jij kunt hem veranderen, op de pagina van het bord; een bord dat precies teruggezet wordt zoals het een of twee zetten geleden stond, blijft een teruggenomen zet. Een zet die op het verkeerde veld gelezen werd, wordt nog altijd rechtgezet, maar pas als de klok ingedrukt werd voor de zetten die het tonen.
+
+Een partij kan eindigen voor iemand de klok indrukt: een mat, een pat, een zet en een handdruk. Eén zet waarvoor niemand drukte, van de kant wiens klok loopt, telt zodra hij drie seconden stond. Wat die kant daarna doet (nog een stuk verzet, pionnen terug naar hun beginveld, koningen naar het centrum) is het bord dat opgeruimd wordt: er wordt niets meer aan de partij toegevoegd, en de pagina van het bord zegt "Het bord wordt opgeruimd". Een zet die nog geen drie seconden stond toen het opruimen begon, was het eerste stuk dat opgeruimd werd, en gaat er weer af. Na een mat of een pat is niets nog een zet. De koningen in het centrum worden nog altijd gelezen als de uitslag die de spelers aangeven. Loopt de partij in werkelijkheid nog, zet de stelling dan terug, of voeg de zet met de hand toe.
+
 ## Een partij die de klok start {#clock-starts}
 
 De klok indrukken start de partij vanuit wat er op het bord staat, niet alleen vanuit de beginstelling. Wordt de klok gestart (of ingedrukt) boven een partij zonder zet, op een bord dat iets anders toont, dan geeft Alnasl zichzelf twee seconden om een eerste zet te zien die het begrijpt, en dan:
@@ -174,6 +180,7 @@ Op de pagina van het bord.
 - **De zetten op het bord spelen.** Tik een stuk aan, dan het veld waar het heen gaat; alleen geldige zetten worden aangenomen, en een pion op de laatste rij vraagt welk stuk hij wordt. "Zetten achteraan toevoegen" zet elke zet in "Toe te voegen zetten, in volgorde"; "Zet n wijzigen" (zodra je onder "Een zet ongedaan maken of wijzigen" een zetnummer hebt opgegeven) zet hem in "Hoort te zijn". Er verandert niets aan de partij tot je op de knop onder het bord drukt, of op die van het formulier. "Eén zet terug" haalt de laatste zet die je erop zette er weer af.
 - **De zetten typen** van het partijformulier, zoals `Pf3 Pc6 Lb5`. Typen en aantikken vullen hetzelfde veld, dus je kunt ze door elkaar gebruiken.
 - **Laatste zet ongedaan maken** en **Een zet wijzigen.** De kopie van de toeschouwers wordt ook verbeterd.
+- **Hier eindigde de partij.** Kies een zet in de lijst (aantikken, of met de pijltjestoetsen) en de knop verschijnt onder het bord. Elke zet daarna gaat eraf, na een vraag die zegt hoeveel, en de partij wordt opnieuw verstuurd naar de uitslagensite en het paringsprogramma; daarna volgt de uitslag, onderaan de pagina. "Zet ze terug" maakt het ongedaan, zolang de partij intussen niet veranderd is. Het werkt ook voor een afgesloten partij, en voor een partij die geen bord leest.
 - **Starten vanuit een stelling**, voor een hervatte partij, of als niets anders helpt.
 - **Versturen pauzeren.** Het bord wordt gevolgd, maar er gaat niets weg tot je hervat.
 

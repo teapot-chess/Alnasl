@@ -335,6 +335,20 @@ defmodule AlnaslWeb.Words do
       {gettext("The kings are in the centre"),
        gettext("The players signal a result: %{result}. Confirm it below.", result: result)}
 
+  def state_help(:settling, :clearing),
+    do:
+      {gettext("The board is being cleared"),
+       gettext(
+         "The game ends with its last move: what the pieces do after it is not added. Set the result below. If the game is in fact still going on, put the position back, or add the move by hand."
+       )}
+
+  def state_help(:settling, :analysis),
+    do:
+      {gettext("The board no longer follows the game - did it end?"),
+       gettext(
+         "The board went back before moves the clock was pressed for, and nobody pressed it since: the game being gone over, by the look of it. The moves stand as they were pressed for, and nothing the board shows now is added. Set the result below; if the game ended earlier, pick its last move in the list first. If the game is in fact still going on, put the position back and press the clock."
+       )}
+
   def state_help(:settling, _detail),
     do: {gettext("A hand is over the board"), gettext("The position is not a finished move yet.")}
 
@@ -763,6 +777,12 @@ defmodule AlnaslWeb.Words do
 
   defp log("board.resumed", _d), do: gettext("Back in sync.")
 
+  defp log("board.left_game", _d),
+    do:
+      gettext(
+        "The board no longer follows the game: it went back before moves the clock was pressed for. The game was gone over, or it is not over - the moves stand, and nothing more is added."
+      )
+
   defp log("move.out_of_turn", %{"colour" => "b"} = d),
     do:
       gettext(
@@ -932,6 +952,12 @@ defmodule AlnaslWeb.Words do
   defp log("move.corrected", %{"reason" => "promotion"} = d),
     do: gettext("The promotion piece was put on the board: %{moves}", moves: moves(d))
 
+  defp log("move.corrected", %{"reason" => "cleared"}),
+    do:
+      gettext(
+        "The last move, never pressed for, was the first piece of the board being cleared: it came off again."
+      )
+
   defp log("move.corrected", d),
     do: gettext("The last move was replaced: %{moves}", moves: moves(d))
 
@@ -1100,6 +1126,23 @@ defmodule AlnaslWeb.Words do
 
   defp log("repair.undo", d),
     do: gettext("Arbiter in Alnasl: last move (%{move}) taken back.", move: d["move"] || "-")
+
+  defp log("repair.ended_here", d),
+    do:
+      ngettext(
+        "Arbiter in Alnasl: the game ended after ply %{keep}; the move after it was taken off.",
+        "Arbiter in Alnasl: the game ended after ply %{keep}; the %{count} moves after it were taken off.",
+        d["removed"] || 0,
+        keep: d["keep"]
+      )
+
+  defp log("repair.put_back", d),
+    do:
+      ngettext(
+        "Arbiter in Alnasl: the move taken off was put back.",
+        "Arbiter in Alnasl: the %{count} moves taken off were put back.",
+        d["moves"] || 0
+      )
 
   defp log("repair.append", d),
     do: gettext("Arbiter in Alnasl: moves typed in: %{moves}", moves: moves(d))

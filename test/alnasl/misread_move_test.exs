@@ -85,8 +85,11 @@ defmodule Alnasl.MisreadMoveTest do
       assert report.presses == 7
 
       assert [{at, 4, ~w(d4 e5 dxe5), :misread}] = report.corrections
-      # When the pawn landed on e5, not five seconds of looking later.
-      assert_in_delta at, 77_150, 400
+      # When White pressed for dxe5 (the pawn landed at 77.15 s), not five
+      # seconds of looking later - and not before: 3. d3 was pressed for,
+      # and a move the clock vouched for is only rewritten by a line the
+      # clock has pressed for too (see "Clearing up" in `Alnasl.Tracker`).
+      assert_in_delta at, 77_924, 400
     end
 
     test "the choice screen has the move as it was read, and nothing with a bishop in it" do

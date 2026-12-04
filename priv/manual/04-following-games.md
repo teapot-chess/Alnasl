@@ -57,6 +57,12 @@ A clock that has not reported its times yet (a DGT 3000 on a cable chain sends t
 
 A player who sets a piece down, takes it back and plays something else before pressing the clock has played the second move, not the first. While the mover's own clock is still running, the last move stays the mover's to change: putting the piece back, or moving it on to another square, replaces it without a warning, a move out of turn or a guessed move. The results site shows the move that stood for those seconds and then the one played, as with any takeback. Once the clock is pressed the move stands. Without a clock nothing changes: a move stands once it has stood still.
 
+### The end of a game, and the pieces put away {#clearing-up}
+
+A move the clock was pressed for is never changed by what the pieces do afterwards. Only you can change it, on the board's page; a board put back exactly as it was a move or two ago is still a takeback. A move that was read on the wrong square is still put right, but only once the clock has been pressed for the moves that show it.
+
+A game can end before anybody presses the clock: a mate, a stalemate, a move and a handshake. One move nobody pressed for, by the side whose clock is running, counts once it has stood for three seconds. What that side does after it (another piece moved, pawns back to their starting squares, kings to the centre) is the board being cleared: nothing more is added to the game, and the board's page says "The board is being cleared". A move that had not stood for three seconds when the clearing began was the first piece put away, and comes off again. After a mate or a stalemate nothing is a move. The kings in the centre are still read as the result the players signal. If the game is in fact still going on, put the position back, or add the move by hand.
+
 ## A game the clock starts {#clock-starts}
 
 Pressing the clock starts the game from whatever stands on the board, not only from the starting position. When the clock is started (or pressed) over a game without a move, on a board that shows something else, Alnasl gives itself two seconds to see a first move it understands, then:
@@ -174,6 +180,7 @@ On the board's page.
 - **Play the moves on the board.** Tap a piece, then the square it goes to; only legal moves are taken, and a pawn reaching the last rank asks which piece it becomes. "Add moves at the end" puts each move in "Moves to add, in order"; "Change move n" (once a move number is given under "Undo or change a move") puts it in "Should be". Nothing changes in the game until you press the button under the board, or the form's own button. "One move back" takes off the last move you put on.
 - **Type the moves** from the scoresheet, like `Nf3 Nc6 Bb5`. Typing and tapping fill the same field, so you can mix them.
 - **Undo last move** and **Change a move.** The spectators' copy is corrected too.
+- **The game ended here.** Pick a move in the list (a tap, or the arrow keys) and the button appears under the board. Every move after it comes off, after a question that says how many, and the game is sent again to the results site and the pairing program; the result is next, at the foot of the page. "Put them back" undoes it, as long as the game has not changed since. It works on a finished game too, and on one no board is reading.
 - **Start from a position**, for a resumed game, or when nothing else helps.
 - **Pause sending.** The board is followed but nothing goes out until you resume.
 

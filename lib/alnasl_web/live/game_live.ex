@@ -57,7 +57,7 @@ defmodule AlnaslWeb.GameLive do
        socket
        |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
        |> assign(tid: tournament.id, tournament: tournament)
-       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false)
+       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
        |> assign(debug_on?: debug_on?(socket), debug_board: nil, debug_cat: :all)
        |> stream(:debug_log, [])
        |> assign(page_title: gettext("Board %{n}", n: board))
@@ -243,6 +243,29 @@ defmodule AlnaslWeb.GameLive do
     |> Enum.map(fn {[white, black], n} -> {n, white, black} end)
   end
 
+  # Ply `ply` (1-based) as a reader names it: "46. Kf2", "46... Kh5".
+  defp move_name(view, ply) do
+    {first, black_first?} =
+      case Chess.parse_fen(view.snap[:start_fen] || Chess.start_fen()) do
+        {:ok, pos} -> {pos.fullmove, pos.turn == :b}
+        _standard -> {1, false}
+      end
+
+    index = ply - 1 + if(black_first?, do: 1, else: 0)
+    number = first + div(index, 2)
+    san = view.snap.plies |> Enum.at(ply - 1) |> Map.get(:san)
+    if rem(index, 2) == 0, do: "#{number}. #{san}", else: "#{number}... #{san}"
+  end
+
+  defp end_question(view, at) do
+    ngettext(
+      "The game ends after %{move}: the move after it is taken off, and the game is sent again to the results site and the pairing program. It can be put back until the game changes. Go on?",
+      "The game ends after %{move}: the %{count} moves after it are taken off, and the game is sent again to the results site and the pairing program. They can be put back until the game changes. Go on?",
+      length(view.snap.plies) - at,
+      move: move_name(view, at)
+    )
+  end
+
   # --- events ------------------------------------------------------------------
 
   @impl true
@@ -316,6 +339,12 @@ defmodule AlnaslWeb.GameLive do
   # board shows: to the tool where moves are typed.
   def handle_event("missing_move", _params, socket) do
     {:noreply, socket |> assign(tab: "fix") |> push_event("alnasl:go", %{to: "type-moves-form"})}
+  end
+
+  # "The game ended here", under the notice that the board no longer follows
+  # the game: the moves stand, so it is the result that is next.
+  def handle_event("analysis_ended", _params, socket) do
+    {:noreply, push_event(socket, "alnasl:go", %{to: "result-bar"})}
   end
 
   # "Take them back": the marked moves, when they are the last of the game.
@@ -397,6 +426,69 @@ defmodule AlnaslWeb.GameLive do
        gettext("The last move was taken back. The board is read again when it next changes.")}
     end)
   end
+
+  # "The game ended here", over the move picked in the list: what came after
+  # it is taken off, the game is sent again, and the result is next.
+  def handle_event("end_here", _params, %{assigns: %{at: at, view: %{} = view}} = socket)
+      when is_integer(at) and at >= 1 do
+    %{tid: tid, round: round, no: no} = socket.assigns
+
+    case Boards.end_game_at(tid, round, no, at) do
+      {:ok, removed} ->
+        {:noreply,
+         socket
+         |> assign(ended: %{keep: at, removed: removed, from: length(view.snap.plies)}, at: nil)
+         |> put_flash(
+           :info,
+           ngettext(
+             "The game ends after move %{move} now; the move after it was taken off and the game sent again. Set the result below.",
+             "The game ends after move %{move} now; the %{count} moves after it were taken off and the game sent again. Set the result below.",
+             length(removed),
+             move: move_name(view, at)
+           )
+         )
+         |> load()
+         |> push_event("alnasl:go", %{to: "result-bar"})}
+
+      {:error, :not_running} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("The board is not connected. Connect it on the Boards page.")
+         )}
+
+      _error ->
+        {:noreply,
+         put_flash(socket, :error, gettext("The game has changed since: pick the move again."))}
+    end
+  end
+
+  def handle_event("end_here", _params, socket), do: {:noreply, socket}
+
+  def handle_event("end_undo", _params, %{assigns: %{ended: %{} = ended}} = socket) do
+    %{tid: tid, round: round, no: no} = socket.assigns
+
+    case Boards.put_back(tid, round, no, ended.keep, ended.removed) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(ended: nil)
+         |> put_flash(:info, gettext("The moves are back, and the game was sent again."))
+         |> load()}
+
+      _changed ->
+        {:noreply,
+         socket
+         |> assign(ended: nil)
+         |> put_flash(
+           :error,
+           gettext("The game has changed since, so the moves cannot simply go back on.")
+         )}
+    end
+  end
+
+  def handle_event("end_undo", _params, socket), do: {:noreply, socket}
 
   def handle_event("type_moves", %{"typed" => %{"moves" => text}}, socket) do
     sans = typed_words(text)
@@ -1446,6 +1538,49 @@ defmodule AlnaslWeb.GameLive do
                 aria-label={gettext("Back to the game as it is played (End)")}
               >{gettext("Live")}</.button>
             </div>
+
+            <%!-- A move picked in the list (a click, or the arrows): the game
+                  can end there. The pieces put away after a game are not moves. --%>
+            <div
+              :if={@may_arbiter and is_integer(@at) and @at >= 1 and @view.line != []}
+              id="end-here-row"
+              class="end-here"
+            >
+              <.button
+                id="end-here"
+                small
+                phx-click="end_here"
+                data-confirm={end_question(@view, @at)}
+              >
+                {gettext("The game ended here")}
+              </.button>
+              <span class="note">
+                {ngettext(
+                  "Takes off the move after %{move}.",
+                  "Takes off the %{count} moves after %{move}.",
+                  length(@view.snap.plies) - @at,
+                  move: move_name(@view, @at)
+                )}
+              </span>
+            </div>
+
+            <p
+              :if={
+                @may_arbiter and @ended != nil and is_nil(@at) and
+                  length(@view.snap.plies) == @ended.keep
+              }
+              id="end-undo-row"
+              class="end-here note"
+            >
+              {ngettext(
+                "One move was taken off the end of this game.",
+                "%{count} moves were taken off the end of this game.",
+                length(@ended.removed)
+              )}
+              <.button id="end-undo" small phx-click="end_undo">
+                {gettext("Put them back")}
+              </.button>
+            </p>
           </.panel>
         </div>
 
@@ -3092,7 +3227,13 @@ defmodule AlnaslWeb.GameLive do
       id="state-help"
       class="note"
     >
-      <b>{@headline}.</b> {@text}
+      <b>{@headline}{if not String.ends_with?(@headline, "?"), do: "."}</b> {@text}
+      <.button
+        :if={@may_arbiter and @state == :settling and @detail == :analysis}
+        id="analysis-ended"
+        small
+        phx-click="analysis_ended"
+      >{gettext("The game ended here")}</.button>
     </p>
     """
   end

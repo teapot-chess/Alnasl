@@ -687,7 +687,8 @@ defmodule Alnasl.Boards do
   def set_game_result(tournament_id, round, board_no, result) do
     case linked_running(tournament_id, round, board_no) do
       nil ->
-        with %{} = game <- Games.current(tournament_id, round, board_no) do
+        with %{} = game <- Games.current(tournament_id, round, board_no),
+             true <- game.official == nil or result == game.result || {:error, :official} do
           Log.add(:info, "result.set", %{result: result, by: "arbiter"}, %{
             round: round,
             board_no: board_no
@@ -699,6 +700,106 @@ defmodule Alnasl.Boards do
 
       board ->
         set_result(board.id, result)
+    end
+  end
+
+  @doc """
+  The result the pairing program has for the pairing of `game`, as entered
+  there (`"1-0"`, `"0-1FF"`, ...), or `nil` now that it has none: a result
+  there is final. The game is closed with it (`Alnasl.Games.close_official/2`)
+  and its board stops reading it - what the players look at afterwards adds
+  and takes nothing - and the box's own suggestion goes. `nil` over a game
+  it closed opens it again, its moves as they were and nothing added until
+  a move is pressed for. The game's board does it when it is reading it.
+  """
+  def official(%Games.Game{} = game, raw) do
+    board = linked_running(game.tournament_id, game.round, game.board_no)
+
+    case board && call(board.id, {:repair, :official, {game.id, raw}}) do
+      {:ok, %Games.Game{} = game} -> game
+      _not_there -> official_stored(game, raw)
+    end
+  end
+
+  defp official_stored(game, raw) do
+    where = %{round: game.round, board_no: game.board_no}
+
+    cond do
+      raw == game.official ->
+        game
+
+      raw == nil ->
+        Log.add(:warn, "result.official_removed", %{result: game.official}, where)
+        game |> Games.reopen_official() |> Outbox.enqueue(nil, true)
+
+      true ->
+        if Games.being_played?(game, System.os_time(:millisecond)),
+          do: Log.add(:warn, "result.official_early", %{result: raw}, where),
+          else: Log.add(:info, "result.official", %{result: raw}, where)
+
+        game |> Games.close_official(raw) |> Outbox.enqueue(nil, false)
+    end
+  end
+
+  @doc """
+  "The game ended here": the game on board `board_no` of `round` keeps its
+  first `keep` moves and loses the rest, and is sent again in full - to
+  the results site and the pairing program alike. The game's board does it
+  when it is reading; otherwise the stored game is cut, finished or not.
+  `{:ok, removed}`, the moves taken off as they were stored (for
+  `put_back/5`), or `{:error, :no_such_move}` when `keep` is not a move
+  of the game with one after it.
+  """
+  def end_game_at(tournament_id, round, board_no, keep) do
+    case linked_running(tournament_id, round, board_no) do
+      nil ->
+        with %Games.Game{} = game <- Games.current(tournament_id, round, board_no),
+             count = length(Games.sans(game)),
+             true <- is_integer(keep) and keep >= 1 and keep < count do
+          {game, removed} = Games.cut(game, keep)
+          where = %{round: round, board_no: board_no}
+
+          Log.add(
+            :info,
+            "repair.ended_here",
+            %{keep: keep, removed: length(removed), by: "arbiter"},
+            where
+          )
+
+          Outbox.enqueue(game, nil, true)
+          {:ok, removed}
+        else
+          _no -> {:error, :no_such_move}
+        end
+
+      board ->
+        call(board.id, {:repair, :end_at, keep})
+    end
+  end
+
+  @doc """
+  Undoes `end_game_at/4`: the moves it took off go back on, as they were,
+  while the game still has the `keep` moves the cut left. `:ok` or
+  `{:error, :changed}`.
+  """
+  def put_back(tournament_id, round, board_no, keep, removed) do
+    case linked_running(tournament_id, round, board_no) do
+      nil ->
+        with %Games.Game{} = game <- Games.current(tournament_id, round, board_no),
+             {:ok, game} <- Games.uncut(game, keep, removed) do
+          Log.add(:info, "repair.put_back", %{moves: length(removed), by: "arbiter"}, %{
+            round: round,
+            board_no: board_no
+          })
+
+          Outbox.enqueue(game, nil, true)
+          :ok
+        else
+          _changed -> {:error, :changed}
+        end
+
+      board ->
+        call(board.id, {:repair, :put_back, {keep, removed}})
     end
   end
 
