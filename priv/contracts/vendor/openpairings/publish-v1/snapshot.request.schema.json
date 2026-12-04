@@ -381,6 +381,7 @@
             "standings": { "type": "boolean" },
             "live": { "type": "boolean" },
             "standings_top": { "type": "integer" },
+            "live_per_page": { "type": "integer" },
             "page_seconds": { "type": "integer" },
             "hold_new_round": { "type": "boolean" },
             "announcement": { "type": "string" }

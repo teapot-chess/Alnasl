@@ -934,7 +934,7 @@ defmodule Alnasl.Games do
 
     cond do
       played in ["1-0", "0-1", "1/2-1/2"] -> {:played, played}
-      raw in [nil, "", "*", "*W", "*B", "bye"] -> :open
+      raw in ["", "*", "*W", "*B", "bye"] -> :open
       raw =~ ~r{^(1|0|1/2)-(1|0|1/2)(FF)?U?$} -> :unplayed
       true -> :open
     end
