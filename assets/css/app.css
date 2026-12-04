@@ -6436,12 +6436,6 @@ details[open] > .fold > .fold-mark {
   margin-top: 0.5rem;
 }
 
-/* The table of every board, folded away until it is asked for. It stays in
-   the page: its fields keep what was typed. */
-#board-list.folded > :not(:first-child) {
-  display: none;
-}
-
 @media (max-width: 1100px) {
   .boards-top {
     grid-template-columns: minmax(0, 1fr);

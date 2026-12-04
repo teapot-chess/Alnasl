@@ -124,17 +124,31 @@ defmodule AlnaslWeb.ArbiterScreensTest do
   end
 
   describe "Boards" do
-    test "opens on what is to be sorted out, with the table folded away", %{conn: conn} do
+    test "opens on what is to be sorted out, with the table of boards below", %{conn: conn} do
       board = board_on(3)
       {:ok, view, _html} = live(conn, ~p"/boards")
 
       assert has_element?(view, "#round-checks #readiness-title", "of 1")
-      assert has_element?(view, "#board-list.folded")
+      assert has_element?(view, "#board-list #board-#{board.id}")
+      refute has_element?(view, "#all-boards-toggle")
+      refute has_element?(view, "#phone")
       assert has_element?(view, "#boards-setup #number-by-touch")
+    end
 
-      view |> element("#all-boards-toggle") |> render_click()
-      refute has_element?(view, "#board-list.folded")
-      assert has_element?(view, "#board-#{board.id}")
+    test "boards without a table number are one line, not two each", %{conn: conn} do
+      one = board_on(3)
+      two = fake_dgt("FAKE2", %{round: 1, board_no: 4})
+      {:ok, view, _html} = live(conn, ~p"/boards")
+
+      assert has_element?(view, "#check-unnumbered .sort-no", "2")
+      assert has_element?(view, "#check-unnumbered #sort-number-touch")
+      refute has_element?(view, "#checks-list", "no table number yet.\"")
+      refute has_element?(view, "#checks-list", "feeds no board")
+
+      view |> element("#sort-number-order") |> render_click()
+      refute has_element?(view, "#check-unnumbered")
+      assert Boards.get!(one.id).table_no == 1
+      assert Boards.get!(two.id).table_no == 2
     end
   end
 

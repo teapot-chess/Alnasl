@@ -60,8 +60,6 @@ defmodule AlnaslWeb.E2E.BoardsSelectTest do
       conn
       |> visit("/boards")
       |> assert_has("body .phx-connected")
-      # The table of every board is folded away until it is asked for.
-      |> click("#all-boards-toggle")
       |> assert_has("#link-#{a.id}")
 
     id = "link-#{a.id}"

@@ -9,15 +9,14 @@ defmodule AlnaslWeb.BoardsLive do
 
   The page opens on that: how many are ready, what is still to be sorted out,
   each with its button (`AlnaslWeb.ReadyComponents`), and the ready ones a
-  line each. The tools for setting up a hall stand beside it. The table with
-  everything about every board - numbers, links, signal, cables - is folded
-  away until it is asked for, or until a board is being looked for.
+  line each. The tools for setting up a hall stand beside it. Under them is the
+  table with everything about every board: numbers, links, signal, cables.
   """
 
   use AlnaslWeb, :live_view
 
   alias Alnasl.{Boards, Finder, Tables, Tournaments}
-  alias AlnaslWeb.{Access, BridgeComponents, ReadyComponents, Scope, TableWords, Words}
+  alias AlnaslWeb.{BridgeComponents, ReadyComponents, Scope, TableWords, Words}
 
   # How long a touched board stays lit.
   @found_ms 6_000
@@ -65,9 +64,7 @@ defmodule AlnaslWeb.BoardsLive do
        seeking: nil,
        missed: nil,
        move_request: nil,
-       # The table of every board: folded until asked for, and the row
-       # "Change" opened it at.
-       all_boards?: false,
+       # The row of the table "Change" opened it at.
        changing: nil,
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
@@ -692,17 +689,16 @@ defmodule AlnaslWeb.BoardsLive do
     end
   end
 
-  # The table of every board, folded or not.
-  def handle_event("all_boards", _params, socket) do
-    {:noreply, assign(socket, all_boards?: not socket.assigns.all_boards?, changing: nil)}
-  end
+  # "Number in order" on the line for boards without a table number.
+  def handle_event("number_in_order", _params, socket),
+    do: handle_event("link_in_order", %{"order" => %{"first" => "1"}}, socket)
 
   # "Change" on a line above: that board's row, with all its fields.
   def handle_event("change_board", %{"id" => id}, socket) do
     with_board(socket, id, fn board ->
       {:noreply,
        socket
-       |> assign(all_boards?: true, changing: board.id)
+       |> assign(changing: board.id)
        |> push_event("boards:found", %{id: "board-#{board.id}"})}
     end)
   end
@@ -1000,14 +996,6 @@ defmodule AlnaslWeb.BoardsLive do
     socket
     |> assign(lit: %{id: id, at: at})
     |> push_event("boards:found", %{id: "board-#{id}"})
-  end
-
-  # The table is open when asked for, when there is nothing to fold, and
-  # whenever a row of it is about to matter: a board being looked for, touched
-  # or moved.
-  defp table_open?(assigns) do
-    assigns.snapshots == [] or assigns.all_boards? or assigns.find? or assigns.seeking != nil or
-      assigns.lit != nil or assigns.move_request != nil
   end
 
   defp touched_at(ms), do: ms |> DateTime.from_unix!(:millisecond) |> Words.time()
@@ -1378,23 +1366,8 @@ defmodule AlnaslWeb.BoardsLive do
       <.panel
         id="board-list"
         title={gettext("Connected and known boards")}
-        class={!table_open?(assigns) && "folded"}
         flush
       >
-        <:actions>
-          <.button
-            :if={@snapshots != []}
-            id="all-boards-toggle"
-            small
-            phx-click="all_boards"
-            aria-expanded={to_string(table_open?(assigns))}
-          >
-            {if table_open?(assigns),
-              do: gettext("Hide"),
-              else: gettext("Numbers, cables and signal")}
-          </.button>
-        </:actions>
-
         <div
           :if={@snapshots == [] and @server?}
           id="boards-empty"
@@ -1932,15 +1905,6 @@ defmodule AlnaslWeb.BoardsLive do
       </script>
 
       <div class="cols">
-        <.panel id="phone" title={gettext("Open this site on your phone")}>
-          <Access.phone
-            id="phone-access"
-            path="/boards/number"
-            signin={@phone_signin}
-            accounts?={not @current_scope.open?}
-          />
-        </.panel>
-
         <.panel :if={@may_arbiter} id="add-board" title={gettext("Add a board")}>
           <.form
             :if={not @server?}

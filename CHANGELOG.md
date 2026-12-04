@@ -19,6 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.30.4] - 2026-12-04
+
+- [Change] **Ten boards without a number are one problem, not twenty.** The readiness list on Boards said "Not linked to a board" and "No table number" for every one of them, which is the same news twice, ten times. They are now one line with the count, with "Number boards by touching them" on it (and "Number in order" while no board has a number yet). A board that has a number and still feeds no board of the round keeps its own line.
+- [Change] **The table of connected and known boards stays open.** The button that hid it is gone, along with the fold.
+- [Change] **"Open this site on your phone" is no longer on Boards.** It is on Setup, where it already was.
+
 ## [0.30.3] - 2026-12-02
 
 - [Fix] **A LiveChess board shows a move as soon as LiveChess writes it.** Arkab 0.7.9 watches the PGN file LiveChess keeps and reads it when it changes, instead of waiting for its next round of reads.

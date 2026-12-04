@@ -4,9 +4,9 @@ Everything about getting the boards recognised: plugging them in, putting severa
 
 ## What the Boards page shows {#the-boards-page}
 
-The page opens on the round: **Ready for round N: 8 of 12**, then **To sort out**, one line per finding, the worst first, with the button that goes with it ("Give a number", "Choose a board", "Show which board", "Open board"); the boards that are ready follow, a line each, with "Change"; pressing **Ready** (the arrow) folds that list away or opens it again. **Setting up the hall**, beside it (under it on a phone), has the numbering, "Which board is this?", swapping two boards and the labels.
+The page opens on the round: **Ready for round N: 8 of 12**, then **To sort out**, one line per finding, the worst first, with the button that goes with it ("Give a number", "Choose a board", "Show which board", "Open board"); two or more boards without a table number are one line with their count and the numbering buttons on it, and such a board is not also listed as feeding no board; the boards that are ready follow, a line each, with "Change"; pressing **Ready** (the arrow) folds that list away or opens it again. **Setting up the hall**, beside it (under it on a phone), has the numbering, "Which board is this?", swapping two boards and the labels.
 
-The table of every board is folded away until you press **Numbers, cables and signal**, or until a board is being looked for, or "Change" opens its row. It has one row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. Further down are the address and QR code for a phone. A board that is not plugged in keeps its row and says "No signal" and why.
+Under that is the table of every board, always open. It has one row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. A board that is not plugged in keeps its row and says "No signal" and why.
 
 The page does not wait for a board that is busy, for instance one reading its memory back just after a restart. Such a board is shown as it last reported, and the row catches up by itself once it answers. This goes for the other pages that show boards too.
 
@@ -82,7 +82,7 @@ A board that does not answer cannot feel a touch either. "Show which board" (or 
 Walking along the tables with a phone in your hand is easier than going back and forth to the box.
 
 1. Setup, Access, "Access from other machines": let other machines in the hall open the site, and start Alnasl again. Do it before the hall fills up. The box's PIN is shown there as well.
-2. On the box, open Boards (or Setup, Access): "Open this site on your phone" shows the address and a QR code. Point the phone's camera at it and give the box's PIN. (On a box with accounts, the code signs you in instead; see [Accounts, halls and roles](06-accounts-and-halls.md).)
+2. On the box, open Setup, Access: "Open this site on your phone" shows the address and a QR code. Point the phone's camera at it and give the box's PIN. (On a box with accounts, the code signs you in instead; see [Accounts, halls and roles](06-accounts-and-halls.md).)
 3. On the phone: Boards, "Number boards by touching them", Start. The next table number fills the screen. Walk to that table and lift any piece; the phone flashes the number and the board's serial, buzzes (Android only) and beeps once "Sound off" has been tapped to "Sound on". A phone wants one tap per visit before it makes any sound, and an iPhone on silent plays none.
 4. Undo, Skip and Stop are at the bottom of the screen. If the phone loses the network between two tables, nothing is lost: the run is kept on the box.
 

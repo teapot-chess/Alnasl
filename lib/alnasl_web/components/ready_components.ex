@@ -28,9 +28,11 @@ defmodule AlnaslWeb.ReadyComponents do
     ready = ready_boards(mine, assigns.round, assigns.checks)
     by_id = Map.new(assigns.snapshots, &{&1.id, &1})
 
+    {checks, unnumbered} = by_cause(assigns.checks)
+
     # Worst first; what is only worth knowing comes last.
     findings =
-      assigns.checks
+      checks
       |> Enum.sort_by(&order(&1.level))
       |> Enum.with_index()
       |> Enum.map(fn {check, i} -> {check, i, check.board_id && by_id[check.board_id]} end)
@@ -43,7 +45,10 @@ defmodule AlnaslWeb.ReadyComponents do
         ready: ready,
         first: first,
         rest: rest,
-        todo: Enum.count(assigns.checks, &(&1.level in [:bad, :warn]))
+        todo:
+          Enum.count(checks, &(&1.level in [:bad, :warn])) + if(unnumbered == [], do: 0, else: 1),
+        unnumbered: length(unnumbered),
+        none_numbered?: Enum.all?(mine, &(&1[:table_no] == nil))
       )
 
     ~H"""
@@ -88,6 +93,36 @@ defmodule AlnaslWeb.ReadyComponents do
       <h3 :if={@todo > 0} id="sort-title">{gettext("To sort out (%{count})", count: @todo)}</h3>
 
       <ul :if={@checks != []} id="checks-list" class="sort-list">
+        <li :if={@unnumbered > 0} id="check-unnumbered" class="sort warn">
+          <b class="sort-no">{@unnumbered}</b>
+
+          <span class="sort-text">
+            <b>{gettext("No table number")}</b>
+            <span>
+              {gettext("%{count} boards have no table number yet.", count: @unnumbered)}
+            </span>
+          </span>
+
+          <span :if={@may_arbiter} class="sort-do row">
+            <.button id="sort-number-touch" variant="primary" navigate={~p"/boards/number"}>
+              {gettext("Number boards by touching them")}
+            </.button>
+            <.button
+              :if={@none_numbered?}
+              id="sort-number-order"
+              phx-click="number_in_order"
+              data-confirm={
+                gettext(
+                  "Give every board, in the order they were connected, consecutive table numbers - and link each to that board of round %{n}?",
+                  n: @round
+                )
+              }
+            >
+              {gettext("Number in order")}
+            </.button>
+          </span>
+        </li>
+
         <.finding :for={entry <- @first} entry={entry} may_arbiter={@may_arbiter} />
 
         <li :if={@rest != []} class="sort-rest">
@@ -201,6 +236,25 @@ defmodule AlnaslWeb.ReadyComponents do
       <% end %>
     </li>
     """
+  end
+
+  # One cause, one line. A board without a table number usually feeds no board
+  # of the round for that very reason, so it is not said twice; and two or
+  # more of them are one line with a count. Returns the checks still listed on
+  # their own and the ids of the boards that line stands for.
+  defp by_cause(checks) do
+    unnumbered = for %{what: {:no_table, _name}, board_id: id} <- checks, do: id
+    ids = MapSet.new(unnumbered)
+    grouped? = length(unnumbered) > 1
+
+    checks =
+      Enum.reject(checks, fn
+        %{what: {:no_number, _name}, board_id: id} -> MapSet.member?(ids, id)
+        %{what: {:no_table, _name}} -> grouped?
+        _other -> false
+      end)
+
+    {checks, if(grouped?, do: unnumbered, else: [])}
   end
 
   # The boards of the round that nothing is said against.
