@@ -59,9 +59,17 @@ Een speler die een stuk neerzet, het terugneemt en iets anders speelt voor hij d
 
 ### Het einde van een partij, en de stukken die opgeruimd worden {#clearing-up}
 
-Een zet waarvoor de klok ingedrukt werd, wordt nooit veranderd door wat de stukken daarna doen. Alleen jij kunt hem veranderen, op de pagina van het bord; een bord dat precies teruggezet wordt zoals het een of twee zetten geleden stond, blijft een teruggenomen zet. Een zet die op het verkeerde veld gelezen werd, wordt nog altijd rechtgezet, maar pas als de klok ingedrukt werd voor de zetten die het tonen.
+Een zet waarvoor de klok ingedrukt werd, wordt nooit veranderd door wat de stukken daarna doen. Alleen jij kunt hem veranderen, op de pagina van het bord. Een zet waarvoor nog niemand drukte, wordt teruggenomen door het bord terug te zetten; een zet waarvoor de klok ingedrukt werd, wordt teruggenomen met de klok: zet het bord terug zoals het stond en zet ook de klok terug, zoals bij een echte teruggenomen zet in een partij. Een zet die op het verkeerde veld gelezen werd, wordt nog altijd rechtgezet, maar pas als de klok ingedrukt werd voor de zetten die het tonen.
 
 Een partij kan eindigen voor iemand de klok indrukt: een mat, een pat, een zet en een handdruk. Eén zet waarvoor niemand drukte, van de kant wiens klok loopt, telt zodra hij drie seconden stond. Wat die kant daarna doet (nog een stuk verzet, pionnen terug naar hun beginveld, koningen naar het centrum) is het bord dat opgeruimd wordt: er wordt niets meer aan de partij toegevoegd, en de pagina van het bord zegt "Het bord wordt opgeruimd". Een zet die nog geen drie seconden stond toen het opruimen begon, was het eerste stuk dat opgeruimd werd, en gaat er weer af. Na een mat of een pat is niets nog een zet. De koningen in het centrum worden nog altijd gelezen als de uitslag die de spelers aangeven. Loopt de partij in werkelijkheid nog, zet de stelling dan terug, of voeg de zet met de hand toe.
+
+### Een partij die nagespeeld wordt na afloop {#gone-over}
+
+Spelers die hun partij na afloop naspelen, nemen de stukken terug en proberen andere zetten, zonder de klok in te drukken. Gaat het bord terug tot vóór zetten waarvoor de klok ingedrukt werd, en drukt niemand hem in, dan houdt Alnasl het daarop: de zetten blijven zoals ze ingedrukt werden, niets wat het bord vanaf dan toont, wordt toegevoegd, en de pagina van het bord vraagt één keer "Het bord volgt de partij niet meer - is ze afgelopen?", met **Hier eindigde de partij** ernaast. Geef de uitslag onderaan de pagina. Loopt de partij in werkelijkheid nog, zet de stelling dan terug en druk de klok in: de partij wordt van daar weer gevolgd.
+
+### Een uitslag ingevoerd in OpenPairings {#official-result}
+
+Zodra de arbiter de uitslag van een paring invoert in OpenPairings, wordt de partij van die paring ermee afgesloten op de box: het bord wordt er niet meer voor gelezen, zodat een partij die nagespeeld wordt of stukken die opgeruimd worden niets veranderen, en de waarschuwingen van het bord erover stoppen. De pagina toont de uitslag uit OpenPairings in plaats van wat het bord ervan dacht, en ze kan op de box niet gewijzigd worden. Een forfait sluit de partij af zoals ze staat, zonder eigen zetten; een uitgestelde partij wordt niet afgesloten. Alleen de uitslag van die paring doet het: een uitslag op een ander bord of in een andere ronde, of voor een paring die onder de partij veranderde, niet. Kwam de uitslag binnen terwijl er nog zetten gespeeld werden, dan zegt het logboek dat, in het oranje: kijk na of het het juiste bord is. Haal de uitslag weg in OpenPairings en de partij is weer open zoals ze was; er wordt niets toegevoegd tot er voor een zet gedrukt wordt.
 
 ## Een partij die de klok start {#clock-starts}
 

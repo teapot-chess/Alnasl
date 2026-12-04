@@ -2291,7 +2291,7 @@ defmodule Alnasl.BoardServer do
   defp repair(state, :official, {_id, raw}, t) do
     if Games.closed_as?(state.game, raw) do
       game = Games.close_official(state.game, raw)
-      {{:ok, game}, %{state | game: game}}
+      {{:ok, game}, %{state | game: game, warning: nil}}
     else
       close_official(state, raw, t)
     end
@@ -2359,7 +2359,10 @@ defmodule Alnasl.BoardServer do
       else: Log.add(:info, "result.official", %{result: raw}, ref(state))
 
     dbg(state, :result, "result.official", %{result: raw, suggestion: state.game.suggestion})
-    state = enqueue(%{state | game: Games.close_official(state.game, raw)}, t, false)
+
+    state =
+      enqueue(%{state | game: Games.close_official(state.game, raw), warning: nil}, t, false)
+
     {{:ok, state.game}, state}
   end
 

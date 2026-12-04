@@ -59,9 +59,17 @@ A player who sets a piece down, takes it back and plays something else before pr
 
 ### The end of a game, and the pieces put away {#clearing-up}
 
-A move the clock was pressed for is never changed by what the pieces do afterwards. Only you can change it, on the board's page; a board put back exactly as it was a move or two ago is still a takeback. A move that was read on the wrong square is still put right, but only once the clock has been pressed for the moves that show it.
+A move the clock was pressed for is never changed by what the pieces do afterwards. Only you can change it, on the board's page. A move nobody pressed for yet can be taken back by putting the board back; one the clock was pressed for is taken back with the clock: put the board back as it was and press the clock back too, as a real takeback in a game does. A move that was read on the wrong square is still put right, but only once the clock has been pressed for the moves that show it.
 
 A game can end before anybody presses the clock: a mate, a stalemate, a move and a handshake. One move nobody pressed for, by the side whose clock is running, counts once it has stood for three seconds. What that side does after it (another piece moved, pawns back to their starting squares, kings to the centre) is the board being cleared: nothing more is added to the game, and the board's page says "The board is being cleared". A move that had not stood for three seconds when the clearing began was the first piece put away, and comes off again. After a mate or a stalemate nothing is a move. The kings in the centre are still read as the result the players signal. If the game is in fact still going on, put the position back, or add the move by hand.
+
+### A game gone over after it ended {#gone-over}
+
+Players who go over their game after it ended take the pieces back and try other moves, without pressing the clock. When the board goes back before moves the clock was pressed for, and nobody presses it, Alnasl takes it for that: the moves stay as they were pressed for, nothing the board shows from then on is added, and the board's page asks once "The board no longer follows the game - did it end?", with **The game ended here** beside it. Set the result at the foot of the page. If the game is in fact still going on, put the position back and press the clock: the game is followed again from there.
+
+### A result entered in OpenPairings {#official-result}
+
+Once the arbiter enters the result of a pairing in OpenPairings, the game of that pairing is closed with it on the box: the board is no longer read for it, so a game gone over or pieces put away change nothing, and the board's warnings about it stop. The page shows the result from OpenPairings instead of the board's own idea of it, and it cannot be changed on the box. A forfeit closes the game as it stands, without moves of its own; a postponed game is not closed. Only that pairing's result does it: a result on another board or in another round, or for a pairing changed under the game, does not. If the result came in while moves were still being made, the log says so, in orange: check that it is the right board. Take the result away in OpenPairings and the game is open again as it was; nothing is added until a move is pressed for.
 
 ## A game the clock starts {#clock-starts}
 

@@ -47,7 +47,7 @@ The line under the bar, the Boards page, the Live page and "Ready for round N?" 
 
 ### What goes back to OpenPairings {#goes-back}
 
-Per game: the moves, the clocks, the PGN, and the result the board saw, with how many moves Alnasl reconstructed or guessed. It is shown beside the pairing there, in red when it differs from the result the arbiter entered. A board never enters a result.
+Per game: the moves, the clocks, the PGN, and the result the board saw, with how many moves Alnasl reconstructed or guessed. It is shown beside the pairing there, in red when it differs from the result the arbiter entered. A board never enters a result. Once the arbiter has entered one, the game is closed with it on the box, and that result is what goes back ([A result entered in OpenPairings](04-following-games.md#official-result)).
 
 
 ### Steering the boards from OpenPairings and Manubrium {#live-board-control}
