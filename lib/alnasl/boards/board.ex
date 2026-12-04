@@ -31,6 +31,10 @@ defmodule Alnasl.Boards.Board do
     field :firmware, :string
     # The hall it is in (`Alnasl.Halls`): set when the row is made, never cast.
     field :hall_id, :integer
+    # Its clock's "white" half is Black's, as the clock last showed it
+    # (`Alnasl.Session`); `nil` until it has. Set by the board's process,
+    # never cast.
+    field :clock_turned, :boolean
     timestamps(type: :utc_datetime)
   end
 

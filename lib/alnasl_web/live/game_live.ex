@@ -274,14 +274,16 @@ defmodule AlnaslWeb.GameLive do
     {:noreply, assign(socket, at: if(at < count, do: at))}
   end
 
-  def handle_event("goto", %{"ply" => ply}, socket) do
+  def handle_event("goto", %{"ply" => ply} = params, socket) do
     count = if socket.assigns.view, do: length(socket.assigns.view.snap.plies), else: 0
 
     case Integer.parse(ply) do
       {at, ""} when at >= 0 and at <= count ->
         socket = assign(socket, at: if(at < count, do: at))
-        # A guessed or rewritten move: the question that goes with it.
-        {:noreply, if(marked_for_review?(socket, at), do: review(socket, at), else: socket)}
+        # A guessed or rewritten move: the question that goes with it - not
+        # when the board debug log is being stepped through.
+        ask? = params["review"] != "false" and marked_for_review?(socket, at)
+        {:noreply, if(ask?, do: review(socket, at), else: socket)}
 
       _bad ->
         {:noreply, assign(socket, at: nil)}
@@ -524,6 +526,26 @@ defmodule AlnaslWeb.GameLive do
 
         {:error, _message} ->
           {:error, gettext("That position cannot be played: each side needs one king.")}
+      end
+    end)
+  end
+
+  # "Move missing?" was wrong: the arbiter has compared the moves.
+  def handle_event("dismiss_missing", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.dismiss_missing(board.id) do
+        :ok -> {:info, gettext("Noted: no move is missing.")}
+        other -> other
+      end
+    end)
+  end
+
+  # The clock is the other way round from what the box reads.
+  def handle_event("turn_clock", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.turn_clock(board.id) do
+        :ok -> {:info, gettext("The clock is read the other way round from now on.")}
+        other -> other
       end
     end)
   end
@@ -1297,7 +1319,12 @@ defmodule AlnaslWeb.GameLive do
                 last={@view.line |> Enum.at(@at) |> elem(1)}
                 coords
                 label={gettext("The position after move %{n} in the list", n: @at)}
-              />
+              >
+                <.move_arrow
+                  id="board-at-arrow"
+                  last={@view.line |> Enum.at(@at) |> elem(1)}
+                />
+              </.board>
             </div>
 
             <div
@@ -1336,7 +1363,9 @@ defmodule AlnaslWeb.GameLive do
                 last={@view.snap[:last_move]}
                 coords
                 label={gettext("The position")}
-              />
+              >
+                <.move_arrow :if={@debug_on?} id="board-arrow" last={@view.snap[:last_move]} />
+              </.board>
             </div>
 
             <div class="side">
@@ -1349,6 +1378,19 @@ defmodule AlnaslWeb.GameLive do
                 running={@view.snap.clock.running == :white}
               />
             </div>
+
+            <p :if={(@may_arbiter and @view.snap[:clock]) && !@at} class="note mt-2 turn-clock">
+              <.button
+                id="turn-clock"
+                small
+                phx-click="turn_clock"
+                data-confirm={
+                  gettext(
+                    "White's time shows on Black's side? The clock is read the other way round from now on, the times of the moves since it was last decided are swapped, and this board remembers it."
+                  )
+                }
+              >{gettext("Turn the clock round")}</.button>
+            </p>
 
             <p :if={@view.apart? and !@at} class="note mt-3 read-line">
               {gettext("The outlined squares are where the board and the game differ.")}
@@ -1521,6 +1563,35 @@ defmodule AlnaslWeb.GameLive do
                     "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
                   )}
                 </p>
+              </div>
+            </div>
+
+            <div
+              :if={@view.snap[:warning] == :move_missing}
+              id="move-missing-help"
+              class="alarm warn"
+              role="status"
+            >
+              <.icon name="warning" />
+              <div>
+                <b>{gettext("Move missing?")}</b>
+                <p>
+                  {gettext(
+                    "The clock was pressed more often than moves were read. Compare the moves below with the game on the board. If they are all there, say so: the presses are counted again from here."
+                  )}
+                </p>
+                <.button
+                  :if={@may_arbiter}
+                  id="dismiss-missing"
+                  small
+                  phx-click="dismiss_missing"
+                  data-confirm={
+                    gettext(
+                      "Every move of the game is in the list? The warning goes, and a move missed from now on is still noticed."
+                    )
+                  }
+                  class="mt-3"
+                >{gettext("The moves are complete")}</.button>
               </div>
             </div>
 
@@ -1741,16 +1812,66 @@ defmodule AlnaslWeb.GameLive do
                 // readings just before it that it was made of ("source").
                 // While someone steps back through the moves, the log scrolls
                 // to it - inside itself, never the page.
+                //
+                // Up and Down step through the lines, as Left and Right step
+                // through the moves; a click picks one. A line that made a move
+                // shows that move on the board. Keys typed into a field are
+                // that field's, and the page never scrolls for them.
+                const typing = (el) =>
+                  el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))
+
                 export default {
                   mounted() {
                     this.shown = null
+                    this.picked = null
                     this.mark()
                     this.watch = new MutationObserver(() => this.mark())
                     this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
+                    this.onKey = (event) => {
+                      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+                      if (typing(event.target) || this.el.offsetParent === null) return
+                      const step = {ArrowUp: -1, ArrowDown: 1}[event.key]
+                      if (event.key === "Escape" && this.picked) { this.pick(null); return }
+                      if (!step) return
+                      event.preventDefault()
+                      const lines = this.lines()
+                      if (lines.length === 0) return
+                      const now = lines.findIndex(li => li.id === this.picked)
+                      const next = now < 0 ? (step > 0 ? 0 : lines.length - 1)
+                        : Math.min(Math.max(now + step, 0), lines.length - 1)
+                      this.pick(lines[next])
+                    }
+                    this.onClick = (event) => {
+                      if (event.target.closest("summary, a, button, pre")) return
+                      const li = event.target.closest("li.debug-line")
+                      if (li) this.pick(li)
+                    }
+                    window.addEventListener("keydown", this.onKey)
+                    this.el.addEventListener("click", this.onClick)
                   },
                   updated() { this.mark() },
-                  destroyed() { this.watch && this.watch.disconnect() },
+                  destroyed() {
+                    this.watch && this.watch.disconnect()
+                    window.removeEventListener("keydown", this.onKey)
+                  },
+                  lines() {
+                    return Array.from(this.el.querySelectorAll("li.debug-line"))
+                      .filter(li => li.offsetParent !== null)
+                  },
+                  pick(li) {
+                    this.picked = li ? li.id : null
+                    this.mark()
+                    if (!li) return
+                    this.reveal(li)
+                    if (li.dataset.to) this.pushEvent("goto", {ply: li.dataset.to, review: "false"})
+                  },
                   mark() {
+                    for (const li of this.el.querySelectorAll("li.debug-line")) {
+                      const want = li.id === this.picked
+                      if (want !== li.classList.contains("picked")) li.classList.toggle("picked", want)
+                      if (want) li.setAttribute("aria-selected", "true")
+                      else if (li.hasAttribute("aria-selected")) li.removeAttribute("aria-selected")
+                    }
                     const ply = parseInt(this.el.dataset.ply || "0", 10)
                     const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
                     let current = null
@@ -1878,8 +1999,12 @@ defmodule AlnaslWeb.GameLive do
                   destroyed() { window.removeEventListener("keydown", this.onKey) },
                   place() {
                     const at = this.el.querySelector(".ply.at")
-                    if (this.el.dataset.follow === "true" || !at) this.el.scrollTop = this.el.scrollHeight
-                    else at.scrollIntoView({block: "nearest"})
+                    if (this.el.dataset.follow === "true" || !at) { this.el.scrollTop = this.el.scrollHeight; return }
+                    // Inside the list only: scrollIntoView would move the page too.
+                    const box = this.el.getBoundingClientRect()
+                    const r = at.getBoundingClientRect()
+                    if (r.top < box.top) this.el.scrollTop -= box.top - r.top + 4
+                    else if (r.bottom > box.bottom) this.el.scrollTop += r.bottom - box.bottom + 4
                   }
                 }
               </script>

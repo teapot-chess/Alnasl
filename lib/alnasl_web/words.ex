@@ -956,6 +956,18 @@ defmodule AlnaslWeb.Words do
 
   defp log("clock.side_ok", _d), do: gettext("The clock is the right way again.")
 
+  defp log("clock.against_pattern", _d),
+    do:
+      gettext(
+        "This clock stands the other way from the rest of the hall. The box follows the clock; check that it is meant to."
+      )
+
+  defp log("repair.missing_dismissed", _d),
+    do: gettext("Arbiter in Alnasl: the moves are complete, no move is missing.")
+
+  defp log("repair.clock_turned", _d),
+    do: gettext("Arbiter in Alnasl: the clock is read the other way round from now on.")
+
   defp log("game.caught_up", d),
     do:
       ngettext(

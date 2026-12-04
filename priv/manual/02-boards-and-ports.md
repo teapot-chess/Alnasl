@@ -6,7 +6,7 @@ Everything about getting the boards recognised: plugging them in, putting severa
 
 The page opens on the round: **Ready for round N: 8 of 12**, then **To sort out**, one line per finding, the worst first, with the button that goes with it ("Give a number", "Choose a board", "Show which board", "Open board"); two or more boards without a table number are one line with their count and the numbering buttons on it, and such a board is not also listed as feeding no board; the boards that are ready follow, a line each, with "Change"; pressing **Ready** (the arrow) folds that list away or opens it again. **Setting up the hall**, beside it (under it on a phone), has the numbering, "Which board is this?", swapping two boards and the labels.
 
-Under that is the table of every board, always open. It has one row per board: its live picture, the signal, its serial number and firmware, the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the start-position check, its table number and its board of the round. A board that is not plugged in keeps its row and says "No signal" and why.
+Under that is the table of every board, always open. It has one row per board, one line high: its name, its live picture, its state with the clock beside it (both times, the running one dark; "No clock heard" when none has reported), the signal, the start-position check, its table number, its board of the round and the buttons. **Details** under the name opens what only the one setting up needs: the driver and port, the serial number and firmware, the counters, Rename and Remove. A board that is not plugged in keeps its row and says "No signal" and why. On a phone every row is a card.
 
 The page does not wait for a board that is busy, for instance one reading its memory back just after a restart. Such a board is shown as it last reported, and the row catches up by itself once it answers. This goes for the other pages that show boards too.
 
@@ -29,7 +29,7 @@ Electronic boards can be chained on one serial cable, as in the board maker's ow
 
 A board plugged into the chain later gets its row by itself within some ten seconds, and the Log says so. A board taken off the chain keeps its row, which says "No signal" and why; it is back when the board is. If a board in the middle of the chain says "No signal" and the others do not, its cable in the chain is out, or it has no power. The boards before it go on.
 
-The older boards say their serial number on a loop and are known by it, like any board. The newer ones (firmware 4) do not: such a board is shown by the number it answers to on the loop, in small print, and keeps its table number under that. Plug it into a port of its own once and the box knows its serial number from then on, on a loop too.
+The older boards say their serial number on a loop and are known by it, like any board. The newer ones (firmware 4) do not: such a board is known by the number it answers to on the loop (under Details), carries a "no serial" tag, and keeps its table number. One note above the table says what to do about it: plug it into a port of its own once and the box knows its serial number from then on, on a loop too.
 
 If a port was added while one board was on it, and several are on it now, the row says "More than one board answers on this port: it is a loop". Press "Read it as a loop": each board gets its own row.
 
@@ -105,7 +105,7 @@ The box's own browser never needs the PIN, as long as it opens the site as `loca
 
 ## The start-position check {#start-position}
 
-The column "Start position" compares what stands on the board with the starting position, and says in words what is different ("black queen and black king are swapped (d8, e8)"). With a clock it checks that the clock answers. Which way round the clock stands does not matter: whatever runs first over the starting position is White's half, and a clock turned round during the game is found out by its presses (see [Which half of the clock is White's](04-following-games.md#clock-sides)). There is nothing to set.
+The column "Start position" compares what stands on the board with the starting position, and says in words what is different ("black queen and black king are swapped (d8, e8)"): the first difference in sight, the rest behind "...and N more", so a board in the middle of a game keeps its row one line high. With a clock it checks that the clock answers. Which way round the clock stands does not matter: whatever runs first over the starting position is White's half, and a clock turned round during the game is found out by its presses (see [Which half of the clock is White's](04-following-games.md#clock-sides)). There is nothing to set.
 
 "Ready for round N?" gathers all this per board. It says Ready, or lists what is wrong, board by board. The Boards page opens on the tournament your boards play in; the Tournament list at the top shows another.
 

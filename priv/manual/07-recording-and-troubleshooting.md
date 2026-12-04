@@ -31,7 +31,7 @@ For whoever knows live boards and wants to see how Alnasl got where it is. Turn 
 
 Every line has the plain sentence first; **Technical detail** opens the FEN before and after a move, the piece placement of a reading and the last bytes the board sent. The chips at the top filter, **Copy** puts the whole list on the clipboard for a message to whoever maintains Alnasl. The lines of the arbiter's Log about the board are in it too. The times are the hall's (see the time zone under Settings of the hall), on the page and in the copy alike.
 
-The line of the move now on the board is marked in orange, and the readings it was made of, below it, carry an orange bar. Step back through the moves with the arrows, or click a move, and the mark goes with it: the log scrolls, inside itself, to the lines that made that move. In the copy the marked line starts with `>`. A board heard all along whose memory is read again gets the line "The board handed over its own memory again"; that memory is kept but not played through a second time, because there is nothing in it the box did not see.
+The line of the move now on the board is marked in orange, and the readings it was made of, below it, carry an orange bar. Lines that made a move are lightly tinted. Step back through the moves with Left and Right (Home and End for the start and the game as played), or click a move, and the mark goes with it: the log scrolls, inside itself, to the lines that made that move. Up and Down step through the lines of the log the same way, and a click picks one; a line that made a move puts that move on the board. Escape lets go of the picked line. The page itself never scrolls for these keys, and a key typed into a field stays in the field. The board draws the move shown as an arrow from its square to its square. In the copy the marked line starts with `>`. A board heard all along whose memory is read again gets the line "The board handed over its own memory again"; that memory is kept but not played through a second time, because there is nothing in it the box did not see.
 
 Only people who may arbitrate in the hall see it; viewers and spectators never do. The lines are kept in memory, also while the setting is off, so turning it on in the middle of a mystery shows the mystery. A restart forgets them; the Log and the recordings are what stays.
 
@@ -59,7 +59,7 @@ A move is believed once the pieces have stood still for a moment, or as soon as 
 
 ### "Move missing?" on a tile {#move-missing}
 
-The clock was pressed more often than moves were seen. Compare the board with the move list.
+The clock was pressed more often than moves were seen. Compare the board with the move list. If every move is there, **The moves are complete** on the board's page puts the warning away and counts from that press on; a move missed after that is still noticed.
 
 ### "Code refused" under Connections in Setup {#code-refused}
 

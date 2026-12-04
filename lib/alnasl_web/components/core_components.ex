@@ -336,6 +336,33 @@ defmodule AlnaslWeb.CoreComponents do
   end
 
   @doc """
+  The move just shown, as an arrow from its square to its square: drawn
+  inside `board/1`, with no number - there is one move, not a choice.
+  `last` is `{from, to}`, as `board/1` takes it; anything else draws nothing.
+  """
+  attr :id, :string, default: nil
+  attr :last, :any, default: nil
+
+  def move_arrow(%{last: {from, to}} = assigns)
+      when is_integer(from) and is_integer(to) and from != to do
+    assigns =
+      assign(
+        assigns,
+        arrow_geometry(%{from: from, to: to, primary: true, nudge: 0.0, shift: 0.0})
+      )
+
+    ~H"""
+    <g id={@id} class="arrow move-arrow" aria-hidden="true">
+      <line x1={@x1} y1={@y1} x2={@bx} y2={@by} class="arrow-halo" />
+      <polygon points={@head} class="arrow-head" />
+      <line x1={@x1} y1={@y1} x2={@bx} y2={@by} class="arrow-line" />
+    </g>
+    """
+  end
+
+  def move_arrow(assigns), do: ~H""
+
+  @doc """
   Where an arrow's number goes, `{x, y}` in board units, before any nudge:
   three-fifths of the way along it, `shift` included. The same pawn's two
   moves (d3, d4) then keep their numbers apart, which the tail does not.

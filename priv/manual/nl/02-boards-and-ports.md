@@ -6,7 +6,7 @@ Alles om de borden herkend te krijgen: aansluiten, meerdere borden op één kabe
 
 De pagina opent op de ronde: **Klaar voor ronde N: 8 van 12**, dan **Nog te regelen**, één regel per bevinding, het ergste eerst, met de knop die erbij hoort ("Nummer geven", "Bord kiezen", "Toon welk bord", "Bord openen"); twee of meer borden zonder tafelnummer zijn samen één regel met hun aantal en de nummerknoppen erop, en zo'n bord staat er niet nog eens bij als bord dat nergens aan gekoppeld is; daarna de borden die klaar zijn, elk op één regel, met "Wijzigen"; een druk op **Klaar** (het pijltje) klapt die lijst dicht of weer open. **De zaal opzetten** ernaast (eronder op een telefoon) heeft het nummeren, "Welk bord is dit?", twee borden verwisselen en de etiketten.
 
-Daaronder staat de tabel met alle borden, altijd open. Ze heeft één rij per bord: zijn live plaatje, het signaal, zijn serienummer en firmware, de klok ernaast (beide tijden, de lopende donker; "Geen klok gemeld" als er nog geen klok iets gezegd heeft), de controle van de beginstelling, zijn tafelnummer en zijn bord van de ronde. Een bord dat niet aangesloten is, houdt zijn rij en zegt "Geen signaal" en waarom.
+Daaronder staat de tabel met alle borden, altijd open. Ze heeft één rij per bord, één regel hoog: zijn naam, zijn live plaatje, zijn toestand met de klok ernaast (beide tijden, de lopende donker; "Geen klok gemeld" als er nog geen klok iets gezegd heeft), het signaal, de controle van de beginstelling, zijn tafelnummer, zijn bord van de ronde en de knoppen. **Details** onder de naam opent wat alleen wie de zaal inricht nodig heeft: driver en poort, serienummer en firmware, de tellers, Hernoemen en Verwijderen. Een bord dat niet aangesloten is, houdt zijn rij en zegt "Geen signaal" en waarom. Op een telefoon is elke rij een kaart.
 
 De pagina wacht niet op een bord dat bezig is, bijvoorbeeld een bord dat vlak na een herstart zijn geheugen laat teruglezen. Zo'n bord wordt getoond zoals het zich het laatst meldde, en de rij werkt zichzelf bij zodra het antwoordt. Dat geldt ook voor de andere pagina's die borden tonen.
 
@@ -29,7 +29,7 @@ Elektronische borden kunnen aan elkaar geschakeld worden op één seriële kabel
 
 Een bord dat later in de keten wordt gestoken, krijgt binnen een tiental seconden vanzelf zijn rij, en het Logboek zegt het. Een bord dat uit de keten gehaald wordt, houdt zijn rij, die "Geen signaal" zegt en waarom; het is terug als het bord terug is. Zegt een bord midden in de keten "Geen signaal" en de andere niet, dan is zijn kabel in de keten eruit, of heeft het geen stroom. De borden ervoor blijven gewoon werken.
 
-De oudere borden zeggen hun serienummer op een lus en worden erop herkend, zoals elk bord. De nieuwere (firmware 4) doen dat niet: zo'n bord wordt getoond met het nummer waarop het op de lus antwoordt, in kleine letters, en houdt zijn tafelnummer daaronder. Steek het één keer in een eigen poort en het kastje kent vanaf dan zijn serienummer, ook op een lus.
+De oudere borden zeggen hun serienummer op een lus en worden erop herkend, zoals elk bord. De nieuwere (firmware 4) doen dat niet: zo'n bord wordt herkend aan het nummer waarop het op de lus antwoordt (onder Details), krijgt een label "geen serienummer" en houdt zijn tafelnummer. Eén opmerking boven de tabel zegt wat eraan te doen: steek het één keer in een eigen poort en het kastje kent vanaf dan zijn serienummer, ook op een lus.
 
 Als een poort toegevoegd is toen er één bord op zat, en er nu meer op zitten, zegt de rij "Meer dan één bord antwoordt op deze poort: het is een lus". Druk op "Als lus lezen": elk bord krijgt een eigen rij.
 
@@ -105,7 +105,7 @@ De browser van het kastje zelf heeft de pincode nooit nodig, zolang je de site o
 
 ## De controle van de beginstelling {#start-position}
 
-De kolom "Beginstelling" vergelijkt wat op het bord staat met de beginstelling en zegt in woorden wat anders is ("zwarte dame en zwarte koning staan omgewisseld (d8, e8)"). Met een klok controleert ze of de klok antwoordt. Hoe de klok staat maakt niet uit: wat eerst loopt boven de beginstelling is de helft van wit, en een klok die tijdens de partij omgedraaid wordt, verraadt zich door zijn drukken (zie [Welke helft van de klok van wit is](04-following-games.md#clock-sides)). Er is niets in te stellen.
+De kolom "Beginstelling" vergelijkt wat op het bord staat met de beginstelling en zegt in woorden wat anders is ("zwarte dame en zwarte koning staan omgewisseld (d8, e8)"): het eerste verschil in zicht, de rest achter "...en nog N", zodat een bord midden in een partij zijn rij één regel hoog houdt. Met een klok controleert ze of de klok antwoordt. Hoe de klok staat maakt niet uit: wat eerst loopt boven de beginstelling is de helft van wit, en een klok die tijdens de partij omgedraaid wordt, verraadt zich door zijn drukken (zie [Welke helft van de klok van wit is](04-following-games.md#clock-sides)). Er is niets in te stellen.
 
 "Klaar voor ronde N?" brengt dit per bord samen. Het zegt "Klaar", of somt op wat er mis is, bord per bord. De pagina Borden opent op het toernooi waarin je borden spelen; de lijst Toernooi bovenaan toont een ander.
 
