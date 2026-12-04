@@ -129,7 +129,10 @@ defmodule Alnasl.Tracker do
     # A move nobody has pressed the clock for counts once it has stood this
     # long. Moved on sooner by the same side, it was the first piece of a
     # board being cleared, not a move (see "Clearing up").
-    stood_ms: 3_000
+    stood_ms: 3_000,
+    # A piece of the last move pushed on by one square this soon after it
+    # was read is the move straightened, pressed for or not.
+    straighten_ms: 10_000
   }
 
   # How many pieces may be unseen at once. One: a second piece gone is more
@@ -1066,9 +1069,14 @@ defmodule Alnasl.Tracker do
   # explains that, and `revision/1` has had its say.) A move that stood
   # stays, and nothing after it is added; one that did not is taken off,
   # and the board is looked at again from before it.
+  #
+  # Not when an earlier move read one square off explains the board: the
+  # bishop read on e2 that stood on d3, pushed home a few moves later and
+  # taken for a move of its own, and the queen's move after it. That is a
+  # game going on, and the press settles it (`rewrites/1`).
   defp clearing_up(tr, t) do
     if tr.pressed_at != nil and provisional?(tr) and same_side_again?(tr) and
-         not taken_back_since?(tr) do
+         not taken_back_since?(tr) and rewrites(tr) == [] do
       cond do
         not stood?(tr) -> correct(tr, t, length(tr.plies) - 1, [], :cleared)
         # One move more by the same side is the alarm it always was ("Black
@@ -1147,8 +1155,33 @@ defmodule Alnasl.Tracker do
   # for by nobody.
   defp rewritable?(tr, keep, count) do
     keep >= vouched(tr) or
-      (not over?(tr) and pressed_since?(tr) and count <= tr.presses - tr.idle)
+      (not over?(tr) and pressed_since?(tr) and count <= tr.presses - tr.idle) or
+      (keep == length(tr.plies) - 1 and straightened_now?(tr))
   end
+
+  # The piece of the last move gone on by one square, and nothing else,
+  # within `straighten_ms` of the move being read: set down between two
+  # squares, the clock pressed, and pushed home. A king put away a minute
+  # and a half later is not that (table 2).
+  defp straightened_now?(%{plies: [_ | _]} = tr) do
+    last = List.last(tr.plies)
+
+    case Position.diff(tr.phys, tr.raw) do
+      [a, b] ->
+        {from, to} = if elem(tr.raw, a) == nil, do: {a, b}, else: {b, a}
+
+        from == last.to and elem(tr.raw, from) == nil and elem(tr.phys, to) == nil and
+          elem(tr.raw, to) == elem(tr.phys, from) and next_to?(from, to) and
+          tr.raw_since - last.at <= tr.opts.straighten_ms
+
+      _other ->
+        false
+    end
+  end
+
+  defp straightened_now?(_tr), do: false
+
+  defp next_to?(a, b), do: abs(rem(a, 8) - rem(b, 8)) <= 1 and abs(div(a, 8) - div(b, 8)) <= 1
 
   # A piece that was not seen stands on its square again: it was there all
   # along, as assumed. Whatever else the board shows is looked at after.
