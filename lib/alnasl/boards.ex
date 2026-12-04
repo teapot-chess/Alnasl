@@ -349,6 +349,7 @@ defmodule Alnasl.Boards do
       suggestion: game && game.suggestion,
       paused: game && game.paused,
       game_status: game && game.status,
+      official: game && game.official,
       game_id: game && game.id,
       game_no: game && game.game_no,
       local: game && game.local,
@@ -727,6 +728,9 @@ defmodule Alnasl.Boards do
     cond do
       raw == game.official ->
         game
+
+      raw != nil and Games.closed_as?(game, raw) ->
+        Games.close_official(game, raw)
 
       raw == nil ->
         Log.add(:warn, "result.official_removed", %{result: game.official}, where)

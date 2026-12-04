@@ -948,19 +948,27 @@ defmodule Alnasl.Games do
   its moves kept as they are, and the box's own suggestion dropped.
   """
   def close_official(%Game{} = game, raw) do
-    result =
-      case official_result(raw) do
-        {:played, result} -> result
-        _unplayed -> "*"
-      end
-
     save(game, %{
       status: "finished",
-      result: result,
+      result: closing_result(raw),
       suggestion: nil,
       official: raw,
       finished_at: game.finished_at || DateTime.utc_now(:second)
     })
+  end
+
+  @doc """
+  Is the game finished already as that result closes it? Then only the
+  result there is written down: nothing is sent again.
+  """
+  def closed_as?(%Game{status: "finished", result: result}, raw), do: result == closing_result(raw)
+  def closed_as?(_game, _raw), do: false
+
+  defp closing_result(raw) do
+    case official_result(raw) do
+      {:played, result} -> result
+      _unplayed -> "*"
+    end
   end
 
   @doc "The pairing program's result is gone again: the game is open as before it."

@@ -777,6 +777,26 @@ defmodule AlnaslWeb.Words do
 
   defp log("board.resumed", _d), do: gettext("Back in sync.")
 
+  defp log("result.official", d),
+    do:
+      gettext("OpenPairings has the result %{result}: the game is closed with it.",
+        result: d["result"]
+      )
+
+  defp log("result.official_early", d),
+    do:
+      gettext(
+        "OpenPairings has the result %{result}, and the game was closed with it - while moves were still being made on the board. Check that it is the right board.",
+        result: d["result"]
+      )
+
+  defp log("result.official_removed", d),
+    do:
+      gettext(
+        "The result %{result} was taken away in OpenPairings: the game is open again, as it was. Nothing is added until a move is pressed for.",
+        result: d["result"]
+      )
+
   defp log("board.left_game", _d),
     do:
       gettext(

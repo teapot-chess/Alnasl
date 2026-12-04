@@ -2287,7 +2287,17 @@ defmodule Alnasl.BoardServer do
     {{:ok, state.game}, state}
   end
 
+  # Finished already as that result closes it: written down, nothing sent.
   defp repair(state, :official, {_id, raw}, t) do
+    if Games.closed_as?(state.game, raw) do
+      game = Games.close_official(state.game, raw)
+      {{:ok, game}, %{state | game: game}}
+    else
+      close_official(state, raw, t)
+    end
+  end
+
+  defp close_official(state, raw, t) do
     if Games.being_played?(state.game, System.os_time(:millisecond)),
       do: Log.add(:warn, "result.official_early", %{result: raw}, ref(state)),
       else: Log.add(:info, "result.official", %{result: raw}, ref(state))
@@ -2679,6 +2689,7 @@ defmodule Alnasl.BoardServer do
         suggestion: game.suggestion,
         paused: game.paused,
         game_status: game.status,
+        official: game.official,
         game_id: game.id,
         game_no: game.game_no,
         local: game.local,

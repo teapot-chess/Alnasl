@@ -203,6 +203,7 @@ defmodule AlnaslWeb.GameLive do
       suggestion: game.suggestion,
       paused: game.paused,
       game_status: game.status,
+      official: game.official,
       problems: [],
       running?: false,
       linked?: false,
@@ -2570,13 +2571,20 @@ defmodule AlnaslWeb.GameLive do
                 <b>{finished_word(@view.snap[:result])}</b>
               </p>
 
-              <b :if={@may_arbiter} class="result-what">
+              <p :if={@view.snap[:official]} id="official-result" class="note">
+                {gettext(
+                  "The result in OpenPairings: %{result}. It closed the game here: the board is no longer read for it, and nothing it shows now changes it. It is changed in OpenPairings; taken away there, the game is open here again.",
+                  result: @view.snap[:official]
+                )}
+              </p>
+
+              <b :if={@may_arbiter and !@view.snap[:official]} class="result-what">
                 {if @view.snap[:game_status] == "finished",
                   do: gettext("Change the result"),
                   else: gettext("Finish game")}
               </b>
 
-              <div :if={@may_arbiter} class="row finish-row">
+              <div :if={@may_arbiter and !@view.snap[:official]} class="row finish-row">
                 <.button
                   :for={{result, shown} <- [{"1-0", "1-0"}, {"1/2-1/2", "½-½"}, {"0-1", "0-1"}]}
                   id={"result-#{String.replace(result, "/", "")}"}
