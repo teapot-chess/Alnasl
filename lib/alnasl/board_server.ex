@@ -2297,16 +2297,6 @@ defmodule Alnasl.BoardServer do
     end
   end
 
-  defp close_official(state, raw, t) do
-    if Games.being_played?(state.game, System.os_time(:millisecond)),
-      do: Log.add(:warn, "result.official_early", %{result: raw}, ref(state)),
-      else: Log.add(:info, "result.official", %{result: raw}, ref(state))
-
-    dbg(state, :result, "result.official", %{result: raw, suggestion: state.game.suggestion})
-    state = enqueue(%{state | game: Games.close_official(state.game, raw)}, t, false)
-    {{:ok, state.game}, state}
-  end
-
   defp repair(state, :reopen, _args, t) do
     Log.add(:info, "result.reopened", %{}, ref(state))
     state = %{state | game: Games.reopen(state.game)}
@@ -2362,6 +2352,16 @@ defmodule Alnasl.BoardServer do
   end
 
   defp repair(state, _unknown, _args, _t), do: {{:error, :unknown}, state}
+
+  defp close_official(state, raw, t) do
+    if Games.being_played?(state.game, System.os_time(:millisecond)),
+      do: Log.add(:warn, "result.official_early", %{result: raw}, ref(state)),
+      else: Log.add(:info, "result.official", %{result: raw}, ref(state))
+
+    dbg(state, :result, "result.official", %{result: raw, suggestion: state.game.suggestion})
+    state = enqueue(%{state | game: Games.close_official(state.game, raw)}, t, false)
+    {{:ok, state.game}, state}
+  end
 
   defp names(pieces), do: Enum.map_join(pieces, " ", &Position.square_name(&1.square))
 

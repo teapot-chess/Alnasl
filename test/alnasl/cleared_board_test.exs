@@ -169,14 +169,25 @@ defmodule Alnasl.ClearedBoardTest do
     end
 
     test "is not changed into another by the board later, without a press" do
-      # Black's Kh5 was pressed for; the king going on to h6 is not a
-      # different move instead of it (`revision/1`): that needs a press.
+      # Black's Kh5 was pressed for; the king going on to h6 ten seconds
+      # later is not a different move instead of it (`revision/1`): that
+      # needs a press.
       fen = "8/8/6k1/8/8/8/4K3/8 w - - 0 1"
       {tr, b, t} = pressed(fen, ~w(Kf2 Kh5))
-      {tr, out} = feed(tr, [{t, move(b, "h5", "h6")}], 20_000)
+      {tr, out} = feed(tr, [{t + 9_000, move(b, "h5", "h6")}], 20_000)
 
       assert Tracker.sans(tr) == ~w(Kf2 Kh5)
       assert corrections(out) == []
+    end
+
+    test "is straightened onto the square next to it within seconds" do
+      # Set down between h5 and h6, read on h5, pressed for, and pushed
+      # home at once: the move was Kh6 all along.
+      fen = "8/8/6k1/8/8/8/4K3/8 w - - 0 1"
+      {tr, b, t} = pressed(fen, ~w(Kf2 Kh5))
+      {tr, _out} = feed(tr, [{t, move(b, "h5", "h6")}], 20_000)
+
+      assert Tracker.sans(tr) == ~w(Kf2 Kh6)
     end
 
     test "can still be taken back, with the clock pressed back for it" do

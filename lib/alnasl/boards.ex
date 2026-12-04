@@ -689,7 +689,7 @@ defmodule Alnasl.Boards do
     case linked_running(tournament_id, round, board_no) do
       nil ->
         with %{} = game <- Games.current(tournament_id, round, board_no),
-             true <- game.official == nil or result == game.result || {:error, :official} do
+             true <- (game.official == nil or result == game.result) || {:error, :official} do
           Log.add(:info, "result.set", %{result: result, by: "arbiter"}, %{
             round: round,
             board_no: board_no

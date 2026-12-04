@@ -961,7 +961,9 @@ defmodule Alnasl.Games do
   Is the game finished already as that result closes it? Then only the
   result there is written down: nothing is sent again.
   """
-  def closed_as?(%Game{status: "finished", result: result}, raw), do: result == closing_result(raw)
+  def closed_as?(%Game{status: "finished", result: result}, raw),
+    do: result == closing_result(raw)
+
   def closed_as?(_game, _raw), do: false
 
   defp closing_result(raw) do

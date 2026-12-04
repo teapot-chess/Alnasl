@@ -1073,10 +1073,11 @@ defmodule Alnasl.Tracker do
   # Not when an earlier move read one square off explains the board: the
   # bishop read on e2 that stood on d3, pushed home a few moves later and
   # taken for a move of its own, and the queen's move after it. That is a
-  # game going on, and the press settles it (`rewrites/1`).
+  # game going on, and the press settles it (`rewrites/1`). The king read
+  # on e1 and gone on to d2 is not: nothing was pushed home there.
   defp clearing_up(tr, t) do
     if tr.pressed_at != nil and provisional?(tr) and same_side_again?(tr) and
-         not taken_back_since?(tr) and rewrites(tr) == [] do
+         not taken_back_since?(tr) and not pushed_home?(tr) do
       cond do
         not stood?(tr) -> correct(tr, t, length(tr.plies) - 1, [], :cleared)
         # One move more by the same side is the alarm it always was ("Black
@@ -1092,6 +1093,15 @@ defmodule Alnasl.Tracker do
   # move it plays instead - a knight to b4, back to c6, and the queen takes
   # on c3. Pieces put away go home together, or one at a time, but do not
   # put the position back to the move before first.
+  # A rewrite the board allows in which a later "move" was a piece pushed
+  # home (`straight/4`).
+  defp pushed_home?(tr) do
+    Enum.any?(
+      rewrites(tr),
+      &(&1.straightened != nil and rewritable?(tr, &1.keep, &1.keep + length(&1.steps)))
+    )
+  end
+
   defp taken_back_since?(%{history: [before | _]} = tr) do
     count = length(tr.plies)
     Enum.any?(tr.trail, fn {at, board} -> at == count and board == before.phys end)
@@ -1501,9 +1511,11 @@ defmodule Alnasl.Tracker do
 
               # Moves the clock was pressed for, and no press since to say
               # the clock went back with them: the game is being gone over.
-              # (Not the pieces set up again from the start: a false start.)
+              # (Not the pieces set up again from the start: a false start.
+              # Nor the last move while the mover's clock still runs: that
+              # one nobody pressed for, whatever the clock has counted.)
               length(tr.plies) > k and pressed_over?(tr, length(tr.plies) - k) and
-                  not pressed_since?(tr) ->
+                not pressed_since?(tr) and not (k == 1 and provisional?(tr)) ->
                 parted(tr)
 
               true ->
@@ -1525,7 +1537,8 @@ defmodule Alnasl.Tracker do
           (step =
              ((not pressed_past?(tr) or provisional?(tr)) and
                 rewritable?(tr, length(tr.plies) - 1, length(tr.plies)) and
-                (force or not provisional?(tr) or not stood?(tr) or taken_back_since?(tr))) && revision(tr)) not in [
+                (force or not provisional?(tr) or not stood?(tr) or taken_back_since?(tr))) &&
+               revision(tr)) not in [
             nil,
             false
           ] ->

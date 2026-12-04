@@ -61,7 +61,7 @@ defmodule Alnasl.OfficialResultTest do
     assert {game.status, game.result, game.official} == {"finished", "1-0", "1-0"}
     assert game.suggestion == nil
     assert Games.sans(game) == ~w(e4 e5 Nf3)
-    eventually(fn -> Boards.snapshot(a.id).status == :finished end)
+    eventually(fn -> Boards.snapshot(a.id).game_status == "finished" end)
     # Moves were still being made a moment ago: followed, and said.
     assert "result.official_early" in log_kinds()
 
@@ -71,7 +71,7 @@ defmodule Alnasl.OfficialResultTest do
     shown("FAKE1", a.id, after_bb5)
     assert Games.sans(game(open, 1)) == ~w(e4 e5 Nf3)
     assert sans(a.id) == ~w(e4 e5 Nf3)
-    assert Boards.snapshot(a.id).status == :finished
+    assert Boards.snapshot(a.id).game_status == "finished"
 
     # Another result on the box is refused; the same one is not.
     assert {:error, :official} = Boards.set_result(a.id, "0-1")
@@ -90,7 +90,7 @@ defmodule Alnasl.OfficialResultTest do
     game = game(open, 2)
     assert {game.status, game.result, game.official} == {"finished", "*", "1-0FF"}
     assert Games.sans(game) == []
-    eventually(fn -> Boards.snapshot(b.id).status == :finished end)
+    eventually(fn -> Boards.snapshot(b.id).game_status == "finished" end)
     assert "result.official" in log_kinds()
   end
 
@@ -123,12 +123,12 @@ defmodule Alnasl.OfficialResultTest do
     assert game(open, 1).status == "live"
     assert game(open, 2).official == "0-1"
 
-    # Board 1 is paired again with other players, and a result entered for
-    # them: the game on the board is not theirs.
+    # Board 1 is paired again, the colours the other way round, and a result
+    # entered for that: the game on the board is not that pairing's.
     FakeOpenPairings.boards(17, 1, fn boards ->
       Enum.map(boards, fn board ->
         if board["board"] == 1,
-          do: %{board | "white" => 17_003, "black" => 17_004, "result" => "1-0"},
+          do: %{board | "white" => 17_002, "black" => 17_001, "result" => "1-0"},
           else: board
       end)
     end)
