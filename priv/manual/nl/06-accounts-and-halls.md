@@ -93,7 +93,7 @@ Waar de uitrol het ingesteld heeft, heeft de aanmeldpagina een knop "Aanmelden m
 
 ### Telefoons: de QR-code {#phone-sign-in}
 
-Met accounts is de QR-code onder "Open deze site op je telefoon" (op Borden en Instellingen, Toegang) een aanmeldcode. "Maak een aanmeldcode" toont er een die de telefoon eenmalig als jou aanmeldt, binnen vijf minuten. Een telefoon blijft dertig dagen aangemeld. Elke arbiter kan ook een eigen account gebruiken.
+Met accounts is de QR-code onder "Open deze site op je telefoon" (op Instellingen, Toegang) een aanmeldcode. "Maak een aanmeldcode" toont er een die de telefoon eenmalig als jou aanmeldt, binnen vijf minuten. Een telefoon blijft dertig dagen aangemeld. Elke arbiter kan ook een eigen account gebruiken.
 
 ### Een vergeten wachtwoord {#forgotten-password}
 

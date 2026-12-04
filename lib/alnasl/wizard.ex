@@ -16,7 +16,9 @@ defmodule Alnasl.Wizard do
   * `bridges` - how many Arkab bridges in this hall: always on the server
     (boards split over rooms or tables need one each), on a box only for
     the rooms beyond the one it stands in;
-  * `boards` - roughly how many boards per bridge, or on the box itself;
+  * `boards` - roughly how many boards per bridge, or on the box itself (on
+    a box with one tournament from OpenPairings, once a round is paired,
+    the round's own number of boards counts instead);
   * `tournaments` - how many tournaments, with `"tournaments"`;
   * `extras` - what else the hall wants (`extras/1`);
   * `done` - the steps nobody here can see done (a print station, an
@@ -214,10 +216,27 @@ defmodule Alnasl.Wizard do
       linked: linked,
       # Every free table can go to one tournament; two of them need ranges.
       free_tables: Enum.count(linked, &(Tournaments.tables(&1, hall_id) == {nil, nil})),
+      paired: paired_boards(linked),
       results?: Enum.any?(tournaments, &Tournaments.openresults_configured?/1),
       lichess?: Enum.any?(tournaments, &Tournaments.lichess_configured?/1)
     }
   end
+
+  # One tournament from OpenPairings: how many boards its round has there -
+  # the round the box follows, else the last one paired. `{count, round}`,
+  # or `nil` with no round paired yet, or with several tournaments (whose
+  # rounds need not all be played at once in this hall).
+  defp paired_boards([tournament]) do
+    rounds = Tournaments.rounds(tournament.id)
+    round = if tournament.round in rounds, do: tournament.round, else: List.last(rounds)
+
+    case round && Tournaments.boards(tournament.id, round) do
+      [_ | _] = boards -> {length(boards), round}
+      _none -> nil
+    end
+  end
+
+  defp paired_boards(_none_or_several), do: nil
 
   defp steps(a, f, ctx) do
     halls? = a["shape"] == "halls"
@@ -227,11 +246,7 @@ defmodule Alnasl.Wizard do
     [
       (ctx.server? and halls?) &&
         step(:halls, f.halls >= a["halls"], :admin, have: f.halls, want: a["halls"]),
-      not ctx.server? &&
-        step(:plug, f.own_boards >= a["boards"], :arbiter,
-          have: f.own_boards,
-          want: a["boards"]
-        ),
+      not ctx.server? && plug_step(a, f),
       n > 0 && step(:arkab, Enum.any?(f.bridges, & &1.ever?), :anyone),
       for i <- 1..max(n, 1)//1, n > 0 do
         b = Enum.at(f.bridges, i - 1)
@@ -267,6 +282,27 @@ defmodule Alnasl.Wizard do
     ]
     |> List.flatten()
     |> Enum.filter(& &1)
+  end
+
+  # The boards to plug in. One box, one tournament from OpenPairings with a
+  # round paired: as many as that round has boards, not the number guessed
+  # in the answers - and the step says so when the boards read are not that
+  # many (`differs?`), more as well as fewer.
+  defp plug_step(%{"shape" => "simple"}, %{paired: {count, round}} = f) do
+    step(:plug, f.own_boards >= count, :arbiter,
+      have: f.own_boards,
+      want: count,
+      paired: count,
+      round: round,
+      differs?: f.own_boards != count
+    )
+  end
+
+  defp plug_step(a, f) do
+    step(:plug, f.own_boards >= a["boards"], :arbiter,
+      have: f.own_boards,
+      want: a["boards"]
+    )
   end
 
   defp step(key, done?, can, extra \\ []),

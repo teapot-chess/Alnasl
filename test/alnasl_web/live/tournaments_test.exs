@@ -421,6 +421,74 @@ defmodule AlnaslWeb.TournamentsTest do
       eventually_html(view, fn _ -> not has_element?(view, "#tile-pairing-t#{open.id}-1") end)
     end
 
+    test "one bar on the Live page lists every change and accepts them all at once", %{
+      conn: conn
+    } do
+      %{open: open, boards: [a, b | _]} = hall()
+      eventually(fn -> Boards.snapshot(a.id).status == :waiting_start end)
+      eventually(fn -> Boards.snapshot(b.id).status == :waiting_start end)
+      play_on("FAKE1", a.id, ~w(e4 e5))
+      play_on("FAKE2", b.id, ~w(d4 d5))
+
+      # Colours switched on both boards.
+      FakeOpenPairings.boards(17, 1, fn boards ->
+        for one <- boards, do: %{one | "white" => one["black"], "black" => one["white"]}
+      end)
+
+      poll()
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      bar = "#pairing-changes-t#{open.id}"
+      assert has_element?(view, bar)
+      # What changes, table by table, before anything is pressed.
+      assert has_element?(
+               view,
+               "#pairing-change-1-t#{open.id}",
+               "IM Open Player 1 - Open Player 2"
+             )
+
+      assert has_element?(
+               view,
+               "#pairing-change-1-t#{open.id}",
+               "Open Player 2 - IM Open Player 1"
+             )
+
+      assert has_element?(view, "#pairing-change-2-t#{open.id}")
+
+      view |> element("#adopt-all-pairings-t#{open.id}") |> render_click()
+
+      assert %{pairing_flag: nil, white: "Open Player 2"} = g1 = Games.current(open.id, 1, 1)
+      assert Games.sans(g1) == ~w(e4 e5)
+      assert %{pairing_flag: nil} = g2 = Games.current(open.id, 1, 2)
+      assert Games.sans(g2) == ~w(d4 d5)
+      refute has_element?(view, bar)
+    end
+
+    test "a board whose pairing is gone stays for the arbiter, and the bar does not touch it", %{
+      conn: conn
+    } do
+      %{open: open, boards: [a | _]} = hall()
+      eventually(fn -> Boards.snapshot(a.id).status == :waiting_start end)
+      play_on("FAKE1", a.id, ~w(c4 e5))
+      # Board 1 has no game in the pairing program any more.
+      FakeOpenPairings.boards(17, 1, fn [_one | rest] -> rest end)
+      poll()
+
+      eventually(fn -> Games.current(open.id, 1, 1).pairing_flag != nil end)
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      assert has_element?(view, "#pairing-change-1-t#{open.id}.gone")
+      refute has_element?(view, "#adopt-all-pairings-t#{open.id}")
+      assert Boards.adopt_all_pairings(open.id, 1) == 0
+      assert %{pairing_flag: flag} = game = Games.current(open.id, 1, 1)
+      assert flag != nil
+      assert Games.sans(game) == ~w(c4 e5)
+    end
+
+    test "accepting them all is the arbiter's" do
+      assert AlnaslWeb.Permit.needed(AlnaslWeb.RoundLive, "adopt_all_pairings") == :arbiter
+    end
+
     test "'set it aside' begins again on the board and keeps the old game below", %{conn: conn} do
       %{open: open, boards: [a | _]} = hall()
       eventually(fn -> Boards.snapshot(a.id).status == :waiting_start end)

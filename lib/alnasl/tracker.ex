@@ -1204,7 +1204,8 @@ defmodule Alnasl.Tracker do
               do: tr |> dies(square) |> accept(t, [{move, flags}], []),
               else: set_status(tr, :settling, :move)
 
-          (k = takeback(tr)) != nil and not replayable?(tr, k) and not pressed_past?(tr) ->
+          (k = takeback(tr)) != nil and not replayable?(tr, k) and
+              (not pressed_past?(tr) or (k == 1 and provisional?(tr))) ->
             cond do
               stable < o.takeback_settle_ms ->
                 set_status(tr, :settling, :takeback)
@@ -1224,7 +1225,7 @@ defmodule Alnasl.Tracker do
             {keep, steps} = fix
             correct(tr, t, keep, steps, :promotion)
 
-          (step = not pressed_past?(tr) && revision(tr)) not in [nil, false] ->
+          (step = (not pressed_past?(tr) or provisional?(tr)) && revision(tr)) not in [nil, false] ->
             correct(tr, t, length(tr.plies) - 1, [step], :revised)
 
           (heard = crosstalk(tr)) != nil ->
@@ -1285,7 +1286,8 @@ defmodule Alnasl.Tracker do
       # one is searched after all, but only once it has stood still. Not
       # when the clock was pressed for moves the game does not have: then
       # it is a position come round again (`pressed_past?/1`).
-      stable < tr.opts.deep_settle_ms and tr.opts.takeback and not pressed_past?(tr) and
+      stable < tr.opts.deep_settle_ms and tr.opts.takeback and
+        (not pressed_past?(tr) or provisional?(tr)) and
           tr.history
           |> Enum.take(tr.opts.takeback_plies)
           |> Enum.any?(&Position.in_hand?(&1.phys, raw)) ->
@@ -2803,6 +2805,26 @@ defmodule Alnasl.Tracker do
   # search gets the board instead (`pressed_for/3`). Not while the board is
   # not heard, and the lever pressed twice over a board that did not change
   # (`idle`) is no move.
+  @doc """
+  Is the last move still the mover's to change? With a clock that is
+  heard, a move nobody has pressed for since it was read: the mover's own
+  time is still running. Putting the piece back, or moving it on to another
+  square instead, replaces it then without a word - not a move out of turn,
+  not a guess - however the press count stands (a clock that counted one
+  too many said the move had been pressed for; 2026-12-04, table 2: Bh6,
+  back to f4, Be3). Without a clock, or with one the box cannot hear,
+  nothing is: the moves stand as they always did.
+  """
+  def provisional?(%__MODULE__{plies: []}), do: false
+
+  def provisional?(%__MODULE__{} = tr) do
+    last = List.last(tr.plies)
+
+    not tr.deaf? and is_integer(tr.presses) and tr.presses > 0 and
+      (tr.pressed_at == nil or tr.pressed_at < last.at) and
+      Enum.all?([:arbiter, :imported], &(&1 not in last.flags))
+  end
+
   defp pressed_past?(tr) do
     not tr.deaf? and is_integer(tr.presses) and tr.presses - tr.idle > length(tr.plies) + 1
   end

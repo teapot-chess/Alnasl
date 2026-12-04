@@ -156,7 +156,7 @@ defmodule AlnaslWeb.EditionTest do
       assert has_element?(view, "#add-bridge-none")
       refute has_element?(view, "#add-board-form")
       refute has_element?(view, "#ports")
-      assert has_element?(view, "#phone")
+      refute has_element?(view, "#phone")
       # Numbering by touching works for bridged boards too.
       assert has_element?(view, "#find-toggle")
 

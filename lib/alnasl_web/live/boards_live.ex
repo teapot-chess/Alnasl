@@ -9,15 +9,14 @@ defmodule AlnaslWeb.BoardsLive do
 
   The page opens on that: how many are ready, what is still to be sorted out,
   each with its button (`AlnaslWeb.ReadyComponents`), and the ready ones a
-  line each. The tools for setting up a hall stand beside it. The table with
-  everything about every board - numbers, links, signal, cables - is folded
-  away until it is asked for, or until a board is being looked for.
+  line each. The tools for setting up a hall stand beside it. Under them is the
+  table with everything about every board: numbers, links, signal, cables.
   """
 
   use AlnaslWeb, :live_view
 
   alias Alnasl.{Boards, Finder, Tables, Tournaments}
-  alias AlnaslWeb.{Access, BridgeComponents, ReadyComponents, Scope, TableWords, Words}
+  alias AlnaslWeb.{BridgeComponents, ReadyComponents, Scope, TableWords, Words}
 
   # How long a touched board stays lit.
   @found_ms 6_000
@@ -65,9 +64,7 @@ defmodule AlnaslWeb.BoardsLive do
        seeking: nil,
        missed: nil,
        move_request: nil,
-       # The table of every board: folded until asked for, and the row
-       # "Change" opened it at.
-       all_boards?: false,
+       # The row of the table "Change" opened it at.
        changing: nil,
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
@@ -692,17 +689,16 @@ defmodule AlnaslWeb.BoardsLive do
     end
   end
 
-  # The table of every board, folded or not.
-  def handle_event("all_boards", _params, socket) do
-    {:noreply, assign(socket, all_boards?: not socket.assigns.all_boards?, changing: nil)}
-  end
+  # "Number in order" on the line for boards without a table number.
+  def handle_event("number_in_order", _params, socket),
+    do: handle_event("link_in_order", %{"order" => %{"first" => "1"}}, socket)
 
   # "Change" on a line above: that board's row, with all its fields.
   def handle_event("change_board", %{"id" => id}, socket) do
     with_board(socket, id, fn board ->
       {:noreply,
        socket
-       |> assign(all_boards?: true, changing: board.id)
+       |> assign(changing: board.id)
        |> push_event("boards:found", %{id: "board-#{board.id}"})}
     end)
   end
@@ -1000,14 +996,6 @@ defmodule AlnaslWeb.BoardsLive do
     socket
     |> assign(lit: %{id: id, at: at})
     |> push_event("boards:found", %{id: "board-#{id}"})
-  end
-
-  # The table is open when asked for, when there is nothing to fold, and
-  # whenever a row of it is about to matter: a board being looked for, touched
-  # or moved.
-  defp table_open?(assigns) do
-    assigns.snapshots == [] or assigns.all_boards? or assigns.find? or assigns.seeking != nil or
-      assigns.lit != nil or assigns.move_request != nil
   end
 
   defp touched_at(ms), do: ms |> DateTime.from_unix!(:millisecond) |> Words.time()
@@ -1378,23 +1366,8 @@ defmodule AlnaslWeb.BoardsLive do
       <.panel
         id="board-list"
         title={gettext("Connected and known boards")}
-        class={!table_open?(assigns) && "folded"}
         flush
       >
-        <:actions>
-          <.button
-            :if={@snapshots != []}
-            id="all-boards-toggle"
-            small
-            phx-click="all_boards"
-            aria-expanded={to_string(table_open?(assigns))}
-          >
-            {if table_open?(assigns),
-              do: gettext("Hide"),
-              else: gettext("Numbers, cables and signal")}
-          </.button>
-        </:actions>
-
         <div
           :if={@snapshots == [] and @server?}
           id="boards-empty"
@@ -1453,6 +1426,19 @@ defmodule AlnaslWeb.BoardsLive do
           </p>
         </div>
 
+        <p
+          :if={
+            Enum.any?(@snapshots, &(&1.driver == "dgt_bus" && &1.serial in [nil, ""] && &1.firmware))
+          }
+          id="loop-no-serial-note"
+          class="note"
+        >
+          <span class="flag plain">{gettext("no serial")}</span>
+          {gettext(
+            "These boards do not say their serial number on a loop. Plug each into a port of its own once, and the box knows it by its serial number from then on."
+          )}
+        </p>
+
         <div :if={@snapshots != []} id="boards-wrap" class="table-wrap" phx-hook=".Found">
           <table id="boards-table">
             <thead>
@@ -1485,11 +1471,87 @@ defmodule AlnaslWeb.BoardsLive do
                 ]}
               >
                 <td class="b-name">
-                  <b>{s.name}</b>
-                  <details :if={@may_arbiter} id={"rename-#{s.id}"} class="rename">
-                    <summary class="note">{gettext("Rename")}</summary>
+                  <div class="b-title">
+                    <b>{s.name}</b>
 
-                    <form id={"rename-form-#{s.id}"} phx-submit="rename" class="row">
+                    <.badge :if={Tables.new?(s)} id={"new-board-#{s.id}"} tone="warn" icon="warning">
+                      {gettext("New board")}
+                    </.badge>
+
+                    <span
+                      :if={s.driver == "dgt_bus" && s.serial in [nil, ""] && s.firmware}
+                      id={"loop-no-serial-#{s.id}"}
+                      class="flag plain"
+                      title={gettext("No serial number on the loop: see the note above the table.")}
+                    >
+                      {gettext("no serial")}
+                    </span>
+
+                    <span :if={@lit && @lit.id == s.id} id={"touched-#{s.id}"} class="flag">
+                      {gettext("touched %{t}", t: touched_at(@lit.at))}
+                    </span>
+                  </div>
+
+                  <div
+                    :for={o <- Enum.filter(@hall.seating.outside, &(&1.board.id == s.id))}
+                    id={"board-outside-#{s.id}"}
+                    class="callout warn"
+                  >
+                    <AlnaslWeb.SeatingComponents.outside_line entry={o} scope="row-" />
+                  </div>
+
+                  <.livechess
+                    :if={s[:livechess]}
+                    board={s}
+                    lc={s.livechess}
+                    may_arbiter={@may_arbiter}
+                  />
+
+                  <%!-- What only the one setting it up needs: how it is
+                  connected, what it says it is, its counters, and the
+                  things done to it rarely. Closed, the row is one line. --%>
+                  <details
+                    id={"board-details-#{s.id}"}
+                    class="b-more"
+                    phx-mounted={JS.ignore_attributes("open")}
+                  >
+                    <summary class="note">{gettext("Details")}</summary>
+
+                    <div class="note">
+                      {Words.driver(s.driver)}
+                      <span :if={s.driver != "simulator" && s.port}> · {s.port}</span>
+                      <span :if={s.driver == "dgt_bus" && s.address} id={"loop-number-#{s.id}"}>
+                        · {gettext("answers as %{a}", a: Arkab.Dgt.Bus.number(s.address))}
+                      </span>
+                    </div>
+
+                    <div :if={s.serial || s.firmware} id={"identity-#{s.id}"} class="note">
+                      <span :if={s.serial}>{gettext("serial %{s}", s: s.serial)}</span>
+                      <span :if={s.firmware}> · {gettext("firmware %{v}", v: s.firmware)}</span>
+                    </div>
+
+                    <div id={"board-counters-#{s.id}"} class="note">
+                      <span :if={
+                        match?(%{polls_ok: _}, s.stats) and s.driver != "dgt_serial" and
+                          (s.stats.polls_ok || 0) + (s.stats.polls_missed || 0) > 0
+                      }>
+                        {gettext("%{ok} answered, %{missed} missed",
+                          ok: s.stats.polls_ok,
+                          missed: s.stats.polls_missed
+                        )} ·
+                      </span>
+                      {gettext("%{n} readings", n: s.stats.positions)} · {gettext("last seen %{t}",
+                        t: Words.time(s.last_seen)
+                      )}
+                      <span :if={s.info[:clock]}> · {gettext("clock")}</span>
+                    </div>
+
+                    <form
+                      :if={@may_arbiter}
+                      id={"rename-form-#{s.id}"}
+                      phx-submit="rename"
+                      class="row"
+                    >
                       <input type="hidden" name="board_id" value={s.id} />
                       <label class="sr-only" for={"rename-name-#{s.id}"}>{gettext(
                         "New name of %{name}",
@@ -1504,55 +1566,22 @@ defmodule AlnaslWeb.BoardsLive do
                         required
                         class="input"
                       />
-                      <.button id={"rename-submit-#{s.id}"} small type="submit">{gettext("Save")}</.button>
+                      <.button id={"rename-submit-#{s.id}"} small type="submit">{gettext("Rename")}</.button>
                     </form>
+
+                    <div :if={@may_arbiter} class="row">
+                      <.button
+                        id={"delete-#{s.id}"}
+                        small
+                        variant="danger"
+                        phx-click="delete"
+                        phx-value-id={s.id}
+                        data-confirm={remove_question(s)}
+                      >
+                        {gettext("Remove")}
+                      </.button>
+                    </div>
                   </details>
-
-                  <.badge :if={Tables.new?(s)} id={"new-board-#{s.id}"} tone="warn" icon="warning">
-                    {gettext("New board")}
-                  </.badge>
-
-                  <span :if={@lit && @lit.id == s.id} id={"touched-#{s.id}"} class="flag">
-                    {gettext("touched %{t}", t: touched_at(@lit.at))}
-                  </span>
-
-                  <div class="note">
-                    {Words.driver(s.driver)}
-                    <span :if={s.driver != "simulator" && s.port}> · {s.port}</span>
-                    <span :if={s.driver == "dgt_bus" && s.address} id={"loop-number-#{s.id}"}>
-                      · {gettext("answers as %{a}", a: Arkab.Dgt.Bus.number(s.address))}
-                    </span>
-                  </div>
-
-                  <div
-                    :if={s.driver == "dgt_bus" && s.serial in [nil, ""] && s.firmware}
-                    id={"loop-no-serial-#{s.id}"}
-                    class="note"
-                  >
-                    {gettext(
-                      "This board does not say its serial number on a loop. Plug it into a port of its own once, and the box knows it by its serial number from then on."
-                    )}
-                  </div>
-
-                  <div
-                    :for={o <- Enum.filter(@hall.seating.outside, &(&1.board.id == s.id))}
-                    id={"board-outside-#{s.id}"}
-                    class="callout warn"
-                  >
-                    <AlnaslWeb.SeatingComponents.outside_line entry={o} scope="row-" />
-                  </div>
-
-                  <div :if={s.serial || s.firmware} id={"identity-#{s.id}"} class="note">
-                    <span :if={s.serial}>{gettext("serial %{s}", s: s.serial)}</span>
-                    <span :if={s.firmware}> · {gettext("firmware %{v}", v: s.firmware)}</span>
-                  </div>
-
-                  <.livechess
-                    :if={s[:livechess]}
-                    board={s}
-                    lc={s.livechess}
-                    may_arbiter={@may_arbiter}
-                  />
                 </td>
 
                 <td class="b-reads">
@@ -1639,21 +1668,11 @@ defmodule AlnaslWeb.BoardsLive do
                       </span>
                     <% {percent, tone} -> %>
                       <span class={["meter", tone]}><i style={"width:#{percent}%"}></i></span>{percent}%
-                      <div class="note">
-                        {gettext("%{ok} answered, %{missed} missed",
-                          ok: s.stats.polls_ok,
-                          missed: s.stats.polls_missed
-                        )}
-                      </div>
                     <% nil -> %>
                       <span class="note">{gettext("%{n} readings", n: s.stats.positions)}</span>
                   <% end %>
 
-                  <div class="note">
-                    {gettext("last seen %{t}", t: Words.time(s.last_seen))}
-                    <span :if={s.info[:clock]}> · {gettext("clock")}</span>
-                    <span :if={s.info[:clock_battery_low]} class="flag">{gettext("clock battery low")}</span>
-                  </div>
+                  <span :if={s.info[:clock_battery_low]} class="flag">{gettext("clock battery low")}</span>
                 </td>
 
                 <td class="b-start" data-label={gettext("Start position")}>
@@ -1706,13 +1725,26 @@ defmodule AlnaslWeb.BoardsLive do
                         {gettext("%{n} wrong", n: length(s.problems))}
                       </.badge>
 
+                      <%!-- The first problem in sight, the rest folded: a
+                            board mid-game has sixteen, and four lines of
+                            them made every row of a ten-board hall a
+                            screen tall. --%>
                       <ul class="note mt-1 tight-list">
-                        <li :for={p <- Enum.take(s.problems, 3)}>{Words.problem(p)}</li>
-
-                        <li :if={length(s.problems) > 3}>
-                          {gettext("...and %{n} more", n: length(s.problems) - 3)}
-                        </li>
+                        <li>{Words.problem(hd(s.problems))}</li>
                       </ul>
+                      <details
+                        :if={length(s.problems) > 1}
+                        id={"start-more-#{s.id}"}
+                        class="b-more note"
+                        phx-mounted={JS.ignore_attributes("open")}
+                      >
+                        <summary>
+                          {gettext("...and %{n} more", n: length(s.problems) - 1)}
+                        </summary>
+                        <ul class="tight-list">
+                          <li :for={p <- tl(s.problems)}>{Words.problem(p)}</li>
+                        </ul>
+                      </details>
                   <% end %>
                 </td>
 
@@ -1864,18 +1896,6 @@ defmodule AlnaslWeb.BoardsLive do
                   >
                     <span class="sr-only">{gettext("Turn round")}</span>
                   </.button>
-
-                  <.button
-                    :if={@may_arbiter}
-                    id={"delete-#{s.id}"}
-                    small
-                    variant="danger"
-                    phx-click="delete"
-                    phx-value-id={s.id}
-                    data-confirm={remove_question(s)}
-                  >
-                    {gettext("Remove")}
-                  </.button>
                 </td>
               </tr>
             </tbody>
@@ -1932,15 +1952,6 @@ defmodule AlnaslWeb.BoardsLive do
       </script>
 
       <div class="cols">
-        <.panel id="phone" title={gettext("Open this site on your phone")}>
-          <Access.phone
-            id="phone-access"
-            path="/boards/number"
-            signin={@phone_signin}
-            accounts?={not @current_scope.open?}
-          />
-        </.panel>
-
         <.panel :if={@may_arbiter} id="add-board" title={gettext("Add a board")}>
           <.form
             :if={not @server?}

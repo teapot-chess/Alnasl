@@ -15,10 +15,14 @@ defmodule AlnaslWeb.WallComponents do
 
   @doc "The pop-up. Drawn only while it is open."
   attr :sections, :list, required: true, doc: "Live's sections, with their tiles"
+  attr :loose, :list, default: [], doc: "connected boards linked to no game: `%{dom, name, raw}`"
 
   def wall(assigns) do
     assigns =
-      assign(assigns, count: assigns.sections |> Enum.map(&length(&1.tiles)) |> Enum.sum())
+      assign(assigns,
+        count:
+          (assigns.sections |> Enum.map(&length(&1.tiles)) |> Enum.sum()) + length(assigns.loose)
+      )
 
     ~H"""
     <div
@@ -58,6 +62,25 @@ defmodule AlnaslWeb.WallComponents do
 
             <ul class="wall-boards">
               <.cell :for={tile <- section.tiles} :key={tile.dom} tile={tile} section={section} />
+            </ul>
+          </section>
+
+          <section :if={@loose != []} id="wall-loose" class="wall-section">
+            <h3>{gettext("Not linked to a game yet")}</h3>
+
+            <ul class="wall-boards">
+              <li :for={board <- @loose} id={"wall-" <> board.dom} class="wall-board wall-done">
+                <.link navigate={~p"/boards"} aria-label={board.name}>
+                  <span class="wall-name">
+                    <span class="wall-word">{board.name}</span>
+                  </span>
+
+                  <.board
+                    position={board.raw}
+                    label={gettext("%{name} as it stands", name: board.name)}
+                  />
+                </.link>
+              </li>
             </ul>
           </section>
         </div>

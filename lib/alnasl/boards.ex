@@ -34,6 +34,57 @@ defmodule Alnasl.Boards do
   # --- rows --------------------------------------------------------------------
 
   def list, do: Board |> order_by([b], [b.board_no, b.id]) |> Repo.all()
+
+  @doc """
+  Which way `board`'s clock probably stands, from the OTHER boards of its
+  hall whose clocks have said so (`clock_turned`): `true` (its "white" half
+  is Black's), `false`, or `nil` when the hall shows no pattern.
+
+  Halls set their clocks one of two ways: all alike, or alternating from
+  table to table so that both players of neighbouring games see them. So:
+  at least two other boards, and either all alike, or alike within odd
+  tables and within even tables and different between the two. A board
+  that has said nothing of its own is guessed by this until its clock
+  speaks (`Alnasl.Session`); a guess never outranks the clock.
+  """
+  def clock_pattern(%Board{} = board) do
+    others =
+      for other <- list(),
+          other.id != board.id,
+          other.hall_id == board.hall_id,
+          is_boolean(other.clock_turned),
+          no = table_of(other),
+          is_integer(no),
+          do: {no, other.clock_turned}
+
+    mine = table_of(board)
+    values = others |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+
+    {odd, even} = Enum.split_with(others, fn {no, _} -> rem(no, 2) == 1 end)
+    odd_v = odd |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+    even_v = even |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+
+    cond do
+      length(others) < 2 ->
+        nil
+
+      match?([_], values) ->
+        hd(values)
+
+      not is_integer(mine) ->
+        nil
+
+      match?([_], odd_v) and match?([_], even_v) and odd_v != even_v ->
+        if rem(mine, 2) == 1, do: hd(odd_v), else: hd(even_v)
+
+      true ->
+        nil
+    end
+  end
+
+  # Where the board stands: its table number, else the board it plays.
+  defp table_of(%Board{table_no: no}) when is_integer(no), do: no
+  defp table_of(%Board{board_no: no}), do: no
   def get(id), do: Repo.get(Board, id)
   def get!(id), do: Repo.get!(Board, id)
 
@@ -435,6 +486,19 @@ defmodule Alnasl.Boards do
   def missing_ack(id), do: call(id, {:repair, :missing_ack, nil})
 
   @doc """
+  "The moves are complete": the arbiter dismisses "Move missing?". The
+  presses counted so far are taken as matching the moves; a move missed
+  later is still noticed.
+  """
+  def dismiss_missing(id), do: call(id, {:repair, :dismiss_missing, nil})
+
+  @doc """
+  "Turn the clock round": its halves are read the other way from now on,
+  the moves since it was last decided restamped, and the board keeps it.
+  """
+  def turn_clock(id), do: call(id, {:repair, :turn_clock, nil})
+
+  @doc """
   "Played without this piece (odds)": the game starts without the pieces
   missing from the start, with its moves. `:ok`, or `{:error, {ply, san}}`
   when a move is not legal from there (and nothing changed).
@@ -548,6 +612,47 @@ defmodule Alnasl.Boards do
     Log.add(:info, "pairing.adopted", %{}, %{round: game.round, board_no: game.board_no})
     refresh_games(game.tournament_id)
     {:ok, game}
+  end
+
+  @doc """
+  The games of a round whose pairing changed under them, board by board:
+  the names the game carries (`was`), the names the pairing program has
+  now (`now`, `nil` when the board has no game there any more), and
+  whether "These moves are that game" can be said for it (`adoptable?`).
+  A pairing that is gone has nothing to adopt: that board is the
+  arbiter's to settle on its own page.
+  """
+  def pairing_changes(tournament_id, round) do
+    for %Games.Game{pairing_flag: flag} = game <- Games.list(tournament_id, round),
+        flag in ["changed", "gone"] do
+      pairing = Tournaments.board(tournament_id, round, game.board_no)
+      now = if pairing, do: {pairing[:white], pairing[:black]}
+
+      %{
+        game_id: game.id,
+        board_no: game.board_no,
+        was: {game.white, game.black},
+        now: now,
+        adoptable?: flag == "changed" and now != nil
+      }
+    end
+  end
+
+  @doc """
+  "These moves are that game" for every board of the round whose pairing
+  changed and still has a game in the pairing program. The boards whose
+  pairing is gone are left alone. With `only`, a list of board numbers,
+  just those (the boards of one hall). Returns how many were adopted.
+  """
+  def adopt_all_pairings(tournament_id, round, only \\ nil) do
+    adopted =
+      for %{adoptable?: true, game_id: id, board_no: no} <-
+            pairing_changes(tournament_id, round),
+          only == nil or no in only do
+        id |> Games.get!() |> adopt_pairing()
+      end
+
+    length(adopted)
   end
 
   @doc """

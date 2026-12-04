@@ -270,7 +270,13 @@ defmodule Alnasl.BoardServer do
       |> Keyword.put(:late_start, game.game_no == 1)
 
     plies = Games.plies(game)
-    session = Session.restore(Keyword.put(opts, :missing, Games.missing(game)), plies)
+
+    session =
+      opts
+      |> Keyword.put(:missing, Games.missing(game))
+      |> Keyword.put(:clock_turned, clock_guess(state.board))
+      |> Session.restore(plies)
+
     Recorder.record(state.board.id, {:cfg, cfg(state.board, game)})
 
     dbg(
@@ -296,7 +302,8 @@ defmodule Alnasl.BoardServer do
 
     # Wherever the wrong start went (results site, OpenPairings, the PGN
     # file), the normal one follows it.
-    if repaired?, do: enqueue(state, now(state), true), else: state
+    state = if repaired?, do: enqueue(state, now(state), true), else: state
+    hand_clock(state)
   end
 
   defp load_game(state) do
@@ -314,6 +321,57 @@ defmodule Alnasl.BoardServer do
         started_without_clock: nil,
         no_clock: %{on?: false, at: nil}
     }
+  end
+
+  # --- the clock a new session starts with --------------------------------------
+
+  # A driver reports a clock when it CHANGES. A clock that stands still on
+  # 1:30:30 when its board is linked to a game, or when "New game" is
+  # pressed, says nothing more until somebody starts it, and the game showed
+  # no clock at all (2026-12-04: boards 4 and 6, until the clock was switched
+  # off and on). The board's process has heard it all along: its last
+  # reading is handed to the new session as if it had just arrived.
+  defp hand_clock(%{session: nil} = state), do: state
+
+  defp hand_clock(%{clock: clock} = state) do
+    if Clock.present?(clock) and is_integer(clock.white_ms) do
+      reading =
+        %{
+          white_ms: clock.white_ms,
+          black_ms: clock.black_ms,
+          running: clock.flag || clock.running
+        }
+        |> then(&if(clock.armed, do: Map.put(&1, :armed, clock.armed), else: &1))
+
+      t = max(now(state), state.last_t)
+      {session, events} = Session.handle(state.session, t, {:clock, reading})
+      apply_events(%{state | session: session, last_t: t}, events, t)
+    else
+      state
+    end
+  end
+
+  # Which half of the clock is White's, before the clock has said so in this
+  # game: what this board's clock showed last time, or else the pattern of
+  # the hall (`Alnasl.Boards.clock_pattern/1`), or nothing.
+  defp clock_guess(%Board{clock_turned: turned}) when is_boolean(turned), do: turned
+  defp clock_guess(%Board{} = board), do: Alnasl.Boards.clock_pattern(board)
+
+  # The clock has said which half is White's: kept with the board, and the
+  # arbiter told (once, quietly) when it goes against the rest of the hall.
+  defp keep_clock(%{board: board} = state, turned?) do
+    pattern = Alnasl.Boards.clock_pattern(board)
+
+    if is_boolean(pattern) and pattern != turned? and board.clock_turned != turned?,
+      do: Log.add(:info, "clock.against_pattern", %{turned: turned?}, ref(state))
+
+    if board.clock_turned == turned? do
+      state
+    else
+      board = board |> Ecto.Changeset.change(clock_turned: turned?) |> Alnasl.Repo.update!()
+      dbg(state, :clock, "clock.settled", %{turned: turned?})
+      %{state | board: board}
+    end
   end
 
   # "Play without a clock" (`Alnasl.Tournaments.no_clock?/1`) and when the
@@ -1390,6 +1448,7 @@ defmodule Alnasl.BoardServer do
       Settings.tracker_opts()
       |> Keyword.put(:start_fen, game.start_fen)
       |> Keyword.put(:late_start, false)
+      |> Keyword.put(:clock_turned, clock_guess(state.board))
 
     Recorder.record(state.board.id, {:cfg, cfg(state.board, game)})
 
@@ -1406,7 +1465,8 @@ defmodule Alnasl.BoardServer do
     }
 
     # Every place that holds the game before it is told this is the game now.
-    if kind == :replace, do: enqueue(state, now(state), true), else: state
+    state = if kind == :replace, do: enqueue(state, now(state), true), else: state
+    hand_clock(state)
   end
 
   defp play(state, t, event) do
@@ -1505,6 +1565,9 @@ defmodule Alnasl.BoardServer do
             {game, _} = Games.apply_event(state.game, event, wall)
             dbg(state, :move, "restart", %{}, "FEN " <> to_string(fen))
             {%{state | game: game}, :replace}
+
+          {:clock_settled, turned?} ->
+            {keep_clock(state, turned?), queue}
 
           {:clock_swapped, from} ->
             {game, _} = Games.apply_event(state.game, event, wall)
@@ -1739,9 +1802,13 @@ defmodule Alnasl.BoardServer do
     since = state.queued_at && System.monotonic_time(:millisecond) - state.queued_at
     clock = state.session.clock
 
+    # A game with no move yet goes too: White absent, Black starts White's
+    # clock, and the game has not begun but the clock runs - on the box's
+    # screen and so on the results site (2026-12-04: the site showed no
+    # clock at all, for as long as White was away).
     with true <- Clock.present?(clock),
          %{running: running} = reading <- Clock.read(clock, t),
-         true <- state.session.tracker.plies != [],
+         true <- state.session.tracker.plies != [] or running != :none or clock_sent?(state),
          true <-
            clock_news?(Map.get(state, :queued_clock), reading, t, clock.hourglass?) or
              (running != :none and (since == nil or since >= every)) do
@@ -1750,6 +1817,9 @@ defmodule Alnasl.BoardServer do
       _no -> state
     end
   end
+
+  # A clock of this game went out before: its stopping goes out too.
+  defp clock_sent?(state), do: Map.get(state, :queued_clock) != nil
 
   # Readings come a second apart and are whole seconds; a time that is off
   # what counting down predicts by more than this was set, not spent.
@@ -2053,6 +2123,24 @@ defmodule Alnasl.BoardServer do
   # "New game on this board": the arbiter's word, whatever the board shows.
   # `kind`: `:auto` (the rule), `:extra` (it stays here) or `:replace` (it
   # is the game of the pairing).
+  # "The moves are complete": the arbiter has looked, and the presses the
+  # clock counted beyond the moves were not moves (a clock set by hand, a
+  # player pressing twice). The count goes on from here.
+  defp repair(state, :dismiss_missing, _args, t) do
+    {session, events} = Session.dismiss_missing(state.session)
+    Log.add(:info, "repair.missing_dismissed", %{by: "arbiter"}, ref(state))
+    {:ok, apply_events(%{state | session: session}, events, t)}
+  end
+
+  # "Turn the clock round": its halves are read the other way from now on,
+  # the moves since it was last decided are restamped, and the board keeps
+  # it for next time.
+  defp repair(state, :turn_clock, _args, t) do
+    {session, events} = Session.turn_clock(state.session)
+    Log.add(:info, "repair.clock_turned", %{by: "arbiter"}, ref(state))
+    {:ok, apply_events(%{state | session: session}, events, t)}
+  end
+
   defp repair(state, :new_game, kind, _t) do
     state = new_game(state, :arbiter, kind || :auto)
     {:ok, refeed(state)}
@@ -2080,6 +2168,7 @@ defmodule Alnasl.BoardServer do
       Settings.tracker_opts()
       |> Keyword.put(:start_fen, game.start_fen)
       |> Keyword.put(:late_start, false)
+      |> Keyword.put(:clock_turned, clock_guess(board))
 
     Recorder.record(board.id, {:cfg, cfg(board, game)})
 
@@ -2095,7 +2184,7 @@ defmodule Alnasl.BoardServer do
         started_without_clock: nil
     }
 
-    {:ok, state |> enqueue(t, true) |> refeed()}
+    {:ok, state |> enqueue(t, true) |> refeed() |> hand_clock()}
   end
 
   defp repair(state, :reopen, _args, t) do

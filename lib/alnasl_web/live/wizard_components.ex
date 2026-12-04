@@ -314,6 +314,20 @@ defmodule AlnaslWeb.WizardComponents do
           </.badge>
         </div>
         <p :if={not @step.done? or @current?} class="note">{@text}</p>
+        <p
+          :if={@step[:differs?]}
+          id={"wizard-step-#{slug(@step.key)}-differs"}
+          class="callout warn"
+          role="status"
+        >
+          {ngettext(
+            "OpenPairings has %{count} board in round %{round}; this box reads %{have}.",
+            "OpenPairings has %{count} boards in round %{round}; this box reads %{have}.",
+            @step.paired,
+            round: @step.round,
+            have: @step.have
+          )}
+        </p>
 
         <div :if={not @step.done?} class="row">
           <%= cond do %>
@@ -387,6 +401,13 @@ defmodule AlnaslWeb.WizardComponents do
     {gettext("Make the halls (%{count})", count: count(s)),
      gettext(
        "Halls, \"A new hall\": one per room or venue with boards. Then open this wizard in each of them (the hall picker at the top) for its own steps."
+     )}
+  end
+
+  defp words(%{key: :plug, paired: _} = s, _a) do
+    {gettext("Plug the boards into this computer (%{count})", count: count(s)),
+     gettext(
+       "As many boards as OpenPairings has in the round. Boards, \"Add a board\": choose the port the cable is in and press Add. A chain of boards on one cable is found board by board, up to twelve."
      )}
   end
 

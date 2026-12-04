@@ -181,9 +181,19 @@ defmodule AlnaslWeb.RoundLive do
       |> Halls.visible(Tournaments.active())
       |> Enum.reject(&MapSet.member?(listed_ids, &1.id))
 
+    # Connected boards not yet linked to a game: "Boards now" shows them
+    # too, so that the boards can be looked at while the hall is being set
+    # up, before a round is paired or a table numbered.
+    loose =
+      for snap <- snapshots,
+          snap[:connected?],
+          snap[:board_no] == nil or snap[:round] == nil or snap[:tournament_id] == nil,
+          do: %{dom: "loose-#{snap.id}", name: snap.name, raw: snap[:raw]}
+
     socket
     |> assign(
       hall_id: hall_id,
+      loose: loose,
       snaps: Map.new(snapshots, &{&1.id, &1}),
       listed: listed,
       not_here: length(others),
@@ -320,9 +330,26 @@ defmodule AlnaslWeb.RoundLive do
 
     info = Tournaments.info(tid)
 
+    # Begun games whose pairing changed under them, with what the pairing
+    # program has for their board now: "Accept all new pairings".
+    changes =
+      for no <- numbers,
+          %{pairing_flag: flag} = game <- [games[no]],
+          flag in ["changed", "gone"] do
+        now = if p = pairings[no], do: {p[:white], p[:black]}
+
+        %{
+          board_no: no,
+          was: {game.white, game.black},
+          now: now,
+          adoptable?: flag == "changed" and now != nil
+        }
+      end
+
     %{
       tournament: tournament,
       tid: tid,
+      changes: changes,
       title: title,
       linked?: Tournaments.linked?(tournament),
       round: round,
@@ -885,6 +912,35 @@ defmodule AlnaslWeb.RoundLive do
      |> load()}
   end
 
+  # "Accept all new pairings": "These moves are that game" for every board
+  # of the section whose pairing changed and still has a game. A pairing
+  # that is gone stays for the arbiter on the board's own page. Arbiter
+  # only (the permit's default).
+  def handle_event("adopt_all_pairings", params, socket) do
+    tournament = tournament_of(params)
+    round = section_round(socket, tournament.id)
+
+    only =
+      case Enum.find(socket.assigns.sections, &(&1.tid == tournament.id)) do
+        nil -> []
+        section -> Enum.map(section.tiles, & &1.no)
+      end
+
+    count = Boards.adopt_all_pairings(tournament.id, round, only)
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       ngettext(
+         "%{count} game now carries the names of its new pairing, and is sent again.",
+         "%{count} games now carry the names of their new pairings, and are sent again.",
+         count
+       )
+     )
+     |> load()}
+  end
+
   def handle_event("make_current", params, socket) do
     tournament = tournament_of(params)
     round = section_round(socket, tournament.id)
@@ -990,7 +1046,7 @@ defmodule AlnaslWeb.RoundLive do
           refresh?={false}
         />
         <.button
-          :if={@tile_count > 0}
+          :if={@tile_count > 0 or @loose != []}
           id="open-live-wall"
           small
           icon="grid"
@@ -1131,7 +1187,7 @@ defmodule AlnaslWeb.RoundLive do
         </script>
       </:actions>
 
-      <WallComponents.wall :if={@wall?} sections={@sections} />
+      <WallComponents.wall :if={@wall?} sections={@sections} loose={@loose} />
 
       <AttentionComponents.needs_you
         :if={@queue != []}
@@ -1245,6 +1301,12 @@ defmodule AlnaslWeb.RoundLive do
             {gettext("%{count} board(s): pairing changed", count: section.flagged)}
           </.badge>
         </div>
+
+        <.pairing_changes
+          :if={section.changes != []}
+          section={section}
+          may_arbiter={@may_arbiter}
+        />
 
         <div
           :if={section.current? and (section.clockless > 0 or section.no_clock?)}
@@ -1648,6 +1710,64 @@ defmodule AlnaslWeb.RoundLive do
     >{gettext("Ask OpenPairings now")}</.button>
     """
   end
+
+  # Pairings changed under begun games: one bar for the lot. What changes
+  # stands on the bar, board by board, before anybody presses anything.
+  attr :section, :map, required: true
+  attr :may_arbiter, :boolean, default: false
+
+  defp pairing_changes(assigns) do
+    assigns = assign(assigns, :adoptable, Enum.count(assigns.section.changes, & &1.adoptable?))
+
+    ~H"""
+    <div id={sid("pairing-changes", @section.tid)} class="callout bad" role="status">
+      <p>
+        <b>{gettext("Pairing changed in OpenPairings")}</b>
+        {gettext(
+          "Accepting keeps the moves and gives each game the names of the pairing as it is now - a colour switch, a corrected name. A board whose game is no longer in the pairing stays for you, on its own page."
+        )}
+      </p>
+
+      <ul id={sid("pairing-changes-list", @section.tid)} class="pairing-changes">
+        <li
+          :for={change <- @section.changes}
+          id={sid("pairing-change-#{change.board_no}", @section.tid)}
+          class={[!change.adoptable? && "gone"]}
+        >
+          <b>{gettext("Table %{n}", n: change.board_no)}</b>
+          <span>{pair_names(change.was)}</span>
+          <.icon name="arrow" />
+          <%= if change.adoptable? do %>
+            <span>{pair_names(change.now)}</span>
+          <% else %>
+            <span class="note">{gettext("no game there any more - settle it on the board")}</span>
+          <% end %>
+        </li>
+      </ul>
+
+      <.button
+        :if={@may_arbiter and @adoptable > 0}
+        id={sid("adopt-all-pairings", @section.tid)}
+        small
+        variant="primary"
+        phx-click="adopt_all_pairings"
+        phx-value-t={@section.tid}
+        data-confirm={
+          ngettext(
+            "Keep the moves of %{count} game and give it the names of its new pairing, as listed?",
+            "Keep the moves of %{count} games and give them the names of their new pairings, as listed?",
+            @adoptable
+          )
+        }
+      >{gettext("Accept all new pairings")}</.button>
+    </div>
+    """
+  end
+
+  defp pair_names({white, black}),
+    do: "#{white || gettext("unknown")} - #{black || gettext("unknown")}"
+
+  defp pair_names(nil), do: gettext("unknown")
 
   # A tournament on the results site: open it, or show its QR code.
   attr :section, :map, required: true

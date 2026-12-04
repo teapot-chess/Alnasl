@@ -222,6 +222,18 @@ defmodule AlnaslWeb.BoardLogWords do
   defp line("clock.started", _d), do: gettext("The clock is started: Black's time runs.")
   defp line("clock.stopped", _d), do: gettext("The clock is stopped.")
 
+  defp line("clock.settled", %{turned: true}),
+    do:
+      gettext(
+        "The clock showed which half is White's: the one it calls Black's. Kept for next time."
+      )
+
+  defp line("clock.settled", _d),
+    do:
+      gettext(
+        "The clock showed which half is White's: the one it calls White's. Kept for next time."
+      )
+
   defp line("clock.off", _d),
     do: gettext("The clock is switched off or unplugged: no clock checks until it reports again.")
 
