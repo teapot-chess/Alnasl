@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.32.2] - 2026-12-05
+
+- [Change] **The "no clock" warning leaves finished boards alone and says which boards it means.** "1 board has no clock" on an evening where that board's game had ended long ago sent the arbiter looking for a problem nobody had. A board with a result, from itself, the kings or OpenPairings, or one being gone over afterwards, no longer counts. The ones that do are named: "Boards 4, 7 have no clock."
+
 ## [0.32.0] - 2026-12-04
 
 - [Fix] **Putting the pieces away no longer rewrites the game.** Table 2: 46. Kf2 Kh5, both pressed for, and a minute and a half later the white king went f2-e1-d2-d4 while the pawns went home. The king on e1 stood for a quarter of a second and became 47. Ke1. On d2 the box found a tidier story: 46. Kf2 had been Ke1 all along, then Kh5, then Kd2. Both players had pressed for Kf2. A move the clock was pressed for is now never replaced by what the board does afterwards. A takeback is still a takeback when the clock goes back with it, the arbiter can still change anything, and a move read on the wrong square is still put right, once the clock has been pressed for the moves that prove it.
