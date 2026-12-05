@@ -107,8 +107,17 @@ defmodule Alnasl.BoardServer do
   def via(id), do: {:via, Registry, {Alnasl.BoardRegistry, id}}
 
   def whereis(id) do
+    case entry(id) do
+      {pid, _snapshot} -> pid
+      nil -> nil
+    end
+  end
+
+  # The registry drops a stopped board's entry a moment after the process is
+  # gone. In that moment the board is not running, whatever the entry says.
+  defp entry(id) do
     case Registry.lookup(Alnasl.BoardRegistry, id) do
-      [{pid, _}] -> pid
+      [{pid, value}] -> if Process.alive?(pid), do: {pid, value}
       [] -> nil
     end
   end
@@ -119,8 +128,8 @@ defmodule Alnasl.BoardServer do
   no process, or none published yet.
   """
   def last_told(id) do
-    case Registry.lookup(Alnasl.BoardRegistry, id) do
-      [{_pid, %{} = snapshot}] -> snapshot
+    case entry(id) do
+      {_pid, %{} = snapshot} -> snapshot
       _none -> nil
     end
   end
