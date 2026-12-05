@@ -19,7 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-05
+
 - [Feature] **The boards from the phone, without a browser.** Alnasl now has a small API for Manubrium, the phone app: scan the code on Setup, give the PIN (or, with accounts, nothing: the code signs in), and number the boards by touching them, link them, start a round and use the repair tools from the board's page. It asks the same permissions as the buttons, counts wrong PINs like the door does, and leaves the box's own business (PIN, network, updates) where it was. Described in `docs/phone-api.md`.
+## [0.32.2] - 2026-12-05
+
+- [Change] **The "no clock" warning leaves finished boards alone and says which boards it means.** "1 board has no clock" on an evening where that board's game had ended long ago sent the arbiter looking for a problem nobody had. A board with a result, from itself, the kings or OpenPairings, or one being gone over afterwards, no longer counts. The ones that do are named: "Boards 4, 7 have no clock."
 
 ## [0.32.0] - 2026-12-04
 

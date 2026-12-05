@@ -333,8 +333,8 @@ msgstr "Terug naar de standaardwaarden"
 #: lib/alnasl_web/live/game_live.ex:1399
 #: lib/alnasl_web/live/game_live.ex:2517
 #: lib/alnasl_web/live/pgn_live.ex:997
-#: lib/alnasl_web/live/round_live.ex:1848
-#: lib/alnasl_web/live/round_live.ex:2023
+#: lib/alnasl_web/live/round_live.ex:1860
+#: lib/alnasl_web/live/round_live.ex:2035
 #: lib/alnasl_web/words.ex:676
 #, elixir-autogen, elixir-format
 msgid "Black"
@@ -346,7 +346,7 @@ msgstr "Zwart"
 #: lib/alnasl_web/live/pgn_live.ex:608
 #: lib/alnasl_web/live/pgn_live.ex:622
 #: lib/alnasl_web/live/recordings_live.ex:295
-#: lib/alnasl_web/live/round_live.ex:1476
+#: lib/alnasl_web/live/round_live.ex:1488
 #: lib/alnasl_web/live/walk_live.ex:504
 #, elixir-autogen, elixir-format
 msgid "Board"
@@ -371,8 +371,8 @@ msgid "Board %{n}"
 msgstr "Bord %{n}"
 
 #: lib/alnasl_web/components/wall_components.ex:167
-#: lib/alnasl_web/live/round_live.ex:1828
-#: lib/alnasl_web/live/round_live.ex:1920
+#: lib/alnasl_web/live/round_live.ex:1840
+#: lib/alnasl_web/live/round_live.ex:1932
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: %{state}"
 msgstr "Bord %{n}: %{state}"
@@ -403,7 +403,7 @@ msgstr "Bord van ronde %{n}"
 #: lib/alnasl_web/components/layouts.ex:269
 #: lib/alnasl_web/live/boards_live.ex:56
 #: lib/alnasl_web/live/boards_live.ex:1164
-#: lib/alnasl_web/live/round_live.ex:1091
+#: lib/alnasl_web/live/round_live.ex:1102
 #: lib/alnasl_web/live/wizard_components.ex:527
 #: lib/alnasl_web/live/wizard_components.ex:533
 #: lib/alnasl_web/tour.ex:168
@@ -412,7 +412,7 @@ msgstr "Bord van ronde %{n}"
 msgid "Boards"
 msgstr "Borden"
 
-#: lib/alnasl_web/live/round_live.ex:1383
+#: lib/alnasl_web/live/round_live.ex:1395
 #, elixir-autogen, elixir-format
 msgid "Boards by state"
 msgstr "Borden per toestand"
@@ -492,7 +492,7 @@ msgstr "De lijst wissen"
 #: lib/alnasl_web/components/wall_components.ex:46
 #: lib/alnasl_web/live/boards_live.ex:1074
 #: lib/alnasl_web/live/recordings_live.ex:216
-#: lib/alnasl_web/live/round_live.ex:1368
+#: lib/alnasl_web/live/round_live.ex:1380
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Sluiten"
@@ -628,7 +628,7 @@ msgstr "Bestand"
 #: lib/alnasl_web/components/core_components.ex:158
 #: lib/alnasl_web/components/wall_components.ex:232
 #: lib/alnasl_web/live/game_live.ex:2686
-#: lib/alnasl_web/live/round_live.ex:1619
+#: lib/alnasl_web/live/round_live.ex:1631
 #: lib/alnasl_web/live/setup_live.ex:1532
 #, elixir-autogen, elixir-format
 msgid "Finished"
@@ -675,14 +675,14 @@ msgid "Give the results site's address and the tournament."
 msgstr "Geef het adres van de uitslagensite en het toernooi."
 
 #: lib/alnasl_web/live/game_live.ex:1332
-#: lib/alnasl_web/live/round_live.ex:1435
-#: lib/alnasl_web/live/round_live.ex:1451
-#: lib/alnasl_web/live/round_live.ex:1589
+#: lib/alnasl_web/live/round_live.ex:1447
+#: lib/alnasl_web/live/round_live.ex:1463
+#: lib/alnasl_web/live/round_live.ex:1601
 #, elixir-autogen, elixir-format
 msgid "Go to Boards"
 msgstr "Naar Borden"
 
-#: lib/alnasl_web/live/round_live.ex:1463
+#: lib/alnasl_web/live/round_live.ex:1475
 #, elixir-autogen, elixir-format
 msgid "Go to Setup"
 msgstr "Naar Instellingen"
@@ -818,7 +818,7 @@ msgstr "Zet %{n} gewijzigd. %{dropped} latere zet(ten) pasten niet meer en zijn 
 msgid "Move %{n} changed. The moves after it still fit."
 msgstr "Zet %{n} gewijzigd. De zetten erna passen nog."
 
-#: lib/alnasl_web/live/round_live.ex:1688
+#: lib/alnasl_web/live/round_live.ex:1700
 #, elixir-autogen, elixir-format
 msgid "Move every linked board to round %{n}? The games of this round stay as they are."
 msgstr "Alle gekoppelde borden naar ronde %{n} verplaatsen? De partijen van deze ronde blijven zoals ze zijn."
@@ -826,7 +826,7 @@ msgstr "Alle gekoppelde borden naar ronde %{n} verplaatsen? De partijen van deze
 #: lib/alnasl_web/components/attention_components.ex:147
 #: lib/alnasl_web/live/game_live.ex:1371
 #: lib/alnasl_web/live/game_live.ex:1713
-#: lib/alnasl_web/live/round_live.ex:1945
+#: lib/alnasl_web/live/round_live.ex:1957
 #, elixir-autogen, elixir-format
 msgid "Move missing?"
 msgstr "Zet ontbreekt?"
@@ -899,7 +899,7 @@ msgstr "Geen enkel bord voedt deze partij"
 msgid "No board is linked to this game. Link one on the Boards page."
 msgstr "Er is geen bord aan deze partij gekoppeld. Koppel er een op de pagina Borden."
 
-#: lib/alnasl_web/live/round_live.ex:1422
+#: lib/alnasl_web/live/round_live.ex:1434
 #, elixir-autogen, elixir-format
 msgid "No boards in round %{n} yet"
 msgstr "Nog geen borden in ronde %{n}"
@@ -930,8 +930,8 @@ msgstr "In die tekst is geen partij gevonden."
 msgid "No legal moves lead from the last certain position to what the board reads now. Nothing is being sent for this board. If the pieces are put right it carries on by itself; otherwise use the tools below."
 msgstr "Geen toegestane zetten leiden van de laatste zekere stelling naar wat het bord nu leest. Voor dit bord wordt niets verstuurd. Als de stukken goed worden gezet, gaat het vanzelf verder; gebruik anders de hulpmiddelen hieronder."
 
-#: lib/alnasl_web/live/round_live.ex:1860
-#: lib/alnasl_web/live/round_live.ex:2088
+#: lib/alnasl_web/live/round_live.ex:1872
+#: lib/alnasl_web/live/round_live.ex:2100
 #, elixir-autogen, elixir-format
 msgid "No moves"
 msgstr "Geen zetten"
@@ -976,7 +976,7 @@ msgid "Not linked"
 msgstr "Niet gekoppeld"
 
 #: lib/alnasl_web/live/game_live.ex:1368
-#: lib/alnasl_web/live/round_live.ex:1939
+#: lib/alnasl_web/live/round_live.ex:1951
 #, elixir-autogen, elixir-format
 msgid "Not sending"
 msgstr "Niet versturen"
@@ -1122,7 +1122,7 @@ msgstr "Alles op simulatorborden spelen"
 #: lib/alnasl_web/live/pgn_live.ex:610
 #: lib/alnasl_web/live/pgn_live.ex:626
 #: lib/alnasl_web/live/pgn_live.ex:799
-#: lib/alnasl_web/live/round_live.ex:1478
+#: lib/alnasl_web/live/round_live.ex:1490
 #, elixir-autogen, elixir-format
 msgid "Players"
 msgstr "Spelers"
@@ -1132,7 +1132,7 @@ msgstr "Spelers"
 msgid "Port"
 msgstr "Poort"
 
-#: lib/alnasl_web/live/round_live.ex:2045
+#: lib/alnasl_web/live/round_live.ex:2057
 #, elixir-autogen, elixir-format
 msgid "Position on board %{n}"
 msgstr "Stelling op bord %{n}"
@@ -1286,7 +1286,7 @@ msgid "Result suggested"
 msgstr "Resultaat voorgesteld"
 
 #: lib/alnasl_web/components/wall_components.ex:207
-#: lib/alnasl_web/live/round_live.ex:2091
+#: lib/alnasl_web/live/round_live.ex:2103
 #, elixir-autogen, elixir-format
 msgid "Result? %{r}"
 msgstr "Resultaat? %{r}"
@@ -1333,14 +1333,14 @@ msgstr "Ronde"
 #: lib/alnasl_web/live/game_live.ex:1295
 #: lib/alnasl_web/live/game_live.ex:1296
 #: lib/alnasl_web/live/round_live.ex:173
-#: lib/alnasl_web/live/round_live.ex:1224
+#: lib/alnasl_web/live/round_live.ex:1235
 #, elixir-autogen, elixir-format
 msgid "Round %{n}"
 msgstr "Ronde %{n}"
 
 #: lib/alnasl_web/live/fair_play_live.ex:1448
 #: lib/alnasl_web/live/round_live.ex:174
-#: lib/alnasl_web/live/round_live.ex:1650
+#: lib/alnasl_web/live/round_live.ex:1662
 #, elixir-autogen, elixir-format
 msgid "Rounds"
 msgstr "Rondes"
@@ -1440,7 +1440,7 @@ msgid "Settling"
 msgstr "Bezig"
 
 #: lib/alnasl_web/components/layouts.ex:277
-#: lib/alnasl_web/live/round_live.ex:1600
+#: lib/alnasl_web/live/round_live.ex:1612
 #: lib/alnasl_web/live/setup_live.ex:82
 #: lib/alnasl_web/live/setup_live.ex:2031
 #, elixir-autogen, elixir-format
@@ -1517,7 +1517,7 @@ msgstr "Starten vanuit een stelling"
 msgid "Start position"
 msgstr "Beginstelling"
 
-#: lib/alnasl_web/live/round_live.ex:1694
+#: lib/alnasl_web/live/round_live.ex:1706
 #, elixir-autogen, elixir-format
 msgid "Start round %{n}"
 msgstr "Ronde %{n} starten"
@@ -1525,7 +1525,7 @@ msgstr "Ronde %{n} starten"
 #: lib/alnasl_web/live/boards_live.ex:1450
 #: lib/alnasl_web/live/boards_live.ex:1594
 #: lib/alnasl_web/live/outbox_live.ex:357
-#: lib/alnasl_web/live/round_live.ex:1484
+#: lib/alnasl_web/live/round_live.ex:1496
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr "Toestand"
@@ -1703,9 +1703,9 @@ msgstr "Het bord stelt een resultaat voor: %{r}"
 msgid "The board was turned round by hand."
 msgstr "Het bord is met de hand omgedraaid."
 
-#: lib/alnasl_web/live/round_live.ex:747
-#: lib/alnasl_web/live/round_live.ex:762
-#: lib/alnasl_web/live/round_live.ex:951
+#: lib/alnasl_web/live/round_live.ex:758
+#: lib/alnasl_web/live/round_live.ex:773
+#: lib/alnasl_web/live/round_live.ex:962
 #: lib/alnasl_web/phone_actions.ex:609
 #: lib/alnasl_web/phone_actions.ex:615
 #, elixir-autogen, elixir-format
@@ -1851,7 +1851,7 @@ msgid "The relay key is accepted for this tournament."
 msgstr "De relaissleutel wordt aanvaard voor dit toernooi."
 
 #: lib/alnasl_web/live/game_live.ex:708
-#: lib/alnasl_web/live/round_live.ex:792
+#: lib/alnasl_web/live/round_live.ex:803
 #: lib/alnasl_web/phone_actions.ex:479
 #, elixir-autogen, elixir-format
 msgid "The result could not be set."
@@ -2059,9 +2059,9 @@ msgstr "Dit bord"
 #: lib/alnasl_web/live/outbox_live.ex:618
 #: lib/alnasl_web/live/pgn_live.ex:70
 #: lib/alnasl_web/live/round_live.ex:221
-#: lib/alnasl_web/live/round_live.ex:1038
-#: lib/alnasl_web/live/round_live.ex:1215
-#: lib/alnasl_web/live/round_live.ex:1223
+#: lib/alnasl_web/live/round_live.ex:1049
+#: lib/alnasl_web/live/round_live.ex:1226
+#: lib/alnasl_web/live/round_live.ex:1234
 #: lib/alnasl_web/live/setup_live.ex:1129
 #: lib/alnasl_web/live/setup_live.ex:1539
 #: lib/alnasl_web/live/setup_live.ex:2624
@@ -2242,8 +2242,8 @@ msgstr "Welke zetten zijn gespeeld?"
 #: lib/alnasl_web/live/game_live.ex:1466
 #: lib/alnasl_web/live/game_live.ex:2516
 #: lib/alnasl_web/live/pgn_live.ex:997
-#: lib/alnasl_web/live/round_live.ex:1844
-#: lib/alnasl_web/live/round_live.ex:2063
+#: lib/alnasl_web/live/round_live.ex:1856
+#: lib/alnasl_web/live/round_live.ex:2075
 #: lib/alnasl_web/words.ex:675
 #, elixir-autogen, elixir-format
 msgid "White"
@@ -3142,7 +3142,7 @@ msgstr "Uitgeschakeld"
 msgid "Table"
 msgstr "Tafel"
 
-#: lib/alnasl_web/live/round_live.ex:1737
+#: lib/alnasl_web/live/round_live.ex:1749
 #: lib/alnasl_web/live/walk_live.ex:462
 #, elixir-autogen, elixir-format
 msgid "Table %{n}"
@@ -3776,17 +3776,17 @@ msgstr "Altijd"
 msgid "Arbiter in Alnasl: a new game on this board, game %{n}."
 msgstr "Arbiter in Alnasl: een nieuwe partij op dit bord, partij %{n}."
 
-#: lib/alnasl_web/live/round_live.ex:786
+#: lib/alnasl_web/live/round_live.ex:797
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: %{r}"
 msgstr "Bord %{n}: %{r}"
 
-#: lib/alnasl_web/live/round_live.ex:817
+#: lib/alnasl_web/live/round_live.ex:828
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: a new game."
 msgstr "Bord %{n}: een nieuwe partij."
 
-#: lib/alnasl_web/live/round_live.ex:785
+#: lib/alnasl_web/live/round_live.ex:796
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: closed without a result."
 msgstr "Bord %{n}: afgesloten zonder resultaat."
@@ -3797,7 +3797,7 @@ msgid "Change the result"
 msgstr "Het resultaat wijzigen"
 
 #: lib/alnasl_web/live/game_live.ex:2448
-#: lib/alnasl_web/live/round_live.ex:2132
+#: lib/alnasl_web/live/round_live.ex:2144
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result?"
 msgstr "Deze partij zonder resultaat afsluiten?"
@@ -3808,7 +3808,7 @@ msgid "Closed without a result"
 msgstr "Afgesloten zonder resultaat"
 
 #: lib/alnasl_web/live/game_live.ex:2584
-#: lib/alnasl_web/live/round_live.ex:2110
+#: lib/alnasl_web/live/round_live.ex:2122
 #, elixir-autogen, elixir-format
 msgid "Finish game"
 msgstr "Partij beëindigen"
@@ -3839,7 +3839,7 @@ msgstr "Partijen op dit bord in deze ronde"
 msgid "Never: only \"New game\" on the board's page"
 msgstr "Nooit: alleen \"Nieuwe partij\" op de pagina van het bord"
 
-#: lib/alnasl_web/live/round_live.ex:2146
+#: lib/alnasl_web/live/round_live.ex:2158
 #, elixir-autogen, elixir-format
 msgid "New game"
 msgstr "Nieuwe partij"
@@ -3849,18 +3849,18 @@ msgstr "Nieuwe partij"
 msgid "New game on this board"
 msgstr "Nieuwe partij op dit bord"
 
-#: lib/alnasl_web/live/round_live.ex:2110
+#: lib/alnasl_web/live/round_live.ex:2122
 #, elixir-autogen, elixir-format
 msgid "Next game"
 msgstr "Volgende partij"
 
-#: lib/alnasl_web/live/round_live.ex:824
+#: lib/alnasl_web/live/round_live.ex:835
 #, elixir-autogen, elixir-format
 msgid "No connected board is linked to board %{n}."
 msgstr "Aan bord %{n} is geen verbonden bord gekoppeld."
 
 #: lib/alnasl_web/live/game_live.ex:2450
-#: lib/alnasl_web/live/round_live.ex:2133
+#: lib/alnasl_web/live/round_live.ex:2145
 #, elixir-autogen, elixir-format
 msgid "No result"
 msgstr "Geen resultaat"
@@ -4033,7 +4033,7 @@ msgstr "\"%{name}\" speelt in %{tournament}."
 msgid "%{count} board(s) now"
 msgstr "%{count} bord(en) nu"
 
-#: lib/alnasl_web/live/round_live.ex:1301
+#: lib/alnasl_web/live/round_live.ex:1312
 #, elixir-autogen, elixir-format
 msgid "%{count} board(s): pairing changed"
 msgstr "%{count} bord(en): paring gewijzigd"
@@ -4124,8 +4124,8 @@ msgid "Address"
 msgstr "Adres"
 
 #: lib/alnasl_web/board_log_words.ex:18
-#: lib/alnasl_web/live/round_live.ex:1029
-#: lib/alnasl_web/live/round_live.ex:1616
+#: lib/alnasl_web/live/round_live.ex:1040
+#: lib/alnasl_web/live/round_live.ex:1628
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr "Alle"
@@ -4145,7 +4145,7 @@ msgstr "Arbiter in Alnasl: de partij is opzijgezet en er begint een nieuwe voor 
 msgid "Arbiter in Alnasl: the game is the new pairing's. The moves stand."
 msgstr "Arbiter in Alnasl: de partij hoort bij de nieuwe paring. De zetten blijven staan."
 
-#: lib/alnasl_web/live/round_live.ex:1710
+#: lib/alnasl_web/live/round_live.ex:1722
 #, elixir-autogen, elixir-format
 msgid "Ask OpenPairings now"
 msgstr "Nu aan OpenPairings vragen"
@@ -4182,7 +4182,7 @@ msgstr "Code geweigerd"
 msgid "Connect code"
 msgstr "Koppelcode"
 
-#: lib/alnasl_web/live/round_live.ex:1258
+#: lib/alnasl_web/live/round_live.ex:1269
 #, elixir-autogen, elixir-format
 msgid "Follow round %{n}"
 msgstr "Ronde %{n} volgen"
@@ -4210,13 +4210,13 @@ msgstr "De zetten behouden en de partij de namen geven van de paring zoals die n
 msgid "Last contact: %{t}."
 msgstr "Laatste contact: %{t}."
 
-#: lib/alnasl_web/live/round_live.ex:1444
-#: lib/alnasl_web/live/round_live.ex:1585
+#: lib/alnasl_web/live/round_live.ex:1456
+#: lib/alnasl_web/live/round_live.ex:1597
 #, elixir-autogen, elixir-format
 msgid "Link a board to a board number, or attach a game from a PGN."
 msgstr "Koppel een bord aan een bordnummer, of wijs een partij uit een PGN toe."
 
-#: lib/alnasl_web/live/round_live.ex:1683
+#: lib/alnasl_web/live/round_live.ex:1695
 #, elixir-autogen, elixir-format
 msgid "Move this tournament's boards to round %{n} by hand? Normally Alnasl does this by itself when OpenPairings pairs the round. The games of this round stay as they are."
 msgstr "De borden van dit toernooi met de hand naar ronde %{n} verplaatsen? Normaal doet Alnasl dit vanzelf wanneer OpenPairings de ronde paart. De partijen van deze ronde blijven zoals ze zijn."
@@ -4323,7 +4323,7 @@ msgstr "OpenPairings aanvaardt de koppelcode niet: de code is fout, of daar inge
 msgid "OpenPairings does not know this code: it was mistyped, or it has been withdrawn there. Make a new one in OpenPairings (Settings, Live boards)."
 msgstr "OpenPairings kent deze code niet: verkeerd getypt, of daar ingetrokken. Maak een nieuwe in OpenPairings (Instellingen, Live borden)."
 
-#: lib/alnasl_web/live/round_live.ex:1438
+#: lib/alnasl_web/live/round_live.ex:1450
 #, elixir-autogen, elixir-format
 msgid "OpenPairings has not paired this round, or Alnasl has not heard of it yet. The boards appear here by themselves when it is."
 msgstr "OpenPairings heeft deze ronde niet gepaard, of Alnasl heeft er nog niet van gehoord. De borden verschijnen hier vanzelf zodra dat zo is."
@@ -4338,7 +4338,7 @@ msgstr "OpenPairings heeft een nieuwere melding van deze partijen dan deze Alnas
 msgid "OpenPairings holds a newer report of this game - from another copy of Alnasl, or from this one before it was set up again."
 msgstr "OpenPairings heeft een nieuwere melding van deze partij - van een andere Alnasl, of van deze voordat ze opnieuw werd ingesteld."
 
-#: lib/alnasl_web/live/round_live.ex:1247
+#: lib/alnasl_web/live/round_live.ex:1258
 #, elixir-autogen, elixir-format
 msgid "OpenPairings is on round %{n}; the boards follow round %{here}."
 msgstr "OpenPairings is bij ronde %{n}; de borden volgen ronde %{here}."
@@ -4348,7 +4348,7 @@ msgstr "OpenPairings is bij ronde %{n}; de borden volgen ronde %{here}."
 msgid "OpenPairings moved this game from board %{from} to board %{to}; it went along."
 msgstr "OpenPairings heeft deze partij van bord %{from} naar bord %{to} verplaatst; de partij is meegegaan."
 
-#: lib/alnasl_web/live/round_live.ex:1236
+#: lib/alnasl_web/live/round_live.ex:1247
 #, elixir-autogen, elixir-format
 msgid "OpenPairings no longer lists this tournament for the connect code: it was removed, archived or taken out of its group there. Nothing is reported to it any more. Its boards keep running; remove the tournament in Setup when you are done with it."
 msgstr "OpenPairings vermeldt dit toernooi niet meer voor de koppelcode: het is daar verwijderd, gearchiveerd of uit zijn groep gehaald. Er wordt niets meer aan gemeld. De borden blijven lopen; verwijder het toernooi in Instellingen wanneer het niet meer nodig is."
@@ -4363,7 +4363,7 @@ msgstr "OpenPairings weigert de koppelcode: de code is fout, of daar ingetrokken
 msgid "OpenPairings refuses the request: %{code}."
 msgstr "OpenPairings weigert het verzoek: %{code}."
 
-#: lib/alnasl_web/live/round_live.ex:733
+#: lib/alnasl_web/live/round_live.ex:744
 #: lib/alnasl_web/phone_actions.ex:635
 #, elixir-autogen, elixir-format
 msgid "OpenPairings was asked: this is what it has."
@@ -4375,9 +4375,9 @@ msgid "Other version"
 msgstr "Andere versie"
 
 #: lib/alnasl_web/components/attention_components.ex:146
-#: lib/alnasl_web/live/round_live.ex:1725
-#: lib/alnasl_web/live/round_live.ex:1885
-#: lib/alnasl_web/live/round_live.ex:1981
+#: lib/alnasl_web/live/round_live.ex:1737
+#: lib/alnasl_web/live/round_live.ex:1897
+#: lib/alnasl_web/live/round_live.ex:1993
 #, elixir-autogen, elixir-format
 msgid "Pairing changed in OpenPairings"
 msgstr "Paring gewijzigd in OpenPairings"
@@ -4402,7 +4402,7 @@ msgstr "Plak eerst de koppelcode."
 msgid "Paste the whole line. From the QR code: scan it with the phone's own camera, copy the link it shows instead of opening it, and paste it here. The code is a secret and is not shown again."
 msgstr "Plak de hele regel. Vanaf de QR-code: scan die met de eigen camera van de telefoon, kopieer de link die verschijnt in plaats van hem te openen, en plak hem hier. De code is geheim en wordt niet opnieuw getoond."
 
-#: lib/alnasl_web/live/round_live.ex:1270
+#: lib/alnasl_web/live/round_live.ex:1281
 #, elixir-autogen, elixir-format
 msgid "Ready for round %{n}"
 msgstr "Klaar voor ronde %{n}"
@@ -4417,7 +4417,7 @@ msgstr "Ontvangen %{t}: %{players} speler(s), %{rounds} ronde(s) gepaard, %{boar
 msgid "Results page of the hall's own tournament"
 msgstr "Uitslagenpagina van het eigen toernooi van de zaal"
 
-#: lib/alnasl_web/live/round_live.ex:1274
+#: lib/alnasl_web/live/round_live.ex:1285
 #, elixir-autogen, elixir-format
 msgid "Round %{n}: %{count} thing(s) to look at"
 msgstr "Ronde %{n}: %{count} punt(en) om na te kijken"
@@ -4504,7 +4504,7 @@ msgstr "Deze code en de bijbehorende toernooien uit Alnasl verwijderen? De borde
 msgid "Remove this tournament from Alnasl? Its boards go back to the hall's own tournament, not linked; its games are forgotten here (the PGN files already written stay on the disk)."
 msgstr "Dit toernooi uit Alnasl verwijderen? De borden gaan terug naar het eigen toernooi van de zaal, niet gekoppeld; de partijen worden hier vergeten (de al geschreven PGN-bestanden blijven op de schijf)."
 
-#: lib/alnasl_web/live/round_live.ex:1454
+#: lib/alnasl_web/live/round_live.ex:1466
 #, elixir-autogen, elixir-format
 msgid "Tell Alnasl which tournament it works for first: a connect code from OpenPairings, or a results page."
 msgstr "Geef Alnasl eerst op voor welk toernooi het werkt: een koppelcode uit OpenPairings, of een uitslagenpagina."
@@ -4526,7 +4526,7 @@ msgstr "Dat adres antwoordt, maar niet als de bordkoppeling van OpenPairings."
 
 #: lib/alnasl_web/live/game_live.ex:731
 #: lib/alnasl_web/live/game_live.ex:786
-#: lib/alnasl_web/live/round_live.ex:846
+#: lib/alnasl_web/live/round_live.ex:857
 #: lib/alnasl_web/live/setup_live.ex:605
 #: lib/alnasl_web/live/setup_live.ex:728
 #: lib/alnasl_web/live/setup_live.ex:758
@@ -4688,7 +4688,7 @@ msgid "Tournament of %{name}"
 msgstr "Toernooi van %{name}"
 
 #: lib/alnasl_web/link_words.ex:171
-#: lib/alnasl_web/live/round_live.ex:1026
+#: lib/alnasl_web/live/round_live.ex:1037
 #: lib/alnasl_web/live/setup_live.ex:162
 #: lib/alnasl_web/live/setup_live.ex:2084
 #: lib/alnasl_web/live/wizard_components.ex:535
@@ -4748,8 +4748,8 @@ msgstr "er antwoordt niets op dat adres. Draait OpenPairings?"
 msgid "round %{round} is on, %{boards} board(s)"
 msgstr "ronde %{round} is bezig, %{boards} bord(en)"
 
-#: lib/alnasl_web/live/round_live.ex:1833
-#: lib/alnasl_web/live/round_live.ex:1930
+#: lib/alnasl_web/live/round_live.ex:1845
+#: lib/alnasl_web/live/round_live.ex:1942
 #, elixir-autogen, elixir-format
 msgid "table %{label}"
 msgstr "tafel %{label}"
@@ -5246,7 +5246,7 @@ msgstr "Nog geen relaissleutel: OpenPairings heeft er geen opgeslagen voor dit t
 msgid "None of this hall's boards"
 msgstr "Geen van de borden van deze zaal"
 
-#: lib/alnasl_web/live/round_live.ex:1993
+#: lib/alnasl_web/live/round_live.ex:2005
 #, elixir-autogen, elixir-format
 msgid "Not playing in %{tournament}"
 msgstr "Speelt niet in %{tournament}"
@@ -5580,7 +5580,7 @@ msgid "after a gap in contact"
 msgstr "na een onderbreking in het contact"
 
 #: lib/alnasl_web/live/game_live.ex:2476
-#: lib/alnasl_web/live/round_live.ex:2147
+#: lib/alnasl_web/live/round_live.ex:2159
 #, elixir-autogen, elixir-format
 msgid "An extra game: it stays in Alnasl"
 msgstr "Een extra partij: ze blijft in Alnasl"
@@ -5600,7 +5600,7 @@ msgstr "Arbiter in Alnasl: een extra partij op dit bord, partij %{n}. Ze blijft 
 msgid "Board %{n} plays a game that stays in Alnasl (game %{g})."
 msgstr "Bord %{n} speelt een partij die in Alnasl blijft (partij %{g})."
 
-#: lib/alnasl_web/live/round_live.ex:842
+#: lib/alnasl_web/live/round_live.ex:853
 #, elixir-autogen, elixir-format
 msgid "Board %{n}: this game is the one that leaves Alnasl now."
 msgstr "Bord %{n}: deze partij is nu degene die Alnasl verlaat."
@@ -5621,12 +5621,12 @@ msgid "Game %{n} on this board is the one that leaves Alnasl now, in place of th
 msgstr "Partij %{n} op dit bord is nu degene die Alnasl verlaat, in de plaats van de partij ervoor."
 
 #: lib/alnasl_web/live/game_live.ex:2487
-#: lib/alnasl_web/live/round_live.ex:2159
+#: lib/alnasl_web/live/round_live.ex:2171
 #, elixir-autogen, elixir-format
 msgid "It replaces the game of the pairing"
 msgstr "Ze vervangt de partij van de paring"
 
-#: lib/alnasl_web/live/round_live.ex:2169
+#: lib/alnasl_web/live/round_live.ex:2181
 #, elixir-autogen, elixir-format
 msgid "Live page"
 msgstr "Livepagina"
@@ -5647,7 +5647,7 @@ msgstr "Er wacht niets van."
 msgid "Open the results page: %{address}"
 msgstr "Open de uitslagenpagina: %{address}"
 
-#: lib/alnasl_web/live/round_live.ex:1788
+#: lib/alnasl_web/live/round_live.ex:1800
 #, elixir-autogen, elixir-format
 msgid "Open the results site"
 msgstr "Open de uitslagensite"
@@ -5658,7 +5658,7 @@ msgid "Send this game instead? It becomes the game of the pairing and replaces w
 msgstr "Deze partij in de plaats sturen? Ze wordt de partij van de paring en vervangt wat de uitslagensite, OpenPairings en Lichess voor dit bord bewaren; de partij die verstuurd was, blijft in Alnasl."
 
 #: lib/alnasl_web/live/game_live.ex:1360
-#: lib/alnasl_web/live/round_live.ex:2188
+#: lib/alnasl_web/live/round_live.ex:2200
 #, elixir-autogen, elixir-format
 msgid "Send this one instead"
 msgstr "Verstuur deze in de plaats"
@@ -5668,7 +5668,7 @@ msgstr "Verstuur deze in de plaats"
 msgid "Start a new game on this board? It becomes the game of the pairing and is the one sent to the results site, OpenPairings and Lichess; this one is kept in Alnasl."
 msgstr "Een nieuwe partij beginnen op dit bord? Ze wordt de partij van de paring en is degene die naar de uitslagensite, OpenPairings en Lichess gaat; deze blijft in Alnasl."
 
-#: lib/alnasl_web/live/round_live.ex:1944
+#: lib/alnasl_web/live/round_live.ex:1956
 #, elixir-autogen, elixir-format
 msgid "Stays in Alnasl"
 msgstr "Blijft in Alnasl"
@@ -5700,7 +5700,7 @@ msgid "This game on the results site"
 msgstr "Deze partij op de uitslagensite"
 
 #: lib/alnasl_web/live/game_live.ex:1345
-#: lib/alnasl_web/live/round_live.ex:2175
+#: lib/alnasl_web/live/round_live.ex:2187
 #, elixir-autogen, elixir-format
 msgid "This game stays in Alnasl: it is game %{n} on this board."
 msgstr "Deze partij blijft in Alnasl: het is partij %{n} op dit bord."
@@ -5735,7 +5735,7 @@ msgstr "%{name} wordt voortaan via deze code opgevraagd. De borden en partijen b
 msgid "%{name} was in Alnasl twice, through two connect codes. Made one: %{boards} board(s) and %{games} game(s) moved to the first."
 msgstr "%{name} stond twee keer in Alnasl, via twee koppelcodes. Eén van gemaakt: %{boards} bord(en) en %{games} partij(en) zijn naar de eerste verhuisd."
 
-#: lib/alnasl_web/live/round_live.ex:1558
+#: lib/alnasl_web/live/round_live.ex:1570
 #, elixir-autogen, elixir-format
 msgid "(%{done} of %{of} finished)"
 msgstr "(%{done} van %{of} afgelopen)"
@@ -5750,7 +5750,7 @@ msgstr "Een koppelcode voor %{server} bereikt %{name}, dat Alnasl al via een and
 msgid "A team event, %{n} boards a match."
 msgstr "Een ploegentoernooi, %{n} borden per wedstrijd."
 
-#: lib/alnasl_web/live/round_live.ex:1553
+#: lib/alnasl_web/live/round_live.ex:1565
 #, elixir-autogen, elixir-format
 msgid "As the boards saw it: %{a} - %{b}"
 msgstr "Zoals de borden het zagen: %{a} - %{b}"
@@ -5760,7 +5760,7 @@ msgstr "Zoals de borden het zagen: %{a} - %{b}"
 msgid "Board %{n} of the round (match %{match}, board %{place}) has no electronic board, though higher boards do."
 msgstr "Bord %{n} van de ronde (wedstrijd %{match}, bord %{place}) heeft geen elektronisch bord, terwijl hogere borden er wel een hebben."
 
-#: lib/alnasl_web/live/round_live.ex:646
+#: lib/alnasl_web/live/round_live.ex:648
 #, elixir-autogen, elixir-format
 msgid "Boards outside the matches"
 msgstr "Borden buiten de wedstrijden"
@@ -5780,7 +5780,7 @@ msgstr "Elke wedstrijd bij elkaar houden"
 msgid "Match %{match}: %{have} of its %{of} boards are on electronic boards."
 msgstr "Wedstrijd %{match}: %{have} van de %{of} borden staan op elektronische borden."
 
-#: lib/alnasl_web/live/round_live.ex:649
+#: lib/alnasl_web/live/round_live.ex:651
 #, elixir-autogen, elixir-format
 msgid "Match %{n}: %{a} - %{b}"
 msgstr "Wedstrijd %{n}: %{a} - %{b}"
@@ -5805,13 +5805,13 @@ msgstr "Twee exemplaren van één toernooi konden niet tot één gemaakt worden:
 msgid "Use this code for %{name}"
 msgstr "Deze code gebruiken voor %{name}"
 
-#: lib/alnasl_web/live/round_live.ex:1548
+#: lib/alnasl_web/live/round_live.ex:1560
 #, elixir-autogen, elixir-format
 msgid "What the boards saw finish. The match's score is the arbiter's, in OpenPairings."
 msgstr "Wat de borden zagen eindigen. De stand van de wedstrijd is die van de arbiter, in OpenPairings."
 
-#: lib/alnasl_web/live/round_live.ex:1835
-#: lib/alnasl_web/live/round_live.ex:1934
+#: lib/alnasl_web/live/round_live.ex:1847
+#: lib/alnasl_web/live/round_live.ex:1946
 #, elixir-autogen, elixir-format
 msgid "match %{match}, board %{place}"
 msgstr "wedstrijd %{match}, bord %{place}"
@@ -6862,14 +6862,14 @@ msgstr "tafels %{from} tot %{to}"
 msgid "%{name} is no longer played in %{hall}."
 msgstr "%{name} wordt niet meer gespeeld in %{hall}."
 
-#: lib/alnasl_web/live/round_live.ex:1595
+#: lib/alnasl_web/live/round_live.ex:1607
 #, elixir-autogen, elixir-format
 msgid "%{count} more tournament is not on the boards here."
 msgid_plural "%{count} more tournaments are not on the boards here."
 msgstr[0] "%{count} ander toernooi staat niet op de borden hier."
 msgstr[1] "%{count} andere toernooien staan niet op de borden hier."
 
-#: lib/alnasl_web/live/round_live.ex:1413
+#: lib/alnasl_web/live/round_live.ex:1425
 #, elixir-autogen, elixir-format
 msgid "%{count} pairing without a board here"
 msgid_plural "%{count} pairings without a board here"
@@ -6886,12 +6886,12 @@ msgstr "Kastje (in een zaal)"
 msgid "Edition"
 msgstr "Editie"
 
-#: lib/alnasl_web/live/round_live.ex:1583
+#: lib/alnasl_web/live/round_live.ex:1595
 #, elixir-autogen, elixir-format
 msgid "Nothing is on the boards here yet"
 msgstr "Er staat hier nog niets op de borden"
 
-#: lib/alnasl_web/live/round_live.ex:1426
+#: lib/alnasl_web/live/round_live.ex:1438
 #, elixir-autogen, elixir-format
 msgid "The pairings of this round have no board here yet. Link a board to a board number, or attach a game from a PGN."
 msgstr "De paringen van deze ronde hebben hier nog geen bord. Koppel een bord aan een bordnummer, of hang een partij uit een PGN eraan."
@@ -6947,7 +6947,7 @@ msgid "Boards connected"
 msgstr "Verbonden borden"
 
 #: lib/alnasl_web/board_log_words.ex:21
-#: lib/alnasl_web/live/round_live.ex:1482
+#: lib/alnasl_web/live/round_live.ex:1494
 #, elixir-autogen, elixir-format
 msgid "Clock"
 msgstr "Klok"
@@ -6979,12 +6979,12 @@ msgstr "Bewaard in deze browser."
 msgid "Kept with your account."
 msgstr "Bewaard bij je account."
 
-#: lib/alnasl_web/live/round_live.ex:1480
+#: lib/alnasl_web/live/round_live.ex:1492
 #, elixir-autogen, elixir-format
 msgid "Last move"
 msgstr "Laatste zet"
 
-#: lib/alnasl_web/live/round_live.ex:1102
+#: lib/alnasl_web/live/round_live.ex:1113
 #, elixir-autogen, elixir-format
 msgid "List"
 msgstr "Lijst"
@@ -7021,18 +7021,18 @@ msgid "Send"
 msgstr "Versturen"
 
 #: lib/alnasl_web/live/fair_play_live.ex:1374
-#: lib/alnasl_web/live/round_live.ex:1800
+#: lib/alnasl_web/live/round_live.ex:1812
 #, elixir-autogen, elixir-format
 msgid "Share"
 msgstr "Delen"
 
-#: lib/alnasl_web/live/round_live.ex:1075
-#: lib/alnasl_web/live/round_live.ex:1080
+#: lib/alnasl_web/live/round_live.ex:1086
+#: lib/alnasl_web/live/round_live.ex:1091
 #, elixir-autogen, elixir-format
 msgid "Show the boards as"
 msgstr "Toon de borden als"
 
-#: lib/alnasl_web/live/round_live.ex:1362
+#: lib/alnasl_web/live/round_live.ex:1374
 #, elixir-autogen, elixir-format
 msgid "The live page on the results site: point a phone at the code."
 msgstr "De livepagina op de uitslagensite: richt een telefoon op de code."
@@ -9294,7 +9294,7 @@ msgstr "Bord %{serial} kreeg tafel %{dropped} op een andere poort; die rij verdw
 msgid "Table %{dropped} was given to board %{serial} on another port; that row went when the board was recognised as \"%{name}\", which has no table number."
 msgstr "Bord %{serial} kreeg tafel %{dropped} op een andere poort; die rij verdween toen het bord herkend werd als \"%{name}\", dat geen tafelnummer heeft."
 
-#: lib/alnasl_web/live/round_live.ex:1668
+#: lib/alnasl_web/live/round_live.ex:1680
 #, elixir-autogen, elixir-format
 msgid "Waiting for OpenPairings to pair round %{n} - the boards switch by themselves when it does."
 msgstr "Wacht op OpenPairings om ronde %{n} te paren - de borden schakelen vanzelf over zodra dat gebeurt."
@@ -9498,7 +9498,7 @@ msgid "The board remembers a game Alnasl cannot place"
 msgstr "Het bord herinnert zich een partij die Alnasl niet kan plaatsen"
 
 #: lib/alnasl_web/components/attention_components.ex:151
-#: lib/alnasl_web/live/round_live.ex:1985
+#: lib/alnasl_web/live/round_live.ex:1997
 #, elixir-autogen, elixir-format
 msgid "The board remembers it differently"
 msgstr "Het bord herinnert het zich anders"
@@ -10641,31 +10641,24 @@ msgstr "Die link is gewoon http naar een computer buiten je eigen netwerk: de ko
 msgid "Your current password"
 msgstr "Je huidige wachtwoord"
 
-#: lib/alnasl_web/live/round_live.ex:1319
-#, elixir-autogen, elixir-format
-msgid "%{count} board has no clock."
-msgid_plural "%{count} boards have no clock."
-msgstr[0] "%{count} bord heeft geen klok."
-msgstr[1] "%{count} borden hebben geen klok."
-
 #: lib/alnasl_web/components/wall_components.ex:178
-#: lib/alnasl_web/live/round_live.ex:2051
+#: lib/alnasl_web/live/round_live.ex:2063
 #, elixir-autogen, elixir-format
 msgid "Board %{n} as it stands"
 msgstr "Bord %{n} zoals het staat"
 
-#: lib/alnasl_web/live/round_live.ex:1140
+#: lib/alnasl_web/live/round_live.ex:1151
 #, elixir-autogen, elixir-format
 msgid "Board as it stands"
 msgstr "Bord zoals het staat"
 
-#: lib/alnasl_web/live/round_live.ex:908
+#: lib/alnasl_web/live/round_live.ex:919
 #: lib/alnasl_web/phone_actions.ex:623
 #, elixir-autogen, elixir-format
 msgid "Boards without a clock play without one."
 msgstr "Borden zonder klok spelen zonder."
 
-#: lib/alnasl_web/live/round_live.ex:909
+#: lib/alnasl_web/live/round_live.ex:920
 #: lib/alnasl_web/phone_actions.ex:624
 #, elixir-autogen, elixir-format
 msgid "Boards without a clock wait for one again."
@@ -10678,7 +10671,7 @@ msgid "Clock not answering"
 msgstr "Klok antwoordt niet"
 
 #: lib/alnasl_web/live/game_live.ex:1865
-#: lib/alnasl_web/live/round_live.ex:1128
+#: lib/alnasl_web/live/round_live.ex:1139
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "Partij"
@@ -10693,28 +10686,28 @@ msgstr "Geen klok op dit bord: de partij begon op het beginuur van de ronde, %{a
 msgid "No clock on this board: the game started without one."
 msgstr "Geen klok op dit bord: de partij begon zonder."
 
-#: lib/alnasl_web/live/round_live.ex:1332
+#: lib/alnasl_web/live/round_live.ex:1344
 #, elixir-autogen, elixir-format
 msgid "OpenPairings gives no start time for this round: without a clock, their games start as soon as this is on."
 msgstr "OpenPairings geeft geen beginuur voor deze ronde: zonder klok beginnen hun partijen zodra dit aan staat."
 
-#: lib/alnasl_web/live/round_live.ex:1350
+#: lib/alnasl_web/live/round_live.ex:1362
 #, elixir-autogen, elixir-format
 msgid "Play without a clock"
 msgstr "Spelen zonder klok"
 
-#: lib/alnasl_web/live/round_live.ex:1999
+#: lib/alnasl_web/live/round_live.ex:2011
 #, elixir-autogen, elixir-format
 msgid "Playing without a clock"
 msgstr "Speelt zonder klok"
 
-#: lib/alnasl_web/live/round_live.ex:1349
+#: lib/alnasl_web/live/round_live.ex:1361
 #, elixir-autogen, elixir-format
 msgid "Playing without a clock - wait for a clock instead"
 msgstr "Speelt zonder klok - toch op een klok wachten"
 
-#: lib/alnasl_web/live/round_live.ex:1111
-#: lib/alnasl_web/live/round_live.ex:1116
+#: lib/alnasl_web/live/round_live.ex:1122
+#: lib/alnasl_web/live/round_live.ex:1127
 #, elixir-autogen, elixir-format
 msgid "Show on the tiles"
 msgstr "Tonen op de tegels"
@@ -10746,17 +10739,17 @@ msgstr "De klok startte de partij vanuit de stelling op het bord: %{fen}"
 msgid "The clock was there and has gone quiet: unplugged, switched off, or its battery. The moves are still followed, without their times. Check the clock's cable to the board and its power; this goes away by itself when it answers again."
 msgstr "De klok was er en zweeg: uitgetrokken, uitgezet, of zijn batterij. De zetten worden gewoon gevolgd, zonder hun tijden. Kijk de kabel van de klok naar het bord en zijn stroom na; dit verdwijnt vanzelf als hij weer antwoordt."
 
-#: lib/alnasl_web/live/round_live.ex:1126
+#: lib/alnasl_web/live/round_live.ex:1137
 #, elixir-autogen, elixir-format
 msgid "The position of the game: the moves Alnasl is sure of"
 msgstr "De stelling van de partij: de zetten waar Alnasl zeker van is"
 
-#: lib/alnasl_web/live/round_live.ex:1138
+#: lib/alnasl_web/live/round_live.ex:1149
 #, elixir-autogen, elixir-format
 msgid "What every board reads right now, piece by piece"
 msgstr "Wat elk bord nu leest, stuk voor stuk"
 
-#: lib/alnasl_web/live/round_live.ex:1327
+#: lib/alnasl_web/live/round_live.ex:1339
 #, elixir-autogen, elixir-format
 msgid "Without a clock, their games start at %{time}: the round's start time in OpenPairings."
 msgstr "Zonder klok beginnen hun partijen om %{time}: het beginuur van de ronde in OpenPairings."
@@ -12082,7 +12075,7 @@ msgstr "Elk bord, in de volgorde waarin ze aangesloten zijn, een volgend tafelnu
 msgid "In blue: a piece picked up and returned to its square. The board cannot tell why, and does not see a touch without a lift."
 msgstr "In het blauw: een stuk opgepakt en op zijn veld teruggezet. Het bord kan niet zeggen waarom, en ziet geen aanraking zonder optillen."
 
-#: lib/alnasl_web/live/round_live.ex:1617
+#: lib/alnasl_web/live/round_live.ex:1629
 #, elixir-autogen, elixir-format
 msgid "Needs you"
 msgstr "Vraagt aandacht"
@@ -12097,12 +12090,12 @@ msgstr "Vraagt aandacht (%{count})"
 msgid "Next board needing you: %{n}"
 msgstr "Volgend bord met aandacht: %{n}"
 
-#: lib/alnasl_web/live/round_live.ex:1633
+#: lib/alnasl_web/live/round_live.ex:1645
 #, elixir-autogen, elixir-format
 msgid "No board in this group right now."
 msgstr "Op dit moment geen bord in deze groep."
 
-#: lib/alnasl_web/live/round_live.ex:1200
+#: lib/alnasl_web/live/round_live.ex:1211
 #, elixir-autogen, elixir-format
 msgid "No board needs you."
 msgstr "Geen bord vraagt aandacht."
@@ -12144,7 +12137,7 @@ msgstr "Of één voor één: \"Nummer geven\" of \"Wijzigen\" opent de rij van e
 msgid "Outside the linked tournaments"
 msgstr "Buiten de gekoppelde toernooien"
 
-#: lib/alnasl_web/live/round_live.ex:1618
+#: lib/alnasl_web/live/round_live.ex:1630
 #, elixir-autogen, elixir-format
 msgid "Playing"
 msgstr "Bezig"
@@ -12244,12 +12237,12 @@ msgstr "De paring veranderde onder een partij die al begonnen was. Jij beslist."
 msgid "To sort out (%{count})"
 msgstr "Nog te regelen (%{count})"
 
-#: lib/alnasl_web/live/round_live.ex:1070
+#: lib/alnasl_web/live/round_live.ex:1081
 #, elixir-autogen, elixir-format
 msgid "View and share"
 msgstr "Weergave en delen"
 
-#: lib/alnasl_web/live/round_live.ex:1612
+#: lib/alnasl_web/live/round_live.ex:1624
 #, elixir-autogen, elixir-format
 msgid "Which boards"
 msgstr "Welke borden"
@@ -12287,7 +12280,7 @@ msgid "To check"
 msgstr "Na te kijken"
 
 #: lib/alnasl_web/components/wall_components.ex:39
-#: lib/alnasl_web/live/round_live.ex:1056
+#: lib/alnasl_web/live/round_live.ex:1067
 #, elixir-autogen, elixir-format
 msgid "Boards now"
 msgstr "Borden nu"
@@ -12462,7 +12455,7 @@ msgstr "Meer herstelmiddelen (starten vanuit een stelling, versturen pauzeren) h
 msgid "%{count} boards have no table number yet."
 msgstr "%{count} borden hebben nog geen tafelnummer."
 
-#: lib/alnasl_web/live/round_live.ex:935
+#: lib/alnasl_web/live/round_live.ex:946
 #: lib/alnasl_web/phone_actions.ex:650
 #, elixir-autogen, elixir-format
 msgid "%{count} game now carries the names of its new pairing, and is sent again."
@@ -12475,12 +12468,12 @@ msgstr[1] "%{count} partijen dragen nu de namen van hun nieuwe paringen, en word
 msgid "%{name} as it stands"
 msgstr "%{name} zoals het staat"
 
-#: lib/alnasl_web/live/round_live.ex:1762
+#: lib/alnasl_web/live/round_live.ex:1774
 #, elixir-autogen, elixir-format
 msgid "Accept all new pairings"
 msgstr "Alle nieuwe paringen aanvaarden"
 
-#: lib/alnasl_web/live/round_live.ex:1726
+#: lib/alnasl_web/live/round_live.ex:1738
 #, elixir-autogen, elixir-format
 msgid "Accepting keeps the moves and gives each game the names of the pairing as it is now - a colour switch, a corrected name. A board whose game is no longer in the pairing stays for you, on its own page."
 msgstr "Aanvaarden houdt de zetten en geeft elke partij de namen van de paring zoals ze nu is - een kleurwissel, een verbeterde naam. Een bord waarvan de partij niet meer in de paring staat, blijft voor jou, op zijn eigen pagina."
@@ -12510,7 +12503,7 @@ msgstr "Details"
 msgid "Every move of the game is in the list? The warning goes, and a move missed from now on is still noticed."
 msgstr "Staat elke zet van de partij in de lijst? De waarschuwing verdwijnt, en een zet die vanaf nu gemist wordt, valt nog altijd op."
 
-#: lib/alnasl_web/live/round_live.ex:1756
+#: lib/alnasl_web/live/round_live.ex:1768
 #, elixir-autogen, elixir-format
 msgid "Keep the moves of %{count} game and give it the names of its new pairing, as listed?"
 msgid_plural "Keep the moves of %{count} games and give them the names of their new pairings, as listed?"
@@ -12586,14 +12579,14 @@ msgstr "Klok omdraaien"
 msgid "White's time shows on Black's side? The clock is read the other way round from now on, the times of the moves since it was last decided are swapped, and this board remembers it."
 msgstr "Staat de tijd van wit aan de kant van zwart? De klok wordt vanaf nu andersom gelezen, de tijden van de zetten sinds het laatst beslist werd, worden omgewisseld, en dit bord onthoudt het."
 
-#: lib/alnasl_web/live/round_live.ex:1743
+#: lib/alnasl_web/live/round_live.ex:1755
 #, elixir-autogen, elixir-format
 msgid "no game there any more - settle it on the board"
 msgstr "daar geen partij meer - regel het op het bord"
 
-#: lib/alnasl_web/live/round_live.ex:1768
-#: lib/alnasl_web/live/round_live.ex:1768
-#: lib/alnasl_web/live/round_live.ex:1770
+#: lib/alnasl_web/live/round_live.ex:1780
+#: lib/alnasl_web/live/round_live.ex:1780
+#: lib/alnasl_web/live/round_live.ex:1782
 #, elixir-autogen, elixir-format
 msgid "unknown"
 msgstr "onbekend"
@@ -12734,6 +12727,13 @@ msgstr "De uitslag in OpenPairings: %{result}. Die sloot de partij hier af: het 
 #, elixir-autogen, elixir-format
 msgid "Tracker: the board went back before moves the clock was pressed for; the game is being gone over, and nothing more is added."
 msgstr "Tracker: het bord ging terug tot vóór zetten waarvoor de klok ingedrukt werd; de partij wordt nagespeeld, en er wordt niets meer toegevoegd."
+
+#: lib/alnasl_web/live/round_live.ex:1330
+#, elixir-autogen, elixir-format
+msgid "Board %{boards} has no clock."
+msgid_plural "Boards %{boards} have no clock."
+msgstr[0] "Bord %{boards} heeft geen klok."
+msgstr[1] "Borden %{boards} hebben geen klok."
 
 #: lib/alnasl_web/controllers/phone_controller.ex:146
 #, elixir-autogen, elixir-format

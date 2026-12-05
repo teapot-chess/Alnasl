@@ -425,7 +425,7 @@ defmodule AlnaslWeb.RoundLive do
         Map.get(counts, :out_of_sync, 0) + Map.get(counts, :no_signal, 0) +
           Map.get(counts, :clock_alarm, 0) + Map.get(counts, :clock_lost, 0),
       flagged: Enum.count(tiles, & &1.pairing_flag),
-      clockless: Enum.count(tiles, & &1.clockless?),
+      clockless: for(t <- tiles, t.clockless?, do: t.no) |> Enum.sort(),
       ready?: Tables.ready?(checks),
       not_ready: Enum.count(checks, &(&1.level in [:bad, :warn])),
       has_boards?: Enum.any?(snapshots, &(&1[:tournament_id] == section.tid))
@@ -567,10 +567,12 @@ defmodule AlnaslWeb.RoundLive do
       alarm: snap && snap[:status] == :out_of_sync && AlnaslWeb.Words.alarm(snap[:detail]),
       reconstructed: Enum.count(plies, &(:recovered in &1.flags)),
       guessed: Enum.count(plies, &(:guessed in &1.flags)),
-      # A board here, playing or about to, that has never shown a clock.
+      # A board here, playing or about to, that has never shown a clock. A
+      # game that is over needs none.
       clockless?:
         snap != nil and snap[:linked?] == true and snap[:clock] == nil and
-          snap[:board_clock] == nil and state not in [:finished, :unlinked, :no_signal],
+          snap[:board_clock] == nil and state not in [:finished, :unlinked, :no_signal] and
+          not over?(snap, facts, pairing),
       without_clock?: (snap && snap[:started_without_clock]) != nil,
       board_name: snap && snap.name,
       # Small, under the big board number: which physical board feeds it.
@@ -684,6 +686,15 @@ defmodule AlnaslWeb.RoundLive do
   end
 
   defp livechess_name(_snap, _side), do: nil
+
+  # Over, whether or not anybody has pressed "Finish game": a result (the
+  # game's, the kings', or the pairing program's, a forfeit and a bye's
+  # included) or a board being gone over afterwards.
+  defp over?(snap, facts, pairing) do
+    facts.result != nil or facts.suggestion != nil or
+      (snap[:status] == :settling and snap[:detail] == :analysis) or
+      Games.official_result(pairing[:result]) != :open or pairing[:result] == "bye"
+  end
 
   defp tile_state(nil, nil), do: :unlinked
   defp tile_state(nil, %{status: "finished"}), do: :finished
@@ -1309,17 +1320,18 @@ defmodule AlnaslWeb.RoundLive do
         />
 
         <div
-          :if={section.current? and (section.clockless > 0 or section.no_clock?)}
+          :if={section.current? and (section.clockless != [] or section.no_clock?)}
           id={sid("no-clock", section.tid)}
-          class={["callout", (section.clockless > 0 and not section.no_clock?) && "warn"]}
+          class={["callout", (section.clockless != [] and not section.no_clock?) && "warn"]}
           role="status"
         >
           <p>
-            <b :if={section.clockless > 0}>
+            <b :if={section.clockless != []}>
               {ngettext(
-                "%{count} board has no clock.",
-                "%{count} boards have no clock.",
-                section.clockless
+                "Board %{boards} has no clock.",
+                "Boards %{boards} have no clock.",
+                length(section.clockless),
+                boards: Enum.join(section.clockless, ", ")
               )}
             </b>
             <%= cond do %>

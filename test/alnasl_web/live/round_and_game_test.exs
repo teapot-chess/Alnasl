@@ -167,7 +167,7 @@ defmodule AlnaslWeb.RoundAndGameTest do
       {:ok, view, _html} = live(conn, ~p"/round/1")
       eventually_html(view, fn _ -> has_element?(view, "#no-clock") end)
 
-      assert has_element?(view, "#no-clock", "1 board has no clock.")
+      assert has_element?(view, "#no-clock", "Board 2 has no clock.")
       assert has_element?(view, "#no-clock-toggle[aria-pressed=false]")
 
       view |> element("#no-clock-toggle") |> render_click()
@@ -179,6 +179,15 @@ defmodule AlnaslWeb.RoundAndGameTest do
 
       view |> element("#no-clock-toggle") |> render_click()
       refute Alnasl.Tournaments.no_clock?(Alnasl.Tournaments.default_id())
+    end
+
+    test "a board whose game is over is not asked for a clock" do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      {:ok, view, _html} = live(build_conn(), ~p"/round/1")
+      eventually_html(view, fn _ -> has_element?(view, "#no-clock", "Board 2") end)
+
+      Boards.set_result(board.id, "1-0")
+      eventually_html(view, fn _ -> not has_element?(view, "#no-clock") end)
     end
 
     test "the next round takes the boards along; nothing is fetched from the results server",
