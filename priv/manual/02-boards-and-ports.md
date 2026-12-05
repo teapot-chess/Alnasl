@@ -88,6 +88,10 @@ Walking along the tables with a phone in your hand is easier than going back and
 
 Do this before the round, with the pieces set up and nobody at the boards. The run ends by itself when every board has a number, or after fifteen minutes without a touch.
 
+### With Manubrium, the phone app {#manubrium}
+
+Manubrium can do the hall's work itself instead of showing this site in a browser. Let other machines in (step 1 above), then in Manubrium choose "Connect to the hall box", scan the QR code of step 2 and type the PIN. The code never holds the PIN; on a box with accounts the code signs you in, once, within five minutes. From there: the boards, numbering by touching them, "Which board is this?", linking, the round, and the repair tools of a board's page. The box's own business (PIN, network, updates, tracker) stays here, in the browser.
+
 > [!WARNING] The PIN is the door
 > Anybody on the hall's network who has the address and the PIN can renumber your boards. Keep the PIN off the projector and out of the group chat.
 

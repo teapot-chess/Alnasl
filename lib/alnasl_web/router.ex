@@ -93,6 +93,27 @@ defmodule AlnaslWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # The phone API (`AlnaslWeb.PhoneController`, docs/phone-api.md): no
+  # cookie, no CSRF, no PIN page. The controller asks for a bearer token.
+  pipeline :phone do
+    plug :accepts, ["json"]
+  end
+
+  scope "/api/phone/v1", AlnaslWeb do
+    pipe_through :phone
+
+    get "/", PhoneController, :info
+    post "/session", PhoneController, :create_session
+    delete "/session", PhoneController, :delete_session
+    get "/state", PhoneController, :state
+    get "/ports", PhoneController, :ports
+    get "/boards/:id", PhoneController, :board
+    get "/boards/:id/alternatives", PhoneController, :alternatives
+    post "/boards/:id/:action", PhoneController, :board_action
+    post "/tournaments/:id/:action", PhoneController, :tournament_action
+    post "/hall/:action", PhoneController, :hall_action
+  end
+
   scope "/takeover", AlnaslWeb do
     pipe_through :takeover_api
 

@@ -88,6 +88,10 @@ Met een telefoon in je hand langs de tafels lopen is makkelijker dan heen en wee
 
 Doe dit voor de ronde, met de stukken opgesteld en niemand aan de borden. De ronde stopt vanzelf als elk bord een nummer heeft, of na een kwartier zonder aanraking.
 
+### Met Manubrium, de telefoonapp {#manubrium}
+
+Manubrium kan het zaalwerk zelf doen in plaats van deze site in een browser te tonen. Laat andere machines toe (stap 1 hierboven), kies dan in Manubrium "Verbinden met het zaalkastje", scan de QR-code van stap 2 en typ de pincode. In de code zit nooit de pincode; op een kastje met accounts meldt de code je aan, eenmaal, binnen vijf minuten. Vandaar: de borden, nummeren door ze aan te raken, "Welk bord is dit?", koppelen, de ronde, en de herstelgereedschappen van de pagina van een bord. De eigen zaken van het kastje (pincode, netwerk, updates, tracker) blijven hier, in de browser.
+
 > [!WARNING] De pincode is de deur
 > Iedereen op het netwerk van de zaal die het adres en de pincode heeft, kan je borden hernummeren. Houd de pincode van de projector en uit de groepschat.
 

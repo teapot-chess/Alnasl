@@ -19,6 +19,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+- [Feature] **The boards from the phone, without a browser.** Alnasl now has a small API for Manubrium, the phone app: scan the code on Setup, give the PIN (or, with accounts, nothing: the code signs in), and number the boards by touching them, link them, start a round and use the repair tools from the board's page. It asks the same permissions as the buttons, counts wrong PINs like the door does, and leaves the box's own business (PIN, network, updates) where it was. Described in `docs/phone-api.md`.
+
 ## [0.32.0] - 2026-12-04
 
 - [Fix] **Putting the pieces away no longer rewrites the game.** Table 2: 46. Kf2 Kh5, both pressed for, and a minute and a half later the white king went f2-e1-d2-d4 while the pawns went home. The king on e1 stood for a quarter of a second and became 47. Ke1. On d2 the box found a tidier story: 46. Kf2 had been Ke1 all along, then Kh5, then Kd2. Both players had pressed for Kf2. A move the clock was pressed for is now never replaced by what the board does afterwards. A takeback is still a takeback when the clock goes back with it, the arbiter can still change anything, and a move read on the wrong square is still put right, once the clock has been pressed for the moves that prove it.
