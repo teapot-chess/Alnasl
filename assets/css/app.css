@@ -3718,6 +3718,12 @@ tr.sought td:first-child {
   outline-offset: 2px;
 }
 
+.callout > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .callout.bad {
   flex-direction: column;
   align-items: flex-start;
@@ -7275,6 +7281,31 @@ details[open] > .fold > .fold-mark {
 .wall-board .board {
   width: 100%;
   height: auto;
+}
+
+.wall-clocks {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--mono);
+  font-size: clamp(0.95rem, 6cqi, 1.6rem);
+}
+
+.wall-clocks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wall-clocks .clock {
+  padding: 0 0.3rem;
+  border-radius: 3px;
+}
+
+.wall-clocks .clock.running {
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 700;
 }
 
 .wall-marks {

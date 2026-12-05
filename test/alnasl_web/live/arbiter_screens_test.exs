@@ -86,6 +86,33 @@ defmodule AlnaslWeb.ArbiterScreensTest do
       refute has_element?(view, "#live-wall")
     end
 
+    test "shows each board's clock", %{conn: conn} do
+      board = board_on(3)
+      play_on("FAKE1", board.id, ~w(e4 e5))
+      set_clock("FAKE1", :white, 5_400_000, 5_390_000)
+      eventually(fn -> Boards.snapshot(board.id).clock != nil end)
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+
+      assert has_element?(view, "#{cell(3)} .wall-clocks .clock.running")
+      assert has_element?(view, "#{cell(3)} .wall-clocks", "1:29:50")
+    end
+
+    test "shows the clock of a board with no game, and keeps it current", %{conn: conn} do
+      board = fake_dgt("FAKE1")
+      eventually(fn -> Boards.snapshot(board.id).connected? end)
+      set_clock("FAKE1", {:still, :white}, 5_400_000, 5_390_000)
+      eventually(fn -> Boards.snapshot(board.id).board_clock != nil end)
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+      assert has_element?(view, "#wall-clock-loose-#{board.id}", "1:30:00")
+
+      set_clock("FAKE1", {:still, :white}, 3_600_000, 5_390_000)
+      eventually_html(view, &(&1 =~ "1:00:00"))
+    end
+
     test "hands its boards to the script that sizes them to the window", %{conn: conn} do
       board_on(3)
       {:ok, view, _html} = live(conn, ~p"/")
