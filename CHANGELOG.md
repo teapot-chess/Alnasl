@@ -19,6 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-05
+
+- [Fix] **"Boards now" shows the clocks.** It showed every board exactly as it stood and not one clock, which is half of how a board stands. Both times are under each diagram now, the running one filled in, for boards with a game and without.
+- [Fix] **A board with no game stays current in that pop-up.** Its pieces were drawn once and then held, however much was moved on the real one.
+- [Fix] **The tick under "Every step is done" is a tick again.** It had no size, so it took the width of the card: the largest compliment the Setup wizard has paid anyone.
+
 ## [0.33.0] - 2026-12-05
 
 - [Feature] **The boards from the phone, without a browser.** Alnasl now has a small API for Manubrium, the phone app: scan the code on Setup, give the PIN (or, with accounts, nothing: the code signs in), and number the boards by touching them, link them, start a round and use the repair tools from the board's page. It asks the same permissions as the buttons, counts wrong PINs like the door does, and leaves the box's own business (PIN, network, updates) where it was. Described in `docs/phone-api.md`.

@@ -181,19 +181,10 @@ defmodule AlnaslWeb.RoundLive do
       |> Halls.visible(Tournaments.active())
       |> Enum.reject(&MapSet.member?(listed_ids, &1.id))
 
-    # Connected boards not yet linked to a game: "Boards now" shows them
-    # too, so that the boards can be looked at while the hall is being set
-    # up, before a round is paired or a table numbered.
-    loose =
-      for snap <- snapshots,
-          snap[:connected?],
-          snap[:board_no] == nil or snap[:round] == nil or snap[:tournament_id] == nil,
-          do: %{dom: "loose-#{snap.id}", name: snap.name, raw: snap[:raw]}
-
     socket
     |> assign(
       hall_id: hall_id,
-      loose: loose,
+      loose: loose(snapshots),
       snaps: Map.new(snapshots, &{&1.id, &1}),
       listed: listed,
       not_here: length(others),
@@ -206,6 +197,21 @@ defmodule AlnaslWeb.RoundLive do
       refresh_due?: false
     )
     |> put_sections(sections)
+  end
+
+  # Connected boards not yet linked to a game: "Boards now" shows them too,
+  # so that the boards and their clocks can be looked at while the hall is
+  # being set up, before a round is paired or a table numbered.
+  defp loose(snapshots) do
+    for snap <- snapshots,
+        snap[:connected?],
+        snap[:board_no] == nil or snap[:round] == nil or snap[:tournament_id] == nil,
+        do: %{
+          dom: "loose-#{snap.id}",
+          name: snap.name,
+          raw: snap[:raw],
+          clock: snap[:board_clock]
+        }
   end
 
   # The sections, and what is counted over all of them.
@@ -463,7 +469,9 @@ defmodule AlnaslWeb.RoundLive do
 
   defp put_tile(socket, snap) do
     snaps = Map.put(socket.assigns.snaps, snap.id, snap)
-    socket = assign(socket, snaps: snaps)
+    # A board with no game changes too: pieces, clock, the cable.
+    unlinked = snaps |> Map.values() |> Enum.sort_by(& &1.id) |> loose()
+    socket = assign(socket, snaps: snaps, loose: unlinked)
     index = Enum.find_index(socket.assigns.sections, &(&1.tid == snap[:tournament_id]))
     section = index && Enum.at(socket.assigns.sections, index)
 
