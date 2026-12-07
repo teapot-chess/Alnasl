@@ -1,0 +1,17 @@
+_build
+deps
+node_modules
+.git
+.github
+docs
+tmp
+backups
+captures
+e2e
+run
+test
+erl_crash.dump
+*.db
+*.db-shm
+*.db-wal
+priv/plts
