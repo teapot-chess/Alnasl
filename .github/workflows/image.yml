@@ -1,5 +1,5 @@
-# Builds the Alnasl (hosted edition) image on OUR runners (the teapot-vm label: the org
-# runners on the CI VM, no GitHub-hosted minutes) and pushes it to GHCR as a
+# Builds the Alnasl (hosted edition) image on a GitHub-hosted runner (the repo is public, and the
+# org runner group does not serve public repos) and pushes it to GHCR as a
 # private package. Run by hand:  gh workflow run image.yml -f ref=main
 name: Image
 
@@ -24,7 +24,7 @@ env:
 
 jobs:
   image:
-    runs-on: [self-hosted, Linux, X64, teapot-vm]
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
