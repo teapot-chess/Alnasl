@@ -210,8 +210,25 @@ defmodule AlnaslWeb.Layouts do
                 <span class="head-open-text">{gettext("Live boards")}</span> <.icon name="external" />
               </a>
             <% else %>
-              <span :if={@simple?} class="head-link"><.link_state link={@link} /></span>
-              <.link :if={!@simple?} navigate={~p"/outbox"} class="head-link">
+              <%!-- "Not set up" is a step to take, so it leads to the wizard that
+              takes it, in simple mode too; the other states lead to the queue. --%>
+              <.link
+                :if={@link.state == :unconfigured}
+                id="head-setup"
+                navigate={~p"/setup"}
+                class="head-link"
+                title={gettext("Set up where the results go")}
+              >
+                <.link_state link={@link} />
+              </.link>
+              <span :if={@simple? and @link.state != :unconfigured} class="head-link">
+                <.link_state link={@link} />
+              </span>
+              <.link
+                :if={!@simple? and @link.state != :unconfigured}
+                navigate={~p"/outbox"}
+                class="head-link"
+              >
                 <.link_state link={@link} />
               </.link>
             <% end %>
@@ -228,7 +245,7 @@ defmodule AlnaslWeb.Layouts do
       </div>
       <.tab_bar nav={@nav} alarms={@alarms} waiting={@waiting} scope={@scope} />
     </div>
-    <AlnaslWeb.Components.Tour.tour scope={@scope} />
+    <AlnaslWeb.Components.Tour.tour scope={@scope} offer?={@nav == :round} />
     <.flash_group flash={@flash} />
     """
   end

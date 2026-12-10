@@ -2745,6 +2745,13 @@ tr.sought td:first-child {
   overflow-wrap: anywhere;
 }
 
+/* The computer's other addresses (a second network card, Tailscale), folded
+   under the one the QR code carries: there if somebody needs them, not a
+   list to choose from. */
+.more-addresses { margin-top: 0.4rem; }
+.more-addresses > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+.more-addresses .addresses { font-size: 0.95rem; font-weight: 500; color: var(--quiet); }
+
 /* --- destinations ---------------------------------------------------------- */
 
 .dests {
@@ -3628,6 +3635,14 @@ tr.sought td:first-child {
   flex-wrap: wrap;
   padding: 0 0.3rem 0.4rem;
 }
+
+/* The next round while games are still on: a quiet "Round 3 is still
+   playing" that opens onto the button, so moving the boards on is a step
+   taken on purpose and never the first thing a thumb lands on. */
+.next-round-menu { position: relative; display: inline-block; }
+.next-round-menu > summary { list-style: none; cursor: pointer; }
+.next-round-menu > summary::-webkit-details-marker { display: none; }
+.next-round-menu[open] > summary { margin-bottom: 0.35rem; }
 
 .finish-row {
   flex-wrap: wrap;

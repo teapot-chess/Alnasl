@@ -25,7 +25,7 @@ You work with it in a browser, on the box itself or on your laptop in the hall. 
 
 That is every page, as full mode shows them. A new installation starts in simple mode, which keeps the basics in the menu and the rest one switch away: see [Simple mode and advanced features](#simple-mode).
 
-At the top of the rail: the box's name (on the server, "server") and, when you have more than one hall, the hall picker. At its foot: the account button, with your language, the colour theme and Sign out.
+At the top of the rail: the box's name (on the server, "server") and, when you have more than one hall, the hall picker. At its foot: the account button, with your language, the colour theme and Sign out. Beside the name stands the state of the link to the results site; "Not set up" is a step still to take and leads to the Setup wizard, the other states to what is waiting to be sent.
 
 On a phone the rail becomes a bar along the top (the name, the hall picker and the account button) and the places a bar along the bottom: Live, Boards, Results and More, which holds the rest. Nothing is missing on a phone; it is one tap further.
 
@@ -189,7 +189,7 @@ Simple mode and the compact layout are separate: a large TV can show simple mode
 
 ## The tour {#the-tour}
 
-The first time you open the site (with accounts: the first time you sign in), a small card in the corner offers a tour. It walks through the pages in the order a hall is set up and played: the places, the setup wizard, bridges, connecting OpenPairings, tournaments and their tables, the boards and their numbers, the check before the round, Live, Results, and fair play. In simple mode the tour skips the pages that are in full mode only. Each step points at the thing it is about, says what it is for in a sentence or two, and links to the section of this manual that says the rest. A step on another page takes you there.
+The first time you open Live (with accounts: the first time you sign in), a small card in the corner offers a tour. It is offered on Live only, never on a page you came to work on, until you answer it. It walks through the pages in the order a hall is set up and played: the places, the setup wizard, bridges, connecting OpenPairings, tournaments and their tables, the boards and their numbers, the check before the round, Live, Results, and fair play. In simple mode the tour skips the pages that are in full mode only. Each step points at the thing it is about, says what it is for in a sentence or two, and links to the section of this manual that says the rest. A step on another page takes you there.
 
 You only see the steps for what your role lets you use: a viewer is not shown the setup wizard or the bridges, and fair play is shown to the hall's owner only. Where a page has nothing to point at yet (no boards, no tournaments), the step says what will appear there.
 

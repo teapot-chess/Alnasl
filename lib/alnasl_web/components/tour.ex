@@ -4,8 +4,8 @@ defmodule AlnaslWeb.Components.Tour do
 
   Three parts, all in the frame of every page:
 
-    * the offer, a small card in a corner, once: "Take the tour" or "Not
-      now". Never in the way of the page, never forced;
+    * the offer, a small card in a corner of Live only, until answered: "Take
+      the tour" or "Not now". Never in the way of the page, never forced;
     * the steps, as a hidden list (`#tour-steps`): every word is the
       server's and translated, and a test can read which steps a role gets;
     * the `.Tour` hook, which points at the step's element with a popover
@@ -28,6 +28,11 @@ defmodule AlnaslWeb.Components.Tour do
 
   attr :scope, :any, default: nil
 
+  attr :offer?, :boolean,
+    default: true,
+    doc:
+      "the page may show the offer: only Live does, so it never sits on a page one came to work on"
+
   def tour(assigns) do
     assigns =
       assign(assigns,
@@ -38,7 +43,7 @@ defmodule AlnaslWeb.Components.Tour do
     ~H"""
     <div :if={@on?} id="tour-root">
       <section
-        :if={Tour.offer?(@scope)}
+        :if={@offer? and Tour.offer?(@scope)}
         id="tour-offer"
         class="tour-offer"
         aria-labelledby="tour-offer-title"

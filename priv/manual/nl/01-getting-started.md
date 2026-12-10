@@ -25,7 +25,7 @@ Je werkt ermee in een browser, op het kastje zelf of op je laptop in de zaal. De
 
 Dat zijn alle pagina's, zoals de volledige modus ze toont. Een nieuwe installatie start in de eenvoudige modus, die de basis in het menu houdt en de rest één schakelaar verder: zie [Eenvoudig of geavanceerd](#simple-mode).
 
-Bovenaan de balk: de naam van het kastje (op de server: "server") en, als je meer dan één zaal hebt, de zaalkiezer. Onderaan: de accountknop, met je taal, het kleurthema en Afmelden.
+Bovenaan de balk: de naam van het kastje (op de server: "server") en, als je meer dan één zaal hebt, de zaalkiezer. Onderaan: de accountknop, met je taal, het kleurthema en Afmelden. Naast de naam staat de toestand van de verbinding met de uitslagensite; "Niet ingesteld" is een stap die nog moet gebeuren en leidt naar de wizard in Instellingen, de andere toestanden naar wat nog verstuurd moet worden.
 
 Op een telefoon wordt de balk een strook bovenaan (de naam, de zaalkiezer en de accountknop) en staan de pagina's in een strook onderaan: Live, Borden, Resultaten en Meer, met de rest. Op een telefoon ontbreekt niets; het is één tik verder.
 
@@ -189,7 +189,7 @@ De eenvoudige modus en de compacte indeling staan los van elkaar: een grote tv k
 
 ## De rondleiding {#the-tour}
 
-De eerste keer dat je de site opent (met accounts: de eerste keer dat je aanmeldt), biedt een kaartje in de hoek een rondleiding aan. Ze loopt door de pagina's in de volgorde waarin je een zaal inricht en speelt: de plaatsen, de installatiewizard, bruggen, OpenPairings koppelen, toernooien en hun tafels, de borden en hun nummers, de controle voor de ronde, Live, Resultaten en fair play. In de eenvoudige modus slaat de rondleiding de pagina's over die alleen in de volledige modus staan. Elke stap wijst aan waar het over gaat, zegt in een zin of twee waarvoor het dient, en linkt naar het stuk van deze handleiding dat de rest vertelt. Een stap op een andere pagina brengt je daarheen.
+De eerste keer dat je Live opent (met accounts: de eerste keer dat je aanmeldt), biedt een kaartje in de hoek een rondleiding aan. Dat gebeurt alleen op Live, nooit op een pagina waar je kwam werken, tot je erop antwoordt. Ze loopt door de pagina's in de volgorde waarin je een zaal inricht en speelt: de plaatsen, de installatiewizard, bruggen, OpenPairings koppelen, toernooien en hun tafels, de borden en hun nummers, de controle voor de ronde, Live, Resultaten en fair play. In de eenvoudige modus slaat de rondleiding de pagina's over die alleen in de volledige modus staan. Elke stap wijst aan waar het over gaat, zegt in een zin of twee waarvoor het dient, en linkt naar het stuk van deze handleiding dat de rest vertelt. Een stap op een andere pagina brengt je daarheen.
 
 Je ziet alleen de stappen voor wat je rol je laat gebruiken: een kijker krijgt de installatiewizard en de bruggen niet te zien, en fair play alleen de eigenaar van de zaal. Waar een pagina nog niets heeft om aan te wijzen (geen borden, geen toernooien), zegt de stap wat er zal verschijnen.
 

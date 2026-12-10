@@ -19,6 +19,15 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-10
+
+- [Change] **Live says what the round is waiting for.** "Round 1: 3 thing(s) to look at" on an evening when the only thing was three boards still to be numbered sent the arbiter to read a list. When that is all it is, the line now says "3 boards have no table number: number them" and opens the numbering; anything else still leads to the Boards page. "No board needs you" waits until the round is ready, instead of reassuring somebody standing next to the problem.
+- [Change] **The next round is not the first button while games are on.** With a game of the round still going, "Start round N" sits behind "Round N is still playing", one deliberate tap away. Once every game is over it is the main button again. A tournament with one round so far no longer gets a row of round buttons with one button in it.
+- [Change] **The result menu on a tile is for those who may enter results.** A viewer used to get a menu called "Finish game" with nothing in it they were allowed to press. It is now called "Enter the result", and only arbiters and owners see it.
+- [Change] **One address for the phone.** The phone page put every address the computer had on the screen, in whatever order the network cards came, and on a laptop with Docker or WSL that meant one that no phone in any hall could reach, listed first. Now the hall's own network comes first and is the one in the QR code; the others are folded under it, Tailscale last, and container and virtual-machine networks are left out.
+- [Change] **The tour is offered on Live only**, not on a page one came to work on, until it is answered.
+- [Change] **"Not set up" leads to Setup.** It is a step still to take, so it opens the wizard that takes it, in simple mode too; the other link states still lead to the queue.
+
 ## [0.33.2] - 2026-12-10
 
 - [Security] **Phoenix 1.8.18** (EEF-CVE-2026-121807, HIGH: a crafted socket message could make the server decode its way into using far too much memory). Fixed the day it was announced.

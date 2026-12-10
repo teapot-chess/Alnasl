@@ -38,19 +38,68 @@ defmodule AlnaslWeb.Access do
   defp interfaces do
     case :inet.getifaddrs() do
       {:ok, interfaces} ->
-        for {_name, opts} <- interfaces,
-            flags = Keyword.get(opts, :flags, []),
-            :up in flags,
-            :loopback not in flags,
-            {:addr, {a, b, c, d}} <- opts,
-            {a, b} != {169, 254},
-            a != 127,
-            uniq: true,
-            do: "#{a}.#{b}.#{c}.#{d}"
+        found =
+          for {name, opts} <- interfaces,
+              flags = Keyword.get(opts, :flags, []),
+              :up in flags,
+              :loopback not in flags,
+              not virtual?(name),
+              {:addr, {a, b, _c, _d} = ip} <- opts,
+              {a, b} != {169, 254},
+              a != 127,
+              uniq: true,
+              do: ip
+
+        found |> Enum.sort_by(&rank/1) |> Enum.map(&:inet.ntoa/1) |> Enum.map(&to_string/1)
 
       _error ->
         []
     end
+  end
+
+  # Interfaces of containers and virtual machines on this computer (Docker,
+  # WSL, Hyper-V, VirtualBox, VMware): a phone in the hall never reaches them,
+  # and listing them first put an address on the screen that answers nobody.
+  @virtual ~w(docker br- veth virbr vethernet wsl hyper-v virtualbox vboxnet vmnet vmware)
+  defp virtual?(name) do
+    name = name |> to_string() |> String.downcase()
+    Enum.any?(@virtual, &String.contains?(name, &1))
+  end
+
+  # The hall's own network first (what a phone on the hall's Wi-Fi reaches),
+  # then anything else, and a Tailscale address (100.64.0.0/10) last: it only
+  # answers devices in the same tailnet.
+  @doc false
+  def rank({192, 168, _, _}), do: 0
+  def rank({10, _, _, _}), do: 0
+  def rank({172, b, _, _}) when b in 16..31, do: 1
+  def rank({100, b, _, _}) when b in 64..127, do: 3
+  def rank(_ip), do: 2
+
+  # The address the QR code carries, big enough to type; the computer's other
+  # addresses (a second network card, Tailscale) folded under it.
+  attr :id, :string, required: true
+  attr :urls, :list, required: true
+  attr :path, :string, required: true
+
+  defp address_list(assigns) do
+    ~H"""
+    <ul id={"#{@id}-urls"} class="addresses">
+      <li :for={u <- Enum.take(@urls, 1)} class="mono">{u <> @path}</li>
+    </ul>
+    <details :if={length(@urls) > 1} id={"#{@id}-more-urls"} class="more-addresses">
+      <summary class="note">
+        {ngettext(
+          "%{count} other address of this computer",
+          "%{count} other addresses of this computer",
+          length(@urls) - 1
+        )}
+      </summary>
+      <ul class="addresses">
+        <li :for={u <- Enum.drop(@urls, 1)} class="mono">{u <> @path}</li>
+      </ul>
+    </details>
+    """
   end
 
   @doc """
@@ -150,17 +199,13 @@ defmodule AlnaslWeb.Access do
               </.button>
             </div>
 
-            <ul id={"#{@id}-urls"} class="addresses">
-              <li :for={u <- @info.urls} class="mono">{u <> @path}</li>
-            </ul>
+            <.address_list id={@id} urls={@info.urls} path={@path} />
           <% else %>
             <p>
               {gettext("Open this address on your phone, or point its camera at the code:")}
             </p>
 
-            <ul id={"#{@id}-urls"} class="addresses">
-              <li :for={u <- @info.urls} class="mono">{u <> @path}</li>
-            </ul>
+            <.address_list id={@id} urls={@info.urls} path={@path} />
           <% end %>
 
           <p :if={!@info.lan?} id={"#{@id}-local-only"} class="note">
