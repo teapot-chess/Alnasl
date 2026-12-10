@@ -417,6 +417,40 @@
             }
           }
         },
+        "confirmation": {
+          "description": "Confirmation of participation (added 2026-12-08). Absent means no confirm page. Names and uids only: the birth-year check happens in OpenPairings when the answer is pulled. The window is enforced by the results site's clock.",
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "opens_at": { "description": "ISO 8601 instant, UTC.", "type": "string" },
+            "closes_at": { "description": "ISO 8601 instant, UTC.", "type": "string" },
+            "birth_year_check": { "type": "boolean" },
+            "kind": { "enum": ["player", "team"] },
+            "open_rounds": { "description": "Rounds an answer may still mark absent.", "type": "array", "items": { "type": "integer" } },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["key", "name"],
+                "additionalProperties": true,
+                "properties": {
+                  "key": { "type": "string" },
+                  "name": { "type": "string" },
+                  "confirmed": { "type": "boolean" },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["key", "name"],
+                      "additionalProperties": true,
+                      "properties": { "key": { "type": "string" }, "name": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "scoring": {
           "description": "The point system, for explaining a figure only; nothing is added up from it.",
           "type": "object",
