@@ -54,6 +54,10 @@ defmodule Alnasl.Games.Game do
     field :pairing_flag, :string
     field :local, :boolean, default: false
     field :finished_at, :utc_datetime
+    # The result entered in the pairing program, as entered, while it is
+    # what closed the game (`Alnasl.Games.close_official/2`). Set by the
+    # box alone, never cast.
+    field :official, :string
     timestamps(type: :utc_datetime)
   end
 

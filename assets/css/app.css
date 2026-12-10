@@ -2424,6 +2424,68 @@ tr.sought td:first-child {
   font-variant-numeric: tabular-nums;
 }
 
+/* The Boards table: a row a board, a line high. The name, its tags and a
+   "Details" toggle; how it is connected and its counters open under it. The
+   buttons wrap rather than push the table past the page. */
+.b-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+}
+
+.b-more > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.b-more[open] {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.b-more .row {
+  flex-wrap: wrap;
+}
+
+.b-more .input {
+  min-width: 0;
+  max-width: 12rem;
+}
+
+#loop-no-serial-note .flag {
+  margin-right: 0.35rem;
+}
+
+@media (min-width: 861px) {
+  #boards-table td {
+    vertical-align: middle;
+  }
+
+  #boards-table td.b-name {
+    min-width: 8rem;
+    max-width: 15rem;
+  }
+
+  #boards-table td .mini {
+    width: 4.25rem;
+  }
+
+  #boards-table td.act {
+    white-space: normal;
+    min-width: 7rem;
+  }
+
+  #boards-table td.act .btn {
+    margin: 0.1rem 0;
+  }
+}
+
 /* The Boards table on a phone: every row becomes a card, so the owner can walk
    the hall with it and nothing scrolls sideways. The cells keep their ids and
    their forms; only the layout changes. Above the breakpoint nothing here
@@ -3085,6 +3147,17 @@ tr.sought td:first-child {
   justify-content: center;
 }
 
+/* "The game ended here", under the move picked. */
+.end-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
 /* --- theme picker ---------------------------------------------------------- */
 
 .theme-picker-item {
@@ -3383,6 +3456,23 @@ tr.sought td:first-child {
   paint-order: stroke;
 }
 
+/* The move shown, from its square to its square: one solid arrow. */
+.board .arrow.move-arrow {
+  --arrow: var(--arrow-0);
+  cursor: default;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.board .arrow.move-arrow .arrow-halo {
+  stroke-width: 0.3;
+}
+
+.board .arrow.move-arrow .arrow-line {
+  stroke-width: 0.19;
+  stroke-dasharray: none;
+}
+
 /* A finger is wider than an arrow: the line it may land on is too. */
 .board .arrow-hit {
   stroke: transparent;
@@ -3628,6 +3718,12 @@ tr.sought td:first-child {
   outline-offset: 2px;
 }
 
+.callout > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .callout.bad {
   flex-direction: column;
   align-items: flex-start;
@@ -3636,6 +3732,33 @@ tr.sought td:first-child {
 
 .callout.warn {
   border-color: var(--warn);
+}
+
+/* "Accept all new pairings": what changes, a line a table. */
+.pairing-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.pairing-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.pairing-changes li svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.pairing-changes li.gone {
+  color: var(--quiet);
 }
 
 .callout p {
@@ -5863,6 +5986,22 @@ button.menu-item {
   box-shadow: inset 4px 0 0 var(--reconstructed);
 }
 
+/* A line that made a move: a tint, so the moves stand out among the readings. */
+.debug-log li.debug-line[data-from]:not(.current) {
+  background: color-mix(in srgb, var(--reconstructed-bg) 45%, transparent);
+  animation: none;
+}
+
+.debug-log li.debug-line {
+  cursor: pointer;
+}
+
+/* The line picked with Up and Down, or a click. */
+.debug-log li.debug-line.picked {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 @keyframes debug-in {
   from {
     background: var(--sunken);
@@ -6434,12 +6573,6 @@ details[open] > .fold > .fold-mark {
 
 .setup-more > form {
   margin-top: 0.5rem;
-}
-
-/* The table of every board, folded away until it is asked for. It stays in
-   the page: its fields keep what was typed. */
-#board-list.folded > :not(:first-child) {
-  display: none;
 }
 
 @media (max-width: 1100px) {
@@ -7148,6 +7281,31 @@ details[open] > .fold > .fold-mark {
 .wall-board .board {
   width: 100%;
   height: auto;
+}
+
+.wall-clocks {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--mono);
+  font-size: clamp(0.95rem, 6cqi, 1.6rem);
+}
+
+.wall-clocks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wall-clocks .clock {
+  padding: 0 0.3rem;
+  border-radius: 3px;
+}
+
+.wall-clocks .clock.running {
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 700;
 }
 
 .wall-marks {

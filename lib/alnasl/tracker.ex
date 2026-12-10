@@ -125,7 +125,14 @@ defmodule Alnasl.Tracker do
     # starting position. Not a game begun on a board that still shows the
     # last one ("New game on this board"): that one waits for the pieces
     # to be set up.
-    late_start: true
+    late_start: true,
+    # A move nobody has pressed the clock for counts once it has stood this
+    # long. Moved on sooner by the same side, it was the first piece of a
+    # board being cleared, not a move (see "Clearing up").
+    stood_ms: 3_000,
+    # A piece of the last move pushed on by one square this soon after it
+    # was read is the move straightened, pressed for or not.
+    straighten_ms: 10_000
   }
 
   # How many pieces may be unseen at once. One: a second piece gone is more
@@ -184,6 +191,10 @@ defmodule Alnasl.Tracker do
             confused: [],
             misheard: [],
             emptied: %{},
+            clearing: nil,
+            clearing_why: :clearing,
+            vouched_for: 0,
+            left: nil,
             stats: %{searches: 0, max_nodes: 0, max_us: 0, budget_hits: 0}
 
   @type t :: %__MODULE__{}
@@ -266,6 +277,9 @@ defmodule Alnasl.Tracker do
       if is_map(ply) and ply[:read], do: noted(tr, length(tr.plies) - 1, ply), else: tr
     end)
     |> then(&%{&1 | status: if(&1.plies == [], do: :waiting_start, else: :live)})
+    # A stored game was stored with its moves made: all but the last were
+    # pressed for then, whatever the clock of this run says (`vouched/1`).
+    |> then(&%{&1 | vouched_for: max(length(&1.plies) - 1, 0)})
     # Taken all the way back, the game is before its first move, where
     # nothing is assumed: the board as it should read is the start.
     |> then(fn tr ->
@@ -286,6 +300,27 @@ defmodule Alnasl.Tracker do
   `fen`, and nothing changed.
   """
   def rebase(%__MODULE__{} = tr, t, fen, plies) do
+    with {:ok, fresh} <- rebuilt(tr, fen, plies) do
+      {:ok, fresh |> evaluate(t, false) |> noting(tr)}
+    end
+  end
+
+  @doc """
+  The game is `plies` again, from the position it starts from: the arbiter
+  putting back the moves "The game ended here" took off. As after
+  `undo/3`, the board is not read again until it changes - it usually
+  shows a game that is over. `{:ok, tracker}`, or `{:error, {ply,
+  message}}` and nothing changed.
+  """
+  def put_back(%__MODULE__{} = tr, t, plies) do
+    plies = Enum.map(plies, &Map.put(&1, :at, t))
+
+    with {:ok, fresh} <- rebuilt(tr, tr.start_fen, plies) do
+      {:ok, %{fresh | held: tr.raw, at: t, memo: nil, rejected: nil}}
+    end
+  end
+
+  defp rebuilt(tr, fen, plies) do
     sans = Enum.map(plies, &if(is_binary(&1), do: &1, else: &1.san))
 
     with {:ok, played} <- Chess.replay(fen, sans) do
@@ -316,7 +351,7 @@ defmodule Alnasl.Tracker do
           detail: tr.detail
       }
 
-      {:ok, fresh |> evaluate(t, false) |> noting(tr)}
+      {:ok, fresh}
     end
   end
 
@@ -390,10 +425,25 @@ defmodule Alnasl.Tracker do
             raw_since: t,
             before: tr.raw,
             emptied: emptied(tr, board, t),
-            trail: Enum.take([{length(tr.plies), board} | tr.trail], @trail)
+            trail: Enum.take([{length(tr.plies), board} | tr.trail], @trail),
+            left: left(tr, t)
         }
 
     tr |> evaluate(t, false) |> noting(was)
+  end
+
+  # When the board first changed after the last move was taken: how long
+  # that move stood (`stood?/1`).
+  defp left(%{plies: []}, _t), do: nil
+
+  defp left(tr, t) do
+    count = length(tr.plies)
+    last = List.last(tr.plies)
+
+    case tr.left do
+      {^count, since} when since >= last.at -> tr.left
+      _other -> {count, t}
+    end
   end
 
   # When each empty square went empty, and the clock's count then: a hand
@@ -410,7 +460,10 @@ defmodule Alnasl.Tracker do
 
   @doc "A clock was pressed at `t`: a move that is waiting to settle is accepted now."
   @spec press(t(), integer()) :: {t(), [event()]}
-  def press(%__MODULE__{} = tr, t), do: tr |> evaluate(t, true) |> noting(tr)
+  def press(%__MODULE__{} = tr, t) do
+    {pressed, events} = tr |> evaluate(t, true) |> noting(tr)
+    {%{pressed | vouched_for: vouching(pressed)}, events}
+  end
 
   @doc "Time passed. Call it at `deadline/1`, or every 100 ms."
   @spec tick(t(), integer()) :: {t(), [event()]}
@@ -534,9 +587,18 @@ defmodule Alnasl.Tracker do
         # Measured when a press arrives: between presses the game is
         # always a move ahead of the clock.
         debt: if(pressed?, do: max(tr.debt, length(tr.plies) - count), else: tr.debt),
-        pressed_at: if(pressed?, do: t || tr.at, else: tr.pressed_at)
+        pressed_at: if(pressed?, do: t || tr.at, else: tr.pressed_at),
+        vouched_for: if(pressed?, do: vouching(tr), else: tr.vouched_for)
     }
   end
+
+  # A press over a board that shows the game as it stands vouches for every
+  # move of it. One over a board that shows something else vouches for
+  # nothing new: it may be the press of a move the game does not have yet,
+  # or of one that has just been taken back.
+  defp vouching(%{plies: []} = tr), do: tr.vouched_for
+  defp vouching(%{status: :live} = tr), do: max(tr.vouched_for, length(tr.plies))
+  defp vouching(tr), do: tr.vouched_for
 
   @doc """
   The board was not heard for a while (the cable was out). Its clock was
@@ -892,10 +954,244 @@ defmodule Alnasl.Tracker do
       normal?(tr) ->
         in_sync(%{tr | phys: tr.raw})
 
+      clearing?(tr) ->
+        clearing(tr, t, stable, force)
+
       true ->
         explain(tr, t, stable, force)
     end
   end
+
+  # --- clearing up ---------------------------------------------------------------
+  #
+  # Table 2, 2026-12-04: 46. Kf2 Kh5, both pressed for, and a minute and a
+  # half later the white king went f2-e1-d2-d4, the pawns back to their
+  # starting squares and the black king to e5. The king on e1 stood for a
+  # quarter of a second and was taken as 47. Ke1; on d2 it made more sense
+  # as "Kf2 was Ke1 all along, then Kh5, Kd2" - and a move both players had
+  # pressed for was rewritten by somebody putting the pieces away.
+  #
+  # So:
+  #
+  # - a move the clock was pressed for after it was read is never replaced
+  #   by what the board does later (`vouched/1`). The arbiter can; a takeback
+  #   (the board exactly as it was a move or two ago) still is one; a
+  #   misread move is still rewritten when the clock was pressed for the
+  #   whole of the line that rewrites it (`rewritable?/2`);
+  # - one move nobody pressed for, by the side whose clock runs, counts once
+  #   it has stood (`stood_ms`): a game ends in a mate, or in a move and a
+  #   handshake, before anybody reaches for the clock;
+  # - the same side moving again after it is the board being cleared, not
+  #   play: nothing more is added or changed (`clearing_up/2`). A move that
+  #   had not yet stood when that began was the first piece put away, and
+  #   comes off again;
+  # - mate and stalemate end the game: nothing after them is a move.
+  #
+  # The result gesture is read as always. The board put back as the game
+  # has it, or a legal move pressed for, and it is followed again.
+  defp clearing?(%{plies: []}), do: false
+  defp clearing?(tr), do: over?(tr) or tr.clearing == length(tr.plies)
+
+  defp over?(%{plies: []}), do: false
+  defp over?(tr), do: Chess.state(tr.pos) in [:checkmate, :stalemate]
+
+  defp clearing(tr, t, stable, force) do
+    # Pressed for one legal move on from the game, or for another move in
+    # place of its last: play after all.
+    resumed? =
+      force and not over?(tr) and
+        (match?([{_move, _flags}], one_ply(tr)) or revision(tr) != nil or takeback(tr) != nil)
+
+    if resumed?,
+      do: explain(%{tr | clearing: nil, clearing_why: :clearing}, t, stable, force),
+      else: cleared(tr)
+  end
+
+  defp cleared(tr) do
+    gesture = if tr.opts.result_gesture, do: gesture(tr)
+
+    if gesture != nil do
+      {tr, events} = set_status(tr, :settling, {:gesture, gesture})
+
+      if tr.gesture == gesture,
+        do: {tr, events},
+        else: {%{tr | gesture: gesture}, events ++ [{:result_suggestion, gesture, :gesture}]}
+    else
+      set_status(tr, :settling, if(tr.clearing, do: tr.clearing_why, else: :clearing))
+    end
+  end
+
+  # The board shows a position the game had before moves the clock was
+  # pressed for, and nobody has pressed it since: not a takeback - nobody
+  # takes back a move in a rated game without the clock going back with it
+  # - but the game being gone over. Table 4, 2026-12-04: 24... Nxf4 25. Nxf4,
+  # both pressed for, then the knights went back and the players looked at
+  # other moves. The game stays as it is, nothing the board does is added,
+  # and the page asks once whether it ended. A press over a legal move on
+  # from the game, or over the position taken back, and it is followed
+  # again (`clearing/4`).
+  defp parted(tr), do: cleared(part(tr))
+
+  @doc """
+  Nothing the board shows is added to the game from here, until a legal
+  move on from it, or the position taken back, is pressed for: the game
+  being gone over (see `parted/1`), or opened again after a result.
+  """
+  def part(%__MODULE__{} = tr), do: %{tr | clearing: length(tr.plies), clearing_why: :analysis}
+
+  # How many plies back the board is, further back than a takeback is
+  # looked for: the position before any move the clock vouched for.
+  defp gone_back(tr) do
+    count = length(tr.plies)
+
+    tr.history
+    |> Enum.with_index(1)
+    |> Enum.drop(tr.opts.takeback_plies)
+    |> Enum.find_value(fn {entry, k} ->
+      if count > k and pressed_over?(tr, count - k) and entry.phys == tr.raw and
+           entry.unseen -- tr.unseen == [],
+         do: k
+    end)
+  end
+
+  # The clock has been pressed for more moves than the first `keep`: going
+  # back to there undoes moves somebody pressed for. Counted, not timed: a
+  # press that comes late, after the answer was already on the board, is
+  # the press of the move before it.
+  defp pressed_over?(tr, keep) do
+    not tr.deaf? and is_integer(tr.presses) and keep < tr.presses - tr.idle
+  end
+
+  # The last move was not pressed for, and a piece of the side that made it
+  # has gone somewhere new since, with nothing of the other side's moved:
+  # the side that moved is not waiting for an answer, it is putting the
+  # pieces away. (Not a move changed: one legal move from before the last
+  # explains that, and `revision/1` has had its say.) A move that stood
+  # stays, and nothing after it is added; one that did not is taken off,
+  # and the board is looked at again from before it.
+  #
+  # Not when an earlier move read one square off explains the board: the
+  # bishop read on e2 that stood on d3, pushed home a few moves later and
+  # taken for a move of its own, and the queen's move after it. That is a
+  # game going on, and the press settles it (`rewrites/1`). The king read
+  # on e1 and gone on to d2 is not: nothing was pushed home there.
+  defp clearing_up(tr, t) do
+    if tr.pressed_at != nil and provisional?(tr) and same_side_again?(tr) and
+         not taken_back_since?(tr) and not pushed_home?(tr) do
+      cond do
+        not stood?(tr) -> correct(tr, t, length(tr.plies) - 1, [], :cleared)
+        # One move more by the same side is the alarm it always was ("Black
+        # moved, but it is White's turn"), and adds nothing either.
+        named_move(tr) != nil -> nil
+        true -> cleared(%{tr | clearing: length(tr.plies), clearing_why: :clearing})
+      end
+    end
+  end
+
+  # The board stood exactly as before the last move since that move was
+  # read: the move was taken back, and what the same side does next is the
+  # move it plays instead - a knight to b4, back to c6, and the queen takes
+  # on c3. Pieces put away go home together, or one at a time, but do not
+  # put the position back to the move before first.
+  # A rewrite the board allows in which a later "move" was a piece pushed
+  # home (`straight/4`).
+  defp pushed_home?(tr) do
+    Enum.any?(
+      rewrites(tr),
+      &(&1.straightened != nil and rewritable?(tr, &1.keep, &1.keep + length(&1.steps)))
+    )
+  end
+
+  defp taken_back_since?(%{history: [before | _]} = tr) do
+    count = length(tr.plies)
+    Enum.any?(tr.trail, fn {at, board} -> at == count and board == before.phys end)
+  end
+
+  defp taken_back_since?(_tr), do: false
+
+  defp same_side_again?(tr) do
+    mover = if tr.pos.turn == :w, do: :b, else: :w
+
+    # Onto a square that was empty: a piece that reads as another of its
+    # colour where it stands has not gone anywhere (crosstalk, a pawn read
+    # as a rook), and the clearing up is sticky enough to want a real one.
+    arrived =
+      for sq <- Position.diff(tr.phys, tr.raw),
+          elem(tr.raw, sq) != nil,
+          elem(tr.phys, sq) == nil,
+          do: elem(tr.raw, sq)
+
+    arrived != [] and Enum.all?(arrived, &match?({^mover, _kind}, &1))
+  end
+
+  # Did the last move stand `stood_ms` before the board changed again?
+  defp stood?(tr) do
+    count = length(tr.plies)
+    last = List.last(tr.plies)
+
+    case tr.left do
+      {^count, since} when since >= last.at -> since - last.at >= tr.opts.stood_ms
+      _other -> tr.at - last.at >= tr.opts.stood_ms
+    end
+  end
+
+  @doc """
+  How many of the game's moves the clock has vouched for: every move that
+  stood on the board when the clock was pressed (`vouching/1`), and those a
+  stored game was restored with, but the last. Nothing the board does later
+  replaces them (see "Clearing up"). Without a clock, with one the box
+  cannot hear, or before its first press: none, and the moves stand as they
+  always did. A mate or a stalemate vouches for all.
+  """
+  def vouched(%__MODULE__{} = tr) do
+    cond do
+      over?(tr) ->
+        length(tr.plies)
+
+      tr.deaf? or not is_integer(tr.presses) or tr.presses == 0 or tr.pressed_at == nil ->
+        0
+
+      true ->
+        min(tr.vouched_for, length(tr.plies))
+    end
+  end
+
+  # A line that keeps the first `keep` plies and makes the game `count`
+  # plies long may replace the rest when none of them is vouched for - or
+  # when the board as it stands was pressed for and the clock has a press
+  # for every move of the line. The sensor read d3 and the clock was
+  # pressed for it; the pawn stood on d4, and the moves that follow, each
+  # pressed for, say so (`rewrites/1`). Pieces being put away are pressed
+  # for by nobody.
+  defp rewritable?(tr, keep, count) do
+    keep >= vouched(tr) or
+      (not over?(tr) and pressed_since?(tr) and count <= tr.presses - tr.idle) or
+      (keep == length(tr.plies) - 1 and straightened_now?(tr))
+  end
+
+  # The piece of the last move gone on by one square, and nothing else,
+  # within `straighten_ms` of the move being read: set down between two
+  # squares, the clock pressed, and pushed home. A king put away a minute
+  # and a half later is not that (table 2).
+  defp straightened_now?(%{plies: [_ | _]} = tr) do
+    last = List.last(tr.plies)
+
+    case Position.diff(tr.phys, tr.raw) do
+      [a, b] ->
+        {from, to} = if elem(tr.raw, a) == nil, do: {a, b}, else: {b, a}
+
+        from == last.to and elem(tr.raw, from) == nil and elem(tr.phys, to) == nil and
+          elem(tr.raw, to) == elem(tr.phys, from) and next_to?(from, to) and
+          tr.raw_since - last.at <= tr.opts.straighten_ms
+
+      _other ->
+        false
+    end
+  end
+
+  defp straightened_now?(_tr), do: false
+
+  defp next_to?(a, b), do: abs(rem(a, 8) - rem(b, 8)) <= 1 and abs(div(a, 8) - div(b, 8)) <= 1
 
   # A piece that was not seen stands on its square again: it was there all
   # along, as assumed. Whatever else the board shows is looked at after.
@@ -1204,7 +1500,8 @@ defmodule Alnasl.Tracker do
               do: tr |> dies(square) |> accept(t, [{move, flags}], []),
               else: set_status(tr, :settling, :move)
 
-          (k = takeback(tr)) != nil and not replayable?(tr, k) and not pressed_past?(tr) ->
+          (k = takeback(tr)) != nil and (not replayable?(tr, k) or unpressed_replay?(tr, k)) and
+              (not pressed_past?(tr) or (k == 1 and provisional?(tr))) ->
             cond do
               stable < o.takeback_settle_ms ->
                 set_status(tr, :settling, :takeback)
@@ -1212,9 +1509,22 @@ defmodule Alnasl.Tracker do
               (lines = straightened(tr, k)) != [] ->
                 rewrite(tr, t, lines)
 
+              # Moves the clock was pressed for, and no press since to say
+              # the clock went back with them: the game is being gone over.
+              # (Not the pieces set up again from the start: a false start.
+              # Nor the last move while the mover's clock still runs: that
+              # one nobody pressed for, whatever the clock has counted.)
+              length(tr.plies) > k and pressed_over?(tr, length(tr.plies) - k) and
+                not pressed_since?(tr) and not (k == 1 and provisional?(tr)) ->
+                parted(tr)
+
               true ->
                 correct(tr, t, length(tr.plies) - k, [], :takeback)
             end
+
+          stable >= o.takeback_settle_ms and tr.opts.takeback and not pressed_past?(tr) and
+              gone_back(tr) != nil ->
+            parted(tr)
 
           (fix = promotion_fix(tr)) != nil ->
             {keep, steps} = fix
@@ -1224,7 +1534,14 @@ defmodule Alnasl.Tracker do
             {keep, steps} = fix
             correct(tr, t, keep, steps, :promotion)
 
-          (step = not pressed_past?(tr) && revision(tr)) not in [nil, false] ->
+          (step =
+             ((not pressed_past?(tr) or provisional?(tr)) and
+                rewritable?(tr, length(tr.plies) - 1, length(tr.plies)) and
+                (force or not provisional?(tr) or not stood?(tr) or taken_back_since?(tr))) &&
+               revision(tr)) not in [
+            nil,
+            false
+          ] ->
             correct(tr, t, length(tr.plies) - 1, [step], :revised)
 
           (heard = crosstalk(tr)) != nil ->
@@ -1279,13 +1596,17 @@ defmodule Alnasl.Tracker do
           do: reconstruct(tr, t, stable, :guided),
           else: unexplained(tr, stable, :unexplained)
 
+      (cleared = clearing_up(tr, t)) != nil ->
+        cleared
+
       # The same hand, over the position of a move ago: a move being taken
       # back with a piece still in the air. A king that steps aside, lets a
       # queen take its place and takes her, leaves the same board - so this
       # one is searched after all, but only once it has stood still. Not
       # when the clock was pressed for moves the game does not have: then
       # it is a position come round again (`pressed_past?/1`).
-      stable < tr.opts.deep_settle_ms and tr.opts.takeback and not pressed_past?(tr) and
+      stable < tr.opts.deep_settle_ms and tr.opts.takeback and
+        (not pressed_past?(tr) or provisional?(tr)) and
           tr.history
           |> Enum.take(tr.opts.takeback_plies)
           |> Enum.any?(&Position.in_hand?(&1.phys, raw)) ->
@@ -1405,6 +1726,9 @@ defmodule Alnasl.Tracker do
         do: misread,
         else: Enum.reject(misread, &(&1[:ghost] != nil))
 
+    # Never a move the clock vouched for, on the board's word alone.
+    misread = Enum.filter(misread, &rewritable?(tr, &1.keep, &1.keep + length(&1.steps)))
+
     cond do
       # An earlier move misread explains the board with fewer changes to
       # the game than new moves would: one move rewritten and one added
@@ -1419,7 +1743,8 @@ defmodule Alnasl.Tracker do
       # Until the press, or until the board has stood long enough to be
       # searched from before it, such a board is not explained from after
       # the move: the next hand is usually still in the air.
-      (back = scope == :all and found != [] and undo_instead(tr, stable, found)) not in [
+      (back =
+         scope == :all and found != [] and permitted(tr, undo_instead(tr, stable, found))) not in [
         nil,
         false
       ] ->
@@ -1440,7 +1765,10 @@ defmodule Alnasl.Tracker do
       # The last move or two were believed on the board alone, and nothing
       # leads on from them: a knocked piece that stood on a square it could
       # have gone to, and was then put back under the next hand.
-      (back = scope == :all && undone(tr, stable)) not in [nil, false] ->
+      (back = scope == :all && permitted(tr, undone(tr, stable))) not in [
+        nil,
+        false
+      ] ->
         {keep, steps} = back
         correct(tr, t, keep, steps, :revised)
 
@@ -1449,7 +1777,13 @@ defmodule Alnasl.Tracker do
       (anchor = stable >= tr.opts.transient_ms && anchor(tr)) not in [nil, false] ->
         {found, sure?, _hit?, tr} = paths(tr, anchor, stable, :guided, 1)
 
-        case usable(tr, anchor, found) do
+        found =
+          Enum.filter(
+            usable(tr, anchor, found),
+            &rewritable?(tr, anchor.count, anchor.count + length(&1.steps))
+          )
+
+        case found do
           [] ->
             unexplained(tr, stable, why)
 
@@ -1467,6 +1801,13 @@ defmodule Alnasl.Tracker do
         unexplained(tr, stable, why)
     end
   end
+
+  # A correction (`{keep, steps}`) that may be made: not of moves the clock
+  # vouched for (`rewritable?/3`).
+  defp permitted(_tr, back) when back in [nil, false, :wait], do: back
+
+  defp permitted(tr, {keep, steps} = back),
+    do: if(rewritable?(tr, keep, keep + length(steps)), do: back)
 
   # The board is the game as it stands, or one plain move on, with one
   # piece missing: a hand. (A knocked-over queen beside a bishop that went
@@ -2803,6 +3144,26 @@ defmodule Alnasl.Tracker do
   # search gets the board instead (`pressed_for/3`). Not while the board is
   # not heard, and the lever pressed twice over a board that did not change
   # (`idle`) is no move.
+  @doc """
+  Is the last move still the mover's to change? With a clock that is
+  heard, a move nobody has pressed for since it was read: the mover's own
+  time is still running. Putting the piece back, or moving it on to another
+  square instead, replaces it then without a word - not a move out of turn,
+  not a guess - however the press count stands (a clock that counted one
+  too many said the move had been pressed for; 2026-12-04, table 2: Bh6,
+  back to f4, Be3). Without a clock, or with one the box cannot hear,
+  nothing is: the moves stand as they always did.
+  """
+  def provisional?(%__MODULE__{plies: []}), do: false
+
+  def provisional?(%__MODULE__{} = tr) do
+    last = List.last(tr.plies)
+
+    not tr.deaf? and is_integer(tr.presses) and tr.presses > 0 and
+      (tr.pressed_at == nil or tr.pressed_at < last.at) and
+      Enum.all?([:arbiter, :imported], &(&1 not in last.flags))
+  end
+
   defp pressed_past?(tr) do
     not tr.deaf? and is_integer(tr.presses) and tr.presses - tr.idle > length(tr.plies) + 1
   end
@@ -2811,6 +3172,15 @@ defmodule Alnasl.Tracker do
   # queen that checked from f1 and f2 in turn does this for a living. When
   # legal moves explain the board, they are believed before a takeback of
   # more than one ply is; `docs/design.md` says what that costs.
+  # Played back, but by moves nobody pressed the clock for, over moves it
+  # was pressed for: two knights going home after the game are not two
+  # moves (table 4, 2026-12-04). Not a replay, then, but the board back
+  # where it was - and that is a takeback only with the clock's say-so.
+  defp unpressed_replay?(tr, k) do
+    length(tr.plies) > k and pressed_over?(tr, length(tr.plies) - k) and
+      tr.presses - tr.idle <= length(tr.plies)
+  end
+
   defp replayable?(_tr, 1), do: false
 
   defp replayable?(tr, k) do
@@ -3162,7 +3532,7 @@ defmodule Alnasl.Tracker do
     extra = if tr.deaf? and extra != [], do: Enum.uniq(extra ++ [:long_gap]), else: extra
     {tr, plies} = push(tr, steps, extra, t, tr.raw)
 
-    tr = settle_debt(%{tr | memo: nil, gesture: nil, rejected: nil, as_read: nil})
+    tr = settle_debt(%{tr | memo: nil, gesture: nil, rejected: nil, as_read: nil, clearing: nil})
     {tr, status} = set_status(tr, :live, nil)
     {tr, [{:moves, plies}] ++ status ++ suggestion(tr)}
   end
@@ -3213,7 +3583,15 @@ defmodule Alnasl.Tracker do
 
     final = if reason in [:takeback, :revised, :promotion, :misread], do: tr.raw
     {tr, plies} = push(tr, steps, [], t, final)
-    tr = %{tr | memo: nil, rejected: nil, as_read: nil}
+
+    tr = %{
+      tr
+      | memo: nil,
+        rejected: nil,
+        as_read: nil,
+        clearing: nil,
+        vouched_for: min(tr.vouched_for, keep)
+    }
 
     {tr, status} =
       if tr.plies == [],

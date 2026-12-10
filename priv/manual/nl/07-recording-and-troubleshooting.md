@@ -31,7 +31,7 @@ Voor wie live borden kent en wil zien hoe Alnasl tot iets kwam. Zet het aan in *
 
 Elke regel heeft eerst de gewone zin; **Technisch detail** toont de FEN voor en na een zet, de opstelling van een aflezing en de laatste bytes die het bord stuurde. De knoppen bovenaan filteren, **Kopiëren** zet de hele lijst op het klembord, voor een bericht aan wie Alnasl onderhoudt. De regels van het Logboek over het bord staan er ook in. De uren zijn die van de zaal (zie de tijdzone bij Instellingen van de zaal), op de pagina en in de kopie.
 
-De regel van de zet die nu op het bord staat, is oranje gemarkeerd, en de aflezingen waaruit hij gemaakt is, eronder, krijgen een oranje streep. Stap met de pijlen terug door de zetten, of klik op een zet, en de markering gaat mee: het log scrolt, binnen zichzelf, naar de regels die die zet maakten. In de kopie begint de gemarkeerde regel met `>`. Een bord dat al die tijd gehoord is en waarvan het geheugen opnieuw gelezen wordt, krijgt de regel "Het bord gaf zijn eigen geheugen opnieuw door"; dat geheugen wordt bewaard maar geen tweede keer afgespeeld, want er staat niets in dat het kastje niet zag.
+De regel van de zet die nu op het bord staat, is oranje gemarkeerd, en de aflezingen waaruit hij gemaakt is, eronder, krijgen een oranje streep. Regels die een zet maakten, hebben een lichte tint. Stap met Links en Rechts door de zetten (Home en End voor het begin en de partij zoals ze gespeeld wordt), of klik op een zet, en de markering gaat mee: het log scrolt, binnen zichzelf, naar de regels die die zet maakten. Omhoog en Omlaag stappen op dezelfde manier door de regels van het log, en een klik kiest er een; een regel die een zet maakte, zet die zet op het bord. Escape laat de gekozen regel los. De pagina zelf scrolt nooit voor die toetsen, en een toets die in een veld getypt wordt, blijft in dat veld. Het bord tekent de getoonde zet als een pijl van zijn veld naar zijn veld. In de kopie begint de gemarkeerde regel met `>`. Een bord dat al die tijd gehoord is en waarvan het geheugen opnieuw gelezen wordt, krijgt de regel "Het bord gaf zijn eigen geheugen opnieuw door"; dat geheugen wordt bewaard maar geen tweede keer afgespeeld, want er staat niets in dat het kastje niet zag.
 
 Alleen wie in de zaal arbiter mag zijn ziet het; kijkers en toeschouwers nooit. De regels blijven in het geheugen, ook terwijl de instelling uit staat, dus wie het midden in een raadsel aanzet, ziet het raadsel. Een herstart vergeet ze; het Logboek en de opnames blijven.
 
@@ -59,7 +59,7 @@ Een zet wordt geloofd als de stukken even stil gestaan hebben, of zodra de volge
 
 ### "Zet ontbreekt?" op een tegel {#move-missing}
 
-De klok is vaker ingedrukt dan er zetten gezien zijn. Vergelijk het bord met de zettenlijst.
+De klok is vaker ingedrukt dan er zetten gezien zijn. Vergelijk het bord met de zettenlijst. Staan alle zetten er, dan haalt **De zetten zijn volledig** op de pagina van het bord de waarschuwing weg en telt vanaf die druk; een zet die daarna gemist wordt, valt nog altijd op.
 
 ### "Code geweigerd" bij Koppelingen in Instellingen {#code-refused}
 

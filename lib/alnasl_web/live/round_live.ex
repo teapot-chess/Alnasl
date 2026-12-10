@@ -184,6 +184,7 @@ defmodule AlnaslWeb.RoundLive do
     socket
     |> assign(
       hall_id: hall_id,
+      loose: loose(snapshots),
       snaps: Map.new(snapshots, &{&1.id, &1}),
       listed: listed,
       not_here: length(others),
@@ -196,6 +197,21 @@ defmodule AlnaslWeb.RoundLive do
       refresh_due?: false
     )
     |> put_sections(sections)
+  end
+
+  # Connected boards not yet linked to a game: "Boards now" shows them too,
+  # so that the boards and their clocks can be looked at while the hall is
+  # being set up, before a round is paired or a table numbered.
+  defp loose(snapshots) do
+    for snap <- snapshots,
+        snap[:connected?],
+        snap[:board_no] == nil or snap[:round] == nil or snap[:tournament_id] == nil,
+        do: %{
+          dom: "loose-#{snap.id}",
+          name: snap.name,
+          raw: snap[:raw],
+          clock: snap[:board_clock]
+        }
   end
 
   # The sections, and what is counted over all of them.
@@ -320,9 +336,26 @@ defmodule AlnaslWeb.RoundLive do
 
     info = Tournaments.info(tid)
 
+    # Begun games whose pairing changed under them, with what the pairing
+    # program has for their board now: "Accept all new pairings".
+    changes =
+      for no <- numbers,
+          %{pairing_flag: flag} = game <- [games[no]],
+          flag in ["changed", "gone"] do
+        now = if p = pairings[no], do: {p[:white], p[:black]}
+
+        %{
+          board_no: no,
+          was: {game.white, game.black},
+          now: now,
+          adoptable?: flag == "changed" and now != nil
+        }
+      end
+
     %{
       tournament: tournament,
       tid: tid,
+      changes: changes,
       title: title,
       linked?: Tournaments.linked?(tournament),
       round: round,
@@ -398,7 +431,7 @@ defmodule AlnaslWeb.RoundLive do
         Map.get(counts, :out_of_sync, 0) + Map.get(counts, :no_signal, 0) +
           Map.get(counts, :clock_alarm, 0) + Map.get(counts, :clock_lost, 0),
       flagged: Enum.count(tiles, & &1.pairing_flag),
-      clockless: Enum.count(tiles, & &1.clockless?),
+      clockless: for(t <- tiles, t.clockless?, do: t.no) |> Enum.sort(),
       ready?: Tables.ready?(checks),
       not_ready: Enum.count(checks, &(&1.level in [:bad, :warn])),
       not_ready_kind: not_ready_kind(checks),
@@ -449,7 +482,9 @@ defmodule AlnaslWeb.RoundLive do
 
   defp put_tile(socket, snap) do
     snaps = Map.put(socket.assigns.snaps, snap.id, snap)
-    socket = assign(socket, snaps: snaps)
+    # A board with no game changes too: pieces, clock, the cable.
+    unlinked = snaps |> Map.values() |> Enum.sort_by(& &1.id) |> loose()
+    socket = assign(socket, snaps: snaps, loose: unlinked)
     index = Enum.find_index(socket.assigns.sections, &(&1.tid == snap[:tournament_id]))
     section = index && Enum.at(socket.assigns.sections, index)
 
@@ -553,10 +588,12 @@ defmodule AlnaslWeb.RoundLive do
       alarm: snap && snap[:status] == :out_of_sync && AlnaslWeb.Words.alarm(snap[:detail]),
       reconstructed: Enum.count(plies, &(:recovered in &1.flags)),
       guessed: Enum.count(plies, &(:guessed in &1.flags)),
-      # A board here, playing or about to, that has never shown a clock.
+      # A board here, playing or about to, that has never shown a clock. A
+      # game that is over needs none.
       clockless?:
         snap != nil and snap[:linked?] == true and snap[:clock] == nil and
-          snap[:board_clock] == nil and state not in [:finished, :unlinked, :no_signal],
+          snap[:board_clock] == nil and state not in [:finished, :unlinked, :no_signal] and
+          not over?(snap, facts, pairing),
       without_clock?: (snap && snap[:started_without_clock]) != nil,
       board_name: snap && snap.name,
       # Small, under the big board number: which physical board feeds it.
@@ -670,6 +707,15 @@ defmodule AlnaslWeb.RoundLive do
   end
 
   defp livechess_name(_snap, _side), do: nil
+
+  # Over, whether or not anybody has pressed "Finish game": a result (the
+  # game's, the kings', or the pairing program's, a forfeit and a bye's
+  # included) or a board being gone over afterwards.
+  defp over?(snap, facts, pairing) do
+    facts.result != nil or facts.suggestion != nil or
+      (snap[:status] == :settling and snap[:detail] == :analysis) or
+      Games.official_result(pairing[:result]) != :open or pairing[:result] == "bye"
+  end
 
   defp tile_state(nil, nil), do: :unlinked
   defp tile_state(nil, %{status: "finished"}), do: :finished
@@ -898,6 +944,35 @@ defmodule AlnaslWeb.RoundLive do
      |> load()}
   end
 
+  # "Accept all new pairings": "These moves are that game" for every board
+  # of the section whose pairing changed and still has a game. A pairing
+  # that is gone stays for the arbiter on the board's own page. Arbiter
+  # only (the permit's default).
+  def handle_event("adopt_all_pairings", params, socket) do
+    tournament = tournament_of(params)
+    round = section_round(socket, tournament.id)
+
+    only =
+      case Enum.find(socket.assigns.sections, &(&1.tid == tournament.id)) do
+        nil -> []
+        section -> Enum.map(section.tiles, & &1.no)
+      end
+
+    count = Boards.adopt_all_pairings(tournament.id, round, only)
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       ngettext(
+         "%{count} game now carries the names of its new pairing, and is sent again.",
+         "%{count} games now carry the names of their new pairings, and are sent again.",
+         count
+       )
+     )
+     |> load()}
+  end
+
   def handle_event("make_current", params, socket) do
     tournament = tournament_of(params)
     round = section_round(socket, tournament.id)
@@ -1003,7 +1078,7 @@ defmodule AlnaslWeb.RoundLive do
           refresh?={false}
         />
         <.button
-          :if={@tile_count > 0}
+          :if={@tile_count > 0 or @loose != []}
           id="open-live-wall"
           small
           icon="grid"
@@ -1144,7 +1219,7 @@ defmodule AlnaslWeb.RoundLive do
         </script>
       </:actions>
 
-      <WallComponents.wall :if={@wall?} sections={@sections} />
+      <WallComponents.wall :if={@wall?} sections={@sections} loose={@loose} />
 
       <AttentionComponents.needs_you
         :if={@queue != []}
@@ -1285,18 +1360,25 @@ defmodule AlnaslWeb.RoundLive do
           </.badge>
         </div>
 
+        <.pairing_changes
+          :if={section.changes != []}
+          section={section}
+          may_arbiter={@may_arbiter}
+        />
+
         <div
-          :if={section.current? and (section.clockless > 0 or section.no_clock?)}
+          :if={section.current? and (section.clockless != [] or section.no_clock?)}
           id={sid("no-clock", section.tid)}
-          class={["callout", (section.clockless > 0 and not section.no_clock?) && "warn"]}
+          class={["callout", (section.clockless != [] and not section.no_clock?) && "warn"]}
           role="status"
         >
           <p>
-            <b :if={section.clockless > 0}>
+            <b :if={section.clockless != []}>
               {ngettext(
-                "%{count} board has no clock.",
-                "%{count} boards have no clock.",
-                section.clockless
+                "Board %{boards} has no clock.",
+                "Boards %{boards} have no clock.",
+                length(section.clockless),
+                boards: Enum.join(section.clockless, ", ")
               )}
             </b>
             <%= cond do %>
@@ -1718,6 +1800,64 @@ defmodule AlnaslWeb.RoundLive do
     >{gettext("Ask OpenPairings now")}</.button>
     """
   end
+
+  # Pairings changed under begun games: one bar for the lot. What changes
+  # stands on the bar, board by board, before anybody presses anything.
+  attr :section, :map, required: true
+  attr :may_arbiter, :boolean, default: false
+
+  defp pairing_changes(assigns) do
+    assigns = assign(assigns, :adoptable, Enum.count(assigns.section.changes, & &1.adoptable?))
+
+    ~H"""
+    <div id={sid("pairing-changes", @section.tid)} class="callout bad" role="status">
+      <p>
+        <b>{gettext("Pairing changed in OpenPairings")}</b>
+        {gettext(
+          "Accepting keeps the moves and gives each game the names of the pairing as it is now - a colour switch, a corrected name. A board whose game is no longer in the pairing stays for you, on its own page."
+        )}
+      </p>
+
+      <ul id={sid("pairing-changes-list", @section.tid)} class="pairing-changes">
+        <li
+          :for={change <- @section.changes}
+          id={sid("pairing-change-#{change.board_no}", @section.tid)}
+          class={[!change.adoptable? && "gone"]}
+        >
+          <b>{gettext("Table %{n}", n: change.board_no)}</b>
+          <span>{pair_names(change.was)}</span>
+          <.icon name="arrow" />
+          <%= if change.adoptable? do %>
+            <span>{pair_names(change.now)}</span>
+          <% else %>
+            <span class="note">{gettext("no game there any more - settle it on the board")}</span>
+          <% end %>
+        </li>
+      </ul>
+
+      <.button
+        :if={@may_arbiter and @adoptable > 0}
+        id={sid("adopt-all-pairings", @section.tid)}
+        small
+        variant="primary"
+        phx-click="adopt_all_pairings"
+        phx-value-t={@section.tid}
+        data-confirm={
+          ngettext(
+            "Keep the moves of %{count} game and give it the names of its new pairing, as listed?",
+            "Keep the moves of %{count} games and give them the names of their new pairings, as listed?",
+            @adoptable
+          )
+        }
+      >{gettext("Accept all new pairings")}</.button>
+    </div>
+    """
+  end
+
+  defp pair_names({white, black}),
+    do: "#{white || gettext("unknown")} - #{black || gettext("unknown")}"
+
+  defp pair_names(nil), do: gettext("unknown")
 
   # A tournament on the results site: open it, or show its QR code.
   attr :section, :map, required: true

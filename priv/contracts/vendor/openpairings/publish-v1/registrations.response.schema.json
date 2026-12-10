@@ -17,7 +17,7 @@
         "properties": {
           "id": { "description": "Stable per entry; what the puller de-duplicates on.", "type": "integer" },
           "received_at": { "description": "This server's clock (the payload's own received_at is the submitter's claim).", "type": "string", "format": "date-time" },
-          "payload": { "$ref": "#/definitions/registration" }
+          "payload": { "oneOf": [{ "$ref": "#/definitions/registration" }, { "$ref": "#/definitions/confirmation" }] }
         },
         "additionalProperties": false
       }
@@ -48,6 +48,44 @@
             "birth_year": { "type": "integer" },
             "national_id": { "description": "A STRING: an identifier, not a quantity (KBSB G licences are negative, other federations use letters).", "type": "string" },
             "requested_byes": { "description": "Round numbers.", "type": "array", "items": { "type": "integer" }, "minItems": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "confirmation": {
+      "description": "A confirmation of participation from the public confirm page (OpenResults.Registrations.Confirmation.to_payload/3). Rides the same queue; OpenPairings applies it on arrival and never lists it as an entry. `key` is the player's or team's uid from the snapshot's `confirmation.entries`. `birth_year` is what the person typed - checked against the roster by OpenPairings, never by the results site, which does not hold birth years.",
+      "type": "object",
+      "required": ["schema", "version", "received_at", "tournament_slug", "confirmation"],
+      "properties": {
+        "schema": { "const": "openresults/confirmation" },
+        "version": { "const": 1 },
+        "received_at": { "type": "string", "format": "date-time" },
+        "tournament_slug": { "type": "string" },
+        "confirmation": {
+          "type": "object",
+          "required": ["kind", "key", "name"],
+          "properties": {
+            "kind": { "enum": ["player", "team"] },
+            "key": { "type": "string" },
+            "name": { "description": "As the page showed it, for the arbiter reading a refused answer.", "type": "string" },
+            "birth_year": { "type": "integer" },
+            "absent_rounds": { "description": "Player: rounds they will miss.", "type": "array", "items": { "type": "integer" } },
+            "absent_players": {
+              "description": "Team: members who will miss rounds.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["key", "rounds"],
+                "properties": {
+                  "key": { "type": "string" },
+                  "rounds": { "type": "array", "items": { "type": "integer" } }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "type": "string", "maxLength": 2000 }
           },
           "additionalProperties": false
         }

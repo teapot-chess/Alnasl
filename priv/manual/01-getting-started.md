@@ -46,7 +46,7 @@ Then it lists the steps for exactly that hall, in order, with one button each th
 | Step | Ticked when |
 | --- | --- |
 | Make the halls (server, several halls) | You can see as many halls as you said |
-| Plug the boards in (box) | The box has as many boards on its own ports as you said |
+| Plug the boards in (box) | The box has as many boards on its own ports as you said. With one tournament from OpenPairings and a round paired: as many as that round has boards, and the step says so when the boards read are more or fewer |
 | Install Arkab | A bridge of this hall has connected at least once |
 | Bridge 1 of N, 2 of N... | That bridge has joined this hall and connected; "not connected now" if it is down |
 | Boards arriving (server) | The hall has as many boards as bridges times boards per bridge |

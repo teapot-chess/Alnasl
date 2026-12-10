@@ -61,7 +61,12 @@ defmodule Alnasl.Clock do
             suspect?: false,
             # This clock's flag names the WAITING side: learned from the
             # times, and applied to every flag until they say otherwise.
-            crossed?: false
+            crossed?: false,
+            # A reading has shown the running side's own time going down:
+            # the side this clock says runs is known to be the one that does.
+            # Until then a move is not stamped with time counted down on the
+            # strength of the flag alone (`Alnasl.Session`).
+            sure?: false
 
   @type t :: %__MODULE__{}
   @type reading :: %{white_ms: integer(), black_ms: integer(), running: atom()}
@@ -77,11 +82,20 @@ defmodule Alnasl.Clock do
   @doc "Is a clock attached - has one reported, and not been switched off since?"
   def present?(%__MODULE__{at: at, off?: off?}), do: at != nil and not off?
 
-  @doc "Takes a reading at time `t`. `{clock, pressed?}`."
-  @spec update(t(), integer(), map()) :: {t(), boolean()}
-  def update(%__MODULE__{} = clock, t, reading) do
+  @doc """
+  Takes a reading at time `t`. `{clock, pressed?}`.
+
+  `opts`: `still?: true` when nobody can have pressed since the last
+  reading because no piece has moved - the pieces stand as the game
+  begins. A flag the times contradict is then a flag naming the waiting
+  side, learned at once, and not two presses for "a move is missing" to
+  count (see "Learned before the first press").
+  """
+  @spec update(t(), integer(), map(), keyword()) :: {t(), boolean()}
+  def update(%__MODULE__{} = clock, t, reading, opts \\ []) do
+    reading = no_time_yet(reading)
     flag = Map.get(reading, :running, :none)
-    {running, suspect?, undo, crossed?} = by_the_times(clock, flag, reading)
+    {running, suspect?, undo, crossed?} = by_the_times(clock, flag, reading, opts)
 
     # Learned while nothing had been pressed yet: the side it was "started"
     # on was read through the same wrong flag.
@@ -100,7 +114,15 @@ defmodule Alnasl.Clock do
       before in [:white, :black] and flag in [:white, :black] and flag != before
 
     hourglass? = clock.hourglass? or hourglass?(clock, reading)
-    hidden = if clock.off? or hourglass?, do: 0, else: hidden_presses(clock, reading)
+
+    # Learned at the first press: the side that ran until now was the other
+    # one too, and it is against that side that the times are read.
+    was =
+      if crossed? != clock.crossed? and clock.presses - undo == 0,
+        do: %{clock | running: opposite(clock.running)},
+        else: clock
+
+    hidden = if clock.off? or hourglass?, do: 0, else: hidden_presses(was, reading)
 
     {%{
        clock
@@ -110,6 +132,10 @@ defmodule Alnasl.Clock do
          flag: flag,
          suspect?: suspect?,
          crossed?: crossed?,
+         sure?:
+           (crossed? == clock.crossed? and clock.sure?) or
+             (clock.running in [:white, :black] and running in [:white, :black] and
+                dropped?(clock, reading, running)),
          armed: Map.get(reading, :armed),
          started:
            cond do
@@ -167,21 +193,48 @@ defmodule Alnasl.Clock do
   # reading in which the flag changes is a press, and the side that just
   # pressed may well have lost a fraction of a second before it did. In the
   # same second neither time moves, and what was worked out before stands.
-  defp by_the_times(%__MODULE__{hourglass?: true}, flag, _reading), do: {flag, false, 0, false}
+  #
+  # ## Learned before the first press
+  #
+  # 2026-12-04, ten boards on one bus: every clock's flag named the waiting
+  # side, from the first reading to the last. Learning that took two
+  # readings under one flag, and on the boards where White moved and
+  # pressed within two seconds of the clock being started there were no
+  # two such readings before the first press. That press then read as
+  # three presses ("came back with more time"), the clock was taken to run
+  # on the side that had just pressed, and the box warned of a missing
+  # move. Two things know better:
+  #
+  # - the pieces: while they stand as the game begins nobody has pressed
+  #   anything, so a contradiction then is the flag (`still?`);
+  # - the first press of the game: the side the flag now names has gained
+  #   an increment and the other side's time has gone down. Three presses
+  #   in one reading before a single move is on the board is a fantasy; a
+  #   flag naming the waiting side is the bus's everyday behaviour.
+  defp by_the_times(clock, flag, reading, opts)
 
-  defp by_the_times(%__MODULE__{} = clock, flag, reading) when flag in [:white, :black] do
+  defp by_the_times(%__MODULE__{hourglass?: true}, flag, _reading, _opts),
+    do: {flag, false, 0, false}
+
+  defp by_the_times(%__MODULE__{} = clock, flag, reading, opts) when flag in [:white, :black] do
     named = named(clock, flag)
     other = opposite(named)
+    still? = Keyword.get(opts, :still?, false)
 
     cond do
+      first_press_crossed?(clock, flag, reading, named, other) ->
+        {other, false, if(clock.suspect?, do: 2, else: 0), not clock.crossed?}
+
       clock.off? or clock.at == nil or clock.flag != flag or
           clock.running not in [:white, :black] ->
         {named, false, 0, clock.crossed?}
 
       dropped?(clock, reading, other) and not dropped?(clock, reading, named) ->
-        if clock.suspect?,
-          do: {other, false, 2, not clock.crossed?},
-          else: {named, true, 0, clock.crossed?}
+        cond do
+          clock.suspect? -> {other, false, 2, not clock.crossed?}
+          still? -> {other, false, 0, not clock.crossed?}
+          true -> {named, true, 0, clock.crossed?}
+        end
 
       not dropped?(clock, reading, named) and not dropped?(clock, reading, other) ->
         {clock.running, clock.suspect?, 0, clock.crossed?}
@@ -191,7 +244,37 @@ defmodule Alnasl.Clock do
     end
   end
 
-  defp by_the_times(%__MODULE__{} = clock, flag, _reading), do: {flag, false, 0, clock.crossed?}
+  defp by_the_times(%__MODULE__{} = clock, flag, _reading, _opts),
+    do: {flag, false, 0, clock.crossed?}
+
+  # The first press of the game, on a clock that was running: the flag
+  # changed sides, the side it names now has more time than before (an
+  # increment: it just pressed) and the other side's did not go up.
+  defp first_press_crossed?(clock, flag, reading, named, other) do
+    sure_presses(clock) == 0 and not clock.off? and clock.at != nil and
+      clock.flag in [:white, :black] and clock.flag != flag and
+      clock.running in [:white, :black] and
+      gained?(clock, reading, named) and not gained?(clock, reading, other)
+  end
+
+  defp gained?(clock, reading, side) do
+    key = if side == :white, do: :white_ms, else: :black_ms
+    was = Map.get(clock, key)
+    now = Map.get(reading, key)
+    is_integer(was) and is_integer(now) and now > was
+  end
+
+  # A clock that has just been switched on, or plugged in, says 0:00 on both
+  # sides before it says anything else (2026-12-04: every board on the bus,
+  # for a second or two). That is not a time, and 0:00 on a screen reads
+  # as two flags fallen: nothing is known yet.
+  defp no_time_yet(%{white_ms: 0, black_ms: 0} = reading) do
+    if Map.get(reading, :running, :none) == :none,
+      do: %{reading | white_ms: nil, black_ms: nil},
+      else: reading
+  end
+
+  defp no_time_yet(reading), do: reading
 
   defp dropped?(clock, reading, side) do
     key = if side == :white, do: :white_ms, else: :black_ms
@@ -277,6 +360,7 @@ defmodule Alnasl.Clock do
         hourglass?: false,
         suspect?: false,
         crossed?: false,
+        sure?: false,
         off?: true
     }
   end

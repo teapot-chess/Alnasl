@@ -168,12 +168,15 @@ defmodule Alnasl.OpenPairings.TablesReporter do
     Boards.list()
     |> Enum.filter(&(&1.tournament_id == id))
     |> Enum.take(@max_tables)
-    |> Enum.map(&table/1)
+    |> Enum.map(&table(&1))
   end
 
-  @doc "One board, as a table (`POST /tournaments/:id/tables`)."
-  def table(%Boards.Board{} = board) do
-    s = Boards.snapshot(board)
+  @doc """
+  One board, as a table (`POST /tournaments/:id/tables`). `snapshot` is
+  what the board says, when the caller has asked it already.
+  """
+  def table(%Boards.Board{} = board, snapshot \\ nil) do
+    s = snapshot || Boards.snapshot(board)
     linked? = s[:linked?] == true
     plies = s[:plies] || []
     {white_ms, black_ms, running} = clock(s[:clock] || s[:board_clock])

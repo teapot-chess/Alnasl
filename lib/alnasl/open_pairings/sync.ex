@@ -40,6 +40,7 @@ defmodule Alnasl.OpenPairings.Sync do
   | another game, or other players, and **nothing has been played** | simply becomes the new pairing's |
   | other players or the colours the other way round, and **moves have been made** | is kept as it is and flagged `changed` |
   | no such game any more, and moves have been made | is kept as it is and flagged `gone` |
+  | the same game, with a result entered | is closed with that result, whatever was played: see below |
 
   A flagged game is not thrown away, not renamed and not reported to the
   pairing program (which would refuse it: `409`). Its tile says "Pairing
@@ -54,6 +55,20 @@ defmodule Alnasl.OpenPairings.Sync do
   right one, with the names exchanged; a round paired again while board 3
   had already begun means the game on board 3 is nobody's. The document
   looks the same in both cases.
+
+  ## 4. A result entered there is final
+
+  The result an arbiter enters in the pairing program closes the game of
+  that pairing on the box (`Alnasl.Boards.official/2`): its moves stay as
+  they are, the box's own idea of the result goes, the board is no longer
+  read for it - what the players look at afterwards adds and removes
+  nothing - and the result reported back is that one. A forfeit or any
+  other score nobody played to closes it without a result of its own (`*`)
+  and its moves as they are. A game postponed is not closed. A result that
+  comes while moves are still being made closes the game all the same,
+  and the log says so (`result.official_early`). Taken away again - entered
+  on the wrong board - the game is open as it was, and its board waits for
+  a move pressed for before it adds anything.
   """
 
   alias Alnasl.{Boards, Games, Log, Repo, Tournaments}
@@ -233,9 +248,12 @@ defmodule Alnasl.OpenPairings.Sync do
 
     cond do
       Games.same_pairing?(game, attrs) ->
-        if {game.white, game.black, game.pairing_flag} != {attrs.white, attrs.black, nil},
-          do: Games.adopt(game, pairing),
-          else: game
+        game =
+          if {game.white, game.black, game.pairing_flag} != {attrs.white, attrs.black, nil},
+            do: Games.adopt(game, pairing),
+            else: game
+
+        official(game, pairing)
 
       # Nothing played, or a game that was nobody's until now: the pairing's.
       not Games.begun?(game) or game.remote_game == nil ->
@@ -246,6 +264,31 @@ defmodule Alnasl.OpenPairings.Sync do
 
       true ->
         flag(game, "gone")
+    end
+  end
+
+  # --- the result entered there --------------------------------------------------
+  #
+  # A result the arbiter entered in the pairing program is final: the game
+  # of that pairing - the same game, the same two players, the same round,
+  # nothing else - is closed with it, and its board stops reading it. A
+  # result taken away again opens the game as it was. A game postponed has
+  # no result yet (`Alnasl.Games.official_result/1`).
+  defp official(game, pairing) do
+    raw = pairing[:result]
+
+    cond do
+      game.local ->
+        game
+
+      Games.official_result(raw) == :open ->
+        if game.official != nil, do: Boards.official(game, nil), else: game
+
+      raw == game.official ->
+        game
+
+      true ->
+        Boards.official(game, raw)
     end
   end
 

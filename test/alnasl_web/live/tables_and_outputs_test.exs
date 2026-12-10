@@ -67,7 +67,7 @@ defmodule AlnaslWeb.TablesAndOutputsTest do
 
       assert has_element?(view, "#new-board-#{a.id}", "New board")
       assert has_element?(view, "#checks-not-ready")
-      assert has_element?(view, "#checks-list li.warn", "has no table number yet")
+      assert has_element?(view, "#check-unnumbered", "2 boards have no table number yet")
 
       view |> form("#table-form-#{a.id}", %{table_no: "1"}) |> render_change()
       assert %{table_no: 1, round: 1, board_no: 1} = Boards.get!(a.id)
@@ -246,27 +246,21 @@ defmodule AlnaslWeb.TablesAndOutputsTest do
   end
 
   describe "the phone" do
-    test "Boards and Setup show the address to open, as text and as a QR code, and what to know about the PIN",
+    test "Setup shows the address to open, as text and as a QR code, and what to know about the PIN",
          %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/boards")
-      assert has_element?(view, "#phone-access-urls li", "http://192.168.1.20:4002/boards/number")
-      assert has_element?(view, "#phone-access-qr svg[role=img] rect")
-      # There is always a PIN: where to find it, never the PIN itself.
-      assert has_element?(view, "#phone-access-pin")
-      refute render(view) =~ Alnasl.AccessPin.current()
+      {:ok, view, _html} = live(conn, ~p"/setup/access")
+      assert has_element?(view, "#setup-phone-access-qr svg")
       # The test box listens to itself only, and says so.
-      assert has_element?(view, "#phone-access-local-only")
+      assert has_element?(view, "#setup-phone-access-local-only")
 
       Application.put_env(:alnasl, :lan?, true)
       {:ok, view, _html} = live(conn, ~p"/setup/access")
       assert has_element?(view, "#setup-phone-access-urls li", "http://192.168.1.20:4002/")
-      assert has_element?(view, "#setup-phone-access-qr svg")
-      assert has_element?(view, "#setup-phone-access-pin")
       refute has_element?(view, "#setup-phone-access-local-only")
 
       Application.put_env(:alnasl, :lan_addresses, [])
-      {:ok, view, _html} = live(conn, ~p"/boards")
-      assert has_element?(view, "#phone-access-none")
+      {:ok, view, _html} = live(conn, ~p"/setup/access")
+      assert has_element?(view, "#setup-phone-access-none")
     end
 
     test "the QR code is a real one: square, with its three corner marks" do

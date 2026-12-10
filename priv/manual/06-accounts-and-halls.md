@@ -93,7 +93,7 @@ Where the deployment has set it up, the sign-in page has a "Sign in with 02cloud
 
 ### Phones: the QR code {#phone-sign-in}
 
-With accounts, the QR code under "Open this site on your phone" (on Boards and Setup, Access) is a sign-in code. "Make a sign-in code" shows one that signs the phone in as you, once, within five minutes. A phone stays signed in for thirty days. Each arbiter can also use an account of their own.
+With accounts, the QR code under "Open this site on your phone" (on Setup, Access) is a sign-in code. "Make a sign-in code" shows one that signs the phone in as you, once, within five minutes. A phone stays signed in for thirty days. Each arbiter can also use an account of their own.
 
 ### A forgotten password {#forgotten-password}
 

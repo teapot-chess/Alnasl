@@ -1,7 +1,7 @@
 {
   "contract": "publish",
   "version": 1,
-  "revision": 6,
+  "revision": 7,
   "files": [
     "claim.response.schema.json",
     "common.schema.json",

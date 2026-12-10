@@ -10,7 +10,7 @@ A tile per board: the players, the position Alnasl is sure of, the clocks, the l
 
 At the top, before any tile, stands **Needs you**: one line for every board that wants a person, the worst first, and among equals the one that has waited longest. It says what is the matter and for how long, and has the button that goes with it: open the board, check its moves, or confirm the result the board suggests (that one asks first). On a phone the line itself opens the board. When nothing needs anybody it says "No board needs you." Below it, **All**, **Needs you**, **Playing** and **Finished** choose which boards are drawn; a board that needs somebody is neither playing nor finished until it is dealt with.
 
-**Boards now** at the top opens a pop-up with nothing but the boards, all of them, as they read at this moment, and it stays up to date while it is open. Each has its number, a word and a frame: **red** a problem (out of sync, no signal, a wrong start, a clock gone wrong), **yellow** something to check (a move that may be missing, a piece not read), **orange** moves that were reconstructed or guessed, **green** a result to confirm, **grey** finished. A board with nothing the matter has a thin plain frame. On a red board the squares where board and game differ are outlined. A board shows one frame, the first that holds in that order; reconstructed moves are still said under it. Choose a board to open its page, or close the pop-up with the button or Esc. A game with no board connected shows its own position. The boards are as large as the screen takes; with many of them they get smaller, and below a readable size the pop-up scrolls.
+**Boards now** at the top opens a pop-up with nothing but the boards, all of them, as they read at this moment, and it stays up to date while it is open. Under each are its two clocks, the running one filled in, also for a board that has no game yet. Each has its number, a word and a frame: **red** a problem (out of sync, no signal, a wrong start, a clock gone wrong), **yellow** something to check (a move that may be missing, a piece not read), **orange** moves that were reconstructed or guessed, **green** a result to confirm, **grey** finished. A board with nothing the matter has a thin plain frame. On a red board the squares where board and game differ are outlined. A board shows one frame, the first that holds in that order; reconstructed moves are still said under it. Choose a board to open its page, or close the pop-up with the button or Esc. A game with no board connected shows its own position. The boards are as large as the screen takes; with many of them they get smaller, and below a readable size the pop-up scrolls. Boards that are connected but have no table number or no game yet are in a section of their own, "Not linked to a game yet", so the pop-up is there while the hall is still being set up.
 
 "View and share" at the top holds what changes the look of the page. "Game" and "Board as it stands" there switch what the tiles draw: the position of the game, or what every board reads right now, piece by piece, with the squares where the two differ marked. The second is for seeing at a glance which boards are set up, half set up, or somewhere else entirely. The choice is kept in this browser.
 
@@ -45,7 +45,31 @@ Only boards that exist here get a tile: a board of this hall seated on that boar
 
 The clock can stand either way round: Alnasl works it out. Before the first move, with the pieces in the starting position, the side that is started is White's. During the game, two presses in a row that leave the wrong player's time running, over a board that matches the game, mean the clock stands the other way round: from then on its times are read the other way, the moves since have their times swapped, and the log says so. A move missed by the board cannot pass for this, because the board then does not match the game.
 
-A clock also says whose side is running, and it can say it wrong: some name the waiting side all game. The times settle it: the one that goes down is the one that runs. Alnasl notices within a few seconds of the clock being started and remembers it, so such a clock adds no presses and no "Move missing?".
+A clock also says whose side is running, and it can say it wrong: some name the waiting side all game. The times settle it: the one that goes down is the one that runs, and the one that gains the increment at a press is the side that just moved. Until the times have said so, what the clock names is only a guess. Alnasl notices at the first press at the latest, and such a clock adds no presses and no "Move missing?".
+
+Once a board's clock has shown which half is White's, the board remembers it, through a restart of the box, a new game and a link to another board of the round. A board whose clock has not said yet is guessed from the rest of the hall: when the boards that have said all stand the same way, or alternate from table to table (odd tables one way, even the other), the new one is taken to stand the same. That needs at least two boards. The board's own clock always has the last word, and a board that goes against the rest of the hall gets one line in the Log, so the arbiter can look at that table.
+
+If the times still go to the wrong players, **Turn the clock round** under the board on its page reads the clock the other way from then on. The moves since the clock was last decided have their times swapped, and the board remembers the choice.
+
+A clock that has not reported its times yet (a DGT 3000 on a cable chain sends two zeros for a moment after it is switched on) shows "-:--", not 0:00.
+
+### A move still being decided {#provisional-move}
+
+A player who sets a piece down, takes it back and plays something else before pressing the clock has played the second move, not the first. While the mover's own clock is still running, the last move stays the mover's to change: putting the piece back, or moving it on to another square, replaces it without a warning, a move out of turn or a guessed move. The results site shows the move that stood for those seconds and then the one played, as with any takeback. Once the clock is pressed the move stands. Without a clock nothing changes: a move stands once it has stood still.
+
+### The end of a game, and the pieces put away {#clearing-up}
+
+A move the clock was pressed for is never changed by what the pieces do afterwards. Only you can change it, on the board's page. A move nobody pressed for yet can be taken back by putting the board back; one the clock was pressed for is taken back with the clock: put the board back as it was and press the clock back too, as a real takeback in a game does. A move that was read on the wrong square is still put right, but only once the clock has been pressed for the moves that show it.
+
+A game can end before anybody presses the clock: a mate, a stalemate, a move and a handshake. One move nobody pressed for, by the side whose clock is running, counts once it has stood for three seconds. What that side does after it (another piece moved, pawns back to their starting squares, kings to the centre) is the board being cleared: nothing more is added to the game, and the board's page says "The board is being cleared". A move that had not stood for three seconds when the clearing began was the first piece put away, and comes off again. After a mate or a stalemate nothing is a move. The kings in the centre are still read as the result the players signal. If the game is in fact still going on, put the position back, or add the move by hand.
+
+### A game gone over after it ended {#gone-over}
+
+Players who go over their game after it ended take the pieces back and try other moves, without pressing the clock. When the board goes back before moves the clock was pressed for, and nobody presses it, Alnasl takes it for that: the moves stay as they were pressed for, nothing the board shows from then on is added, and the board's page asks once "The board no longer follows the game - did it end?", with **The game ended here** beside it. Set the result at the foot of the page. If the game is in fact still going on, put the position back and press the clock: the game is followed again from there.
+
+### A result entered in OpenPairings {#official-result}
+
+Once the arbiter enters the result of a pairing in OpenPairings, the game of that pairing is closed with it on the box: the board is no longer read for it, so a game gone over or pieces put away change nothing, and the board's warnings about it stop. The page shows the result from OpenPairings instead of the board's own idea of it, and it cannot be changed on the box. A forfeit closes the game as it stands, without moves of its own; a postponed game is not closed. Only that pairing's result does it: a result on another board or in another round, or for a pairing changed under the game, does not. If the result came in while moves were still being made, the log says so, in orange: check that it is the right board. Take the result away in OpenPairings and the game is open again as it was; nothing is added until a move is pressed for.
 
 ## A game the clock starts {#clock-starts}
 
@@ -164,6 +188,7 @@ On the board's page.
 - **Play the moves on the board.** Tap a piece, then the square it goes to; only legal moves are taken, and a pawn reaching the last rank asks which piece it becomes. "Add moves at the end" puts each move in "Moves to add, in order"; "Change move n" (once a move number is given under "Undo or change a move") puts it in "Should be". Nothing changes in the game until you press the button under the board, or the form's own button. "One move back" takes off the last move you put on.
 - **Type the moves** from the scoresheet, like `Nf3 Nc6 Bb5`. Typing and tapping fill the same field, so you can mix them.
 - **Undo last move** and **Change a move.** The spectators' copy is corrected too.
+- **The game ended here.** Pick a move in the list (a tap, or the arrow keys) and the button appears under the board. Every move after it comes off, after a question that says how many, and the game is sent again to the results site and the pairing program; the result is next, at the foot of the page. "Put them back" undoes it, as long as the game has not changed since. It works on a finished game too, and on one no board is reading.
 - **Start from a position**, for a resumed game, or when nothing else helps.
 - **Pause sending.** The board is followed but nothing goes out until you resume.
 
@@ -205,6 +230,7 @@ If the arbiter changes a pairing in OpenPairings after the round began:
 
 - A board where nothing was played simply takes the new pairing.
 - A game that has moves is kept as it is, and its tile says "Pairing changed". Open the board and choose: **These moves are that game** when the players are the ones in the new pairing (a colour switch, a corrected name), or **Set it aside, begin again** when the game on the board is nobody's any more. It is kept in Alnasl with its PGN, and the board begins again.
+- Several at once: Live shows one bar, "Pairing changed in OpenPairings", above the boards. It lists every table concerned with its old and new players, and **Accept all new pairings** does "These moves are that game" for all of them, after asking. A board whose game is no longer in the pairing at all is listed but left alone, for its own page. Only an arbiter has the button.
 - A game that only got another board number moves there by itself.
 
 ## Team events {#team-events}

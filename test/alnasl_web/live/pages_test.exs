@@ -728,7 +728,10 @@ defmodule AlnaslWeb.PagesTest do
            takeover.silent_taken takeover.took_over takeover.restore_failed takeover.superseded
            takeover.revoked takeover.queue_full takeover.replica_used takeover.replica_stopped
            livechess.placed livechess.chosen livechess.reversed livechess.unplaced livechess.forfeit
-           hall.waiting hall.replaced hall.tidied hall.tidy_failed touch.put_back)
+           hall.waiting hall.replaced hall.tidied hall.tidy_failed touch.put_back
+           clock.against_pattern repair.missing_dismissed repair.clock_turned
+           repair.ended_here repair.put_back board.left_game result.official result.official_early
+           result.official_removed)
 
       for kind <- kinds do
         sentence = AlnaslWeb.Words.log(%Alnasl.Log.Event{kind: kind, data: "{}"})

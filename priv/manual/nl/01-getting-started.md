@@ -46,7 +46,7 @@ Daarna somt hij de stappen voor precies die zaal op, in volgorde, met elk één 
 | Stap | Afgevinkt als |
 | --- | --- |
 | De zalen maken (server, meerdere zalen) | Je zoveel zalen ziet als je opgaf |
-| De borden aansluiten (kastje) | Het kastje zoveel borden op zijn eigen poorten heeft als je opgaf |
+| De borden aansluiten (kastje) | Het kastje zoveel borden op zijn eigen poorten heeft als je opgaf. Met één toernooi uit OpenPairings en een gepaarde ronde: zoveel als die ronde borden heeft, en de stap zegt het als er meer of minder borden gelezen worden |
 | Arkab installeren | Een brug van deze zaal minstens één keer verbonden is geweest |
 | Brug 1 van N, 2 van N... | Die brug bij deze zaal aangesloten is en verbonden is geweest; "nu niet verbonden" als ze plat ligt |
 | Borden die binnenkomen (server) | De zaal zoveel borden heeft als bruggen maal borden per brug |

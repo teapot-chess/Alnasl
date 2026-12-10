@@ -57,7 +57,7 @@ defmodule AlnaslWeb.GameLive do
        socket
        |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
        |> assign(tid: tournament.id, tournament: tournament)
-       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false)
+       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
        |> assign(debug_on?: debug_on?(socket), debug_board: nil, debug_cat: :all)
        |> stream(:debug_log, [])
        |> assign(page_title: gettext("Board %{n}", n: board))
@@ -203,6 +203,7 @@ defmodule AlnaslWeb.GameLive do
       suggestion: game.suggestion,
       paused: game.paused,
       game_status: game.status,
+      official: game.official,
       problems: [],
       running?: false,
       linked?: false,
@@ -243,6 +244,29 @@ defmodule AlnaslWeb.GameLive do
     |> Enum.map(fn {[white, black], n} -> {n, white, black} end)
   end
 
+  # Ply `ply` (1-based) as a reader names it: "46. Kf2", "46... Kh5".
+  defp move_name(view, ply) do
+    {first, black_first?} =
+      case Chess.parse_fen(view.snap[:start_fen] || Chess.start_fen()) do
+        {:ok, pos} -> {pos.fullmove, pos.turn == :b}
+        _standard -> {1, false}
+      end
+
+    index = ply - 1 + if(black_first?, do: 1, else: 0)
+    number = first + div(index, 2)
+    san = view.snap.plies |> Enum.at(ply - 1) |> Map.get(:san)
+    if rem(index, 2) == 0, do: "#{number}. #{san}", else: "#{number}... #{san}"
+  end
+
+  defp end_question(view, at) do
+    ngettext(
+      "The game ends after %{move}: the move after it is taken off, and the game is sent again to the results site and the pairing program. It can be put back until the game changes. Go on?",
+      "The game ends after %{move}: the %{count} moves after it are taken off, and the game is sent again to the results site and the pairing program. They can be put back until the game changes. Go on?",
+      length(view.snap.plies) - at,
+      move: move_name(view, at)
+    )
+  end
+
   # --- events ------------------------------------------------------------------
 
   @impl true
@@ -274,14 +298,16 @@ defmodule AlnaslWeb.GameLive do
     {:noreply, assign(socket, at: if(at < count, do: at))}
   end
 
-  def handle_event("goto", %{"ply" => ply}, socket) do
+  def handle_event("goto", %{"ply" => ply} = params, socket) do
     count = if socket.assigns.view, do: length(socket.assigns.view.snap.plies), else: 0
 
     case Integer.parse(ply) do
       {at, ""} when at >= 0 and at <= count ->
         socket = assign(socket, at: if(at < count, do: at))
-        # A guessed or rewritten move: the question that goes with it.
-        {:noreply, if(marked_for_review?(socket, at), do: review(socket, at), else: socket)}
+        # A guessed or rewritten move: the question that goes with it - not
+        # when the board debug log is being stepped through.
+        ask? = params["review"] != "false" and marked_for_review?(socket, at)
+        {:noreply, if(ask?, do: review(socket, at), else: socket)}
 
       _bad ->
         {:noreply, assign(socket, at: nil)}
@@ -314,6 +340,12 @@ defmodule AlnaslWeb.GameLive do
   # board shows: to the tool where moves are typed.
   def handle_event("missing_move", _params, socket) do
     {:noreply, socket |> assign(tab: "fix") |> push_event("alnasl:go", %{to: "type-moves-form"})}
+  end
+
+  # "The game ended here", under the notice that the board no longer follows
+  # the game: the moves stand, so it is the result that is next.
+  def handle_event("analysis_ended", _params, socket) do
+    {:noreply, push_event(socket, "alnasl:go", %{to: "result-bar"})}
   end
 
   # "Take them back": the marked moves, when they are the last of the game.
@@ -395,6 +427,69 @@ defmodule AlnaslWeb.GameLive do
        gettext("The last move was taken back. The board is read again when it next changes.")}
     end)
   end
+
+  # "The game ended here", over the move picked in the list: what came after
+  # it is taken off, the game is sent again, and the result is next.
+  def handle_event("end_here", _params, %{assigns: %{at: at, view: %{} = view}} = socket)
+      when is_integer(at) and at >= 1 do
+    %{tid: tid, round: round, no: no} = socket.assigns
+
+    case Boards.end_game_at(tid, round, no, at) do
+      {:ok, removed} ->
+        {:noreply,
+         socket
+         |> assign(ended: %{keep: at, removed: removed, from: length(view.snap.plies)}, at: nil)
+         |> put_flash(
+           :info,
+           ngettext(
+             "The game ends after move %{move} now; the move after it was taken off and the game sent again. Set the result below.",
+             "The game ends after move %{move} now; the %{count} moves after it were taken off and the game sent again. Set the result below.",
+             length(removed),
+             move: move_name(view, at)
+           )
+         )
+         |> load()
+         |> push_event("alnasl:go", %{to: "result-bar"})}
+
+      {:error, :not_running} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("The board is not connected. Connect it on the Boards page.")
+         )}
+
+      _error ->
+        {:noreply,
+         put_flash(socket, :error, gettext("The game has changed since: pick the move again."))}
+    end
+  end
+
+  def handle_event("end_here", _params, socket), do: {:noreply, socket}
+
+  def handle_event("end_undo", _params, %{assigns: %{ended: %{} = ended}} = socket) do
+    %{tid: tid, round: round, no: no} = socket.assigns
+
+    case Boards.put_back(tid, round, no, ended.keep, ended.removed) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(ended: nil)
+         |> put_flash(:info, gettext("The moves are back, and the game was sent again."))
+         |> load()}
+
+      _changed ->
+        {:noreply,
+         socket
+         |> assign(ended: nil)
+         |> put_flash(
+           :error,
+           gettext("The game has changed since, so the moves cannot simply go back on.")
+         )}
+    end
+  end
+
+  def handle_event("end_undo", _params, socket), do: {:noreply, socket}
 
   def handle_event("type_moves", %{"typed" => %{"moves" => text}}, socket) do
     sans = typed_words(text)
@@ -524,6 +619,26 @@ defmodule AlnaslWeb.GameLive do
 
         {:error, _message} ->
           {:error, gettext("That position cannot be played: each side needs one king.")}
+      end
+    end)
+  end
+
+  # "Move missing?" was wrong: the arbiter has compared the moves.
+  def handle_event("dismiss_missing", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.dismiss_missing(board.id) do
+        :ok -> {:info, gettext("Noted: no move is missing.")}
+        other -> other
+      end
+    end)
+  end
+
+  # The clock is the other way round from what the box reads.
+  def handle_event("turn_clock", _params, socket) do
+    with_board(socket, fn board ->
+      case Boards.turn_clock(board.id) do
+        :ok -> {:info, gettext("The clock is read the other way round from now on.")}
+        other -> other
       end
     end)
   end
@@ -1297,7 +1412,12 @@ defmodule AlnaslWeb.GameLive do
                 last={@view.line |> Enum.at(@at) |> elem(1)}
                 coords
                 label={gettext("The position after move %{n} in the list", n: @at)}
-              />
+              >
+                <.move_arrow
+                  id="board-at-arrow"
+                  last={@view.line |> Enum.at(@at) |> elem(1)}
+                />
+              </.board>
             </div>
 
             <div
@@ -1336,7 +1456,9 @@ defmodule AlnaslWeb.GameLive do
                 last={@view.snap[:last_move]}
                 coords
                 label={gettext("The position")}
-              />
+              >
+                <.move_arrow :if={@debug_on?} id="board-arrow" last={@view.snap[:last_move]} />
+              </.board>
             </div>
 
             <div class="side">
@@ -1349,6 +1471,19 @@ defmodule AlnaslWeb.GameLive do
                 running={@view.snap.clock.running == :white}
               />
             </div>
+
+            <p :if={(@may_arbiter and @view.snap[:clock]) && !@at} class="note mt-2 turn-clock">
+              <.button
+                id="turn-clock"
+                small
+                phx-click="turn_clock"
+                data-confirm={
+                  gettext(
+                    "White's time shows on Black's side? The clock is read the other way round from now on, the times of the moves since it was last decided are swapped, and this board remembers it."
+                  )
+                }
+              >{gettext("Turn the clock round")}</.button>
+            </p>
 
             <p :if={@view.apart? and !@at} class="note mt-3 read-line">
               {gettext("The outlined squares are where the board and the game differ.")}
@@ -1404,6 +1539,49 @@ defmodule AlnaslWeb.GameLive do
                 aria-label={gettext("Back to the game as it is played (End)")}
               >{gettext("Live")}</.button>
             </div>
+
+            <%!-- A move picked in the list (a click, or the arrows): the game
+                  can end there. The pieces put away after a game are not moves. --%>
+            <div
+              :if={@may_arbiter and is_integer(@at) and @at >= 1 and @view.line != []}
+              id="end-here-row"
+              class="end-here"
+            >
+              <.button
+                id="end-here"
+                small
+                phx-click="end_here"
+                data-confirm={end_question(@view, @at)}
+              >
+                {gettext("The game ended here")}
+              </.button>
+              <span class="note">
+                {ngettext(
+                  "Takes off the move after %{move}.",
+                  "Takes off the %{count} moves after %{move}.",
+                  length(@view.snap.plies) - @at,
+                  move: move_name(@view, @at)
+                )}
+              </span>
+            </div>
+
+            <p
+              :if={
+                @may_arbiter and @ended != nil and is_nil(@at) and
+                  length(@view.snap.plies) == @ended.keep
+              }
+              id="end-undo-row"
+              class="end-here note"
+            >
+              {ngettext(
+                "One move was taken off the end of this game.",
+                "%{count} moves were taken off the end of this game.",
+                length(@ended.removed)
+              )}
+              <.button id="end-undo" small phx-click="end_undo">
+                {gettext("Put them back")}
+              </.button>
+            </p>
           </.panel>
         </div>
 
@@ -1521,6 +1699,35 @@ defmodule AlnaslWeb.GameLive do
                     "The piece left its square and the game went on, so it is taken to be standing there still. This goes away when it is seen there again, moves, or is taken. If it was in fact captured, correct the moves below."
                   )}
                 </p>
+              </div>
+            </div>
+
+            <div
+              :if={@view.snap[:warning] == :move_missing}
+              id="move-missing-help"
+              class="alarm warn"
+              role="status"
+            >
+              <.icon name="warning" />
+              <div>
+                <b>{gettext("Move missing?")}</b>
+                <p>
+                  {gettext(
+                    "The clock was pressed more often than moves were read. Compare the moves below with the game on the board. If they are all there, say so: the presses are counted again from here."
+                  )}
+                </p>
+                <.button
+                  :if={@may_arbiter}
+                  id="dismiss-missing"
+                  small
+                  phx-click="dismiss_missing"
+                  data-confirm={
+                    gettext(
+                      "Every move of the game is in the list? The warning goes, and a move missed from now on is still noticed."
+                    )
+                  }
+                  class="mt-3"
+                >{gettext("The moves are complete")}</.button>
               </div>
             </div>
 
@@ -1741,16 +1948,66 @@ defmodule AlnaslWeb.GameLive do
                 // readings just before it that it was made of ("source").
                 // While someone steps back through the moves, the log scrolls
                 // to it - inside itself, never the page.
+                //
+                // Up and Down step through the lines, as Left and Right step
+                // through the moves; a click picks one. A line that made a move
+                // shows that move on the board. Keys typed into a field are
+                // that field's, and the page never scrolls for them.
+                const typing = (el) =>
+                  el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))
+
                 export default {
                   mounted() {
                     this.shown = null
+                    this.picked = null
                     this.mark()
                     this.watch = new MutationObserver(() => this.mark())
                     this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
+                    this.onKey = (event) => {
+                      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+                      if (typing(event.target) || this.el.offsetParent === null) return
+                      const step = {ArrowUp: -1, ArrowDown: 1}[event.key]
+                      if (event.key === "Escape" && this.picked) { this.pick(null); return }
+                      if (!step) return
+                      event.preventDefault()
+                      const lines = this.lines()
+                      if (lines.length === 0) return
+                      const now = lines.findIndex(li => li.id === this.picked)
+                      const next = now < 0 ? (step > 0 ? 0 : lines.length - 1)
+                        : Math.min(Math.max(now + step, 0), lines.length - 1)
+                      this.pick(lines[next])
+                    }
+                    this.onClick = (event) => {
+                      if (event.target.closest("summary, a, button, pre")) return
+                      const li = event.target.closest("li.debug-line")
+                      if (li) this.pick(li)
+                    }
+                    window.addEventListener("keydown", this.onKey)
+                    this.el.addEventListener("click", this.onClick)
                   },
                   updated() { this.mark() },
-                  destroyed() { this.watch && this.watch.disconnect() },
+                  destroyed() {
+                    this.watch && this.watch.disconnect()
+                    window.removeEventListener("keydown", this.onKey)
+                  },
+                  lines() {
+                    return Array.from(this.el.querySelectorAll("li.debug-line"))
+                      .filter(li => li.offsetParent !== null)
+                  },
+                  pick(li) {
+                    this.picked = li ? li.id : null
+                    this.mark()
+                    if (!li) return
+                    this.reveal(li)
+                    if (li.dataset.to) this.pushEvent("goto", {ply: li.dataset.to, review: "false"})
+                  },
                   mark() {
+                    for (const li of this.el.querySelectorAll("li.debug-line")) {
+                      const want = li.id === this.picked
+                      if (want !== li.classList.contains("picked")) li.classList.toggle("picked", want)
+                      if (want) li.setAttribute("aria-selected", "true")
+                      else if (li.hasAttribute("aria-selected")) li.removeAttribute("aria-selected")
+                    }
                     const ply = parseInt(this.el.dataset.ply || "0", 10)
                     const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
                     let current = null
@@ -1878,8 +2135,12 @@ defmodule AlnaslWeb.GameLive do
                   destroyed() { window.removeEventListener("keydown", this.onKey) },
                   place() {
                     const at = this.el.querySelector(".ply.at")
-                    if (this.el.dataset.follow === "true" || !at) this.el.scrollTop = this.el.scrollHeight
-                    else at.scrollIntoView({block: "nearest"})
+                    if (this.el.dataset.follow === "true" || !at) { this.el.scrollTop = this.el.scrollHeight; return }
+                    // Inside the list only: scrollIntoView would move the page too.
+                    const box = this.el.getBoundingClientRect()
+                    const r = at.getBoundingClientRect()
+                    if (r.top < box.top) this.el.scrollTop -= box.top - r.top + 4
+                    else if (r.bottom > box.bottom) this.el.scrollTop += r.bottom - box.bottom + 4
                   }
                 }
               </script>
@@ -2310,13 +2571,20 @@ defmodule AlnaslWeb.GameLive do
                 <b>{finished_word(@view.snap[:result])}</b>
               </p>
 
-              <b :if={@may_arbiter} class="result-what">
+              <p :if={@view.snap[:official]} id="official-result" class="note">
+                {gettext(
+                  "The result in OpenPairings: %{result}. It closed the game here: the board is no longer read for it, and nothing it shows now changes it. It is changed in OpenPairings; taken away there, the game is open here again.",
+                  result: @view.snap[:official]
+                )}
+              </p>
+
+              <b :if={@may_arbiter and !@view.snap[:official]} class="result-what">
                 {if @view.snap[:game_status] == "finished",
                   do: gettext("Change the result"),
                   else: gettext("Finish game")}
               </b>
 
-              <div :if={@may_arbiter} class="row finish-row">
+              <div :if={@may_arbiter and !@view.snap[:official]} class="row finish-row">
                 <.button
                   :for={{result, shown} <- [{"1-0", "1-0"}, {"1/2-1/2", "½-½"}, {"0-1", "0-1"}]}
                   id={"result-#{String.replace(result, "/", "")}"}
@@ -2967,7 +3235,13 @@ defmodule AlnaslWeb.GameLive do
       id="state-help"
       class="note"
     >
-      <b>{@headline}.</b> {@text}
+      <b>{@headline}{if not String.ends_with?(@headline, "?"), do: "."}</b> {@text}
+      <.button
+        :if={@may_arbiter and @state == :settling and @detail == :analysis}
+        id="analysis-ended"
+        small
+        phx-click="analysis_ended"
+      >{gettext("The game ended here")}</.button>
     </p>
     """
   end

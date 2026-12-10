@@ -1,0 +1,62 @@
+# Builds the Alnasl (hosted edition) image on a GitHub-hosted runner (the repo is public, and the
+# org runner group does not serve public repos) and pushes it to GHCR as a
+# private package. Run by hand:  gh workflow run image.yml -f ref=main
+name: Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch or commit to build (default: main)"
+        default: main
+        type: string
+
+concurrency:
+  group: image-${{ inputs.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/teapot-chess/alnasl
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Read the version and revision
+        id: v
+        run: |
+          version=$(grep -oE 'version: "[0-9]+\.[0-9]+\.[0-9]+"' mix.exs | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          [ -n "$version" ] || { echo "::error::no version in mix.exs"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        run: |
+          set -euo pipefail
+          podman build \
+            --build-arg BUILD_REF="${{ steps.v.outputs.sha }}" \
+            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
+            --label org.opencontainers.image.version="${{ steps.v.outputs.version }}" \
+            --label org.opencontainers.image.revision="${{ steps.v.outputs.sha }}" \
+            -f Containerfile \
+            -t "$IMAGE:${{ steps.v.outputs.version }}" \
+            -t "$IMAGE:${{ steps.v.outputs.sha }}" \
+            .
+
+      - name: Push to GHCR
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          podman push "$IMAGE:${{ steps.v.outputs.version }}"
+          podman push "$IMAGE:${{ steps.v.outputs.sha }}"
+          podman logout ghcr.io
+          echo "pushed $IMAGE:${{ steps.v.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"

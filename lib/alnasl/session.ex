@@ -16,17 +16,27 @@ defmodule Alnasl.Session do
     other way round: the plies from `from_ply` (0-based) on carry their
     two times the wrong way and are to be swapped;
   - `{:warning, :clock_side, side}` / `{:warning_cleared, :clock_side}`:
-    the clock alarm, below.
+    the clock alarm, below;
+  - `{:clock_settled, swapped?}` when the clock's own evidence has said
+    which half is White's (see "Which half of the clock is White's"): the
+    board server keeps it for the next game, the next restart and the
+    next link (`:clock_turned` in the options of `new/1` and `restore/2`).
 
   ## Which half of the clock is White's
 
   Not fixed. The arbiter puts the clock where the cable reaches, and the
   box finds out which half is White's (see "which half is White's" in the
-  code): before the first move the side that is started is the side to
-  move, and during the game two presses in a row over a board in sync that
-  leave the other side running mean the clock stands the other way round.
-  From then on the readings are turned, and the moves already stamped the
-  wrong way have their times swapped (`{:clock_swapped, from_ply}`).
+  code): before the first move the half whose TIME goes down over the
+  starting position is the side to move's; at the first press after a
+  move, the half that gained the increment is the mover's; and during the
+  game two presses in a row over a board in sync that leave the other side
+  running mean the clock stands the other way round. From then on the
+  readings are turned, and the moves already stamped the wrong way have
+  their times swapped (`{:clock_swapped, from_ply}`).
+
+  Until the clock has said so itself, the session starts from what it is
+  given (`:clock_turned`): what this board's clock said last time, or the
+  hall's pattern.
 
   ## The clock alarm
 
@@ -55,7 +65,17 @@ defmodule Alnasl.Session do
             # presses in a row left the wrong side running (see "Which half
             # is White's").
             oriented_from: 0,
-            mismatches: 0
+            mismatches: 0,
+            # Which half is White's has been decided by this clock's own
+            # times, in this session: not a remembered or guessed one.
+            settled?: false,
+            # Which half is White's came with the session (`:clock_turned`):
+            # remembered from this board's clock, or the hall's pattern. It
+            # stands against the flag; only the times overrule it.
+            known?: false,
+            # Presses the arbiter said were not missing moves ("Move
+            # missing?" dismissed): counted from here on.
+            missing_base: 0
 
   @type t :: %__MODULE__{}
 
@@ -63,16 +83,63 @@ defmodule Alnasl.Session do
   # running before the box believes the clock is the other way round.
   @mismatch_limit 2
 
-  def new(opts \\ []), do: %__MODULE__{tracker: Tracker.new(opts)}
+  def new(opts \\ []),
+    do: %__MODULE__{tracker: Tracker.new(opts), swapped?: turned?(opts), known?: known?(opts)}
 
   @doc """
-  A session for a stored game. Which way the clock stands is not stored:
-  it is found again, and only the moves from here on are restamped if it
-  turns out to be the other way.
+  A session for a stored game. Which way the clock stands starts as
+  `:clock_turned` in `opts` (what the board's clock said last time) and is
+  checked again by the clock itself: only the moves from here on are
+  restamped if it turns out to be the other way.
   """
   def restore(opts, plies) do
     tracker = Tracker.restore(opts, plies)
-    %__MODULE__{tracker: tracker, oriented_from: length(tracker.plies)}
+
+    %__MODULE__{
+      tracker: tracker,
+      oriented_from: length(tracker.plies),
+      swapped?: turned?(opts),
+      known?: known?(opts)
+    }
+  end
+
+  defp turned?(opts), do: opts |> Map.new() |> Map.get(:clock_turned) == true
+  defp known?(opts), do: is_boolean(opts |> Map.new() |> Map.get(:clock_turned))
+
+  @doc """
+  The arbiter says the "Move missing?" warning is wrong: the presses
+  counted so far are taken as matching the moves, and the count goes on
+  from here, so a move missed later is still noticed.
+  """
+  def dismiss_missing(%__MODULE__{} = session) do
+    base = Clock.sure_presses(session.clock) - length(session.tracker.plies)
+    events = if session.missing?, do: [{:warning_cleared, :move_missing}], else: []
+    {%{session | missing_base: base, missing?: false}, events}
+  end
+
+  @doc """
+  The arbiter turns the clock round by hand: its halves are read the other
+  way from now on, and the moves already stamped since the last decision
+  have their times swapped. It counts as settled: the clock's own
+  evidence can still overrule it at the start of a game.
+  """
+  def turn_clock(%__MODULE__{} = session) do
+    from = session.oriented_from
+    plies = length(session.tracker.plies)
+    swapped? = not session.swapped?
+
+    session = %{
+      session
+      | swapped?: swapped?,
+        clock: swap_clock(session.clock),
+        clock_alarm: nil,
+        mismatches: 0,
+        oriented_from: plies,
+        settled?: true
+    }
+
+    swapped = if plies > from, do: [{:clock_swapped, from}], else: []
+    {session, swapped ++ [{:clock_settled, swapped?}]}
   end
 
   @spec handle(t(), integer(), term()) :: {t(), [tuple()]}
@@ -81,9 +148,11 @@ defmodule Alnasl.Session do
   end
 
   def handle(%__MODULE__{} = session, t, {:clock, reading}) do
+    settled? = session.settled?
     {session, reading, reoriented?} = orient_at_start(session, reading)
+    gained = increment_evidence(session, reading)
     counted = Clock.sure_presses(session.clock)
-    {clock, pressed?} = Clock.update(session.clock, t, reading)
+    {clock, pressed?} = Clock.update(session.clock, t, reading, still?: at_start?(session))
     {session, clock} = orient_learned(session, clock)
 
     # The press that puts a wrongly started clock right before the first
@@ -135,8 +204,13 @@ defmodule Alnasl.Session do
           session.tracker |> Tracker.press(t) |> wrap(session, t, true)
       end
 
+    {session, events} = orient_by_increment(session, gained, events)
     {session, events} = if pressed?, do: watch_sides(session, events), else: {session, events}
-    {session, [{:clock, Clock.read(session.clock, t)} | events]}
+
+    settled =
+      if session.settled? and not settled?, do: [{:clock_settled, session.swapped?}], else: []
+
+    {session, [{:clock, Clock.read(session.clock, t)} | events ++ settled]}
   end
 
   # The clock was switched off or unplugged: a board without a clock again.
@@ -245,25 +319,137 @@ defmodule Alnasl.Session do
   # A missed move cannot pass for this: it leaves the board out of sync,
   # and an out-of-sync press counts for nothing either way.
 
+  # Over the starting position the side that is started is the side to
+  # move. Which half that is, the TIMES say best: the half whose time went
+  # down since the last reading, the other half's standing still. That
+  # settles it. Before a time has moved there is only the flag, and on a
+  # bus the flag names the waiting side (`Alnasl.Clock`, "Learned before
+  # the first press"): it is followed, but only until the times speak, and
+  # never against them once they have.
   defp orient_at_start(session, reading) do
     reading = turn(reading, session.swapped?)
     tracker = session.tracker
-    running = Clock.named(session.clock, Map.get(reading, :running, :none))
 
-    if tracker.plies == [] and tracker.raw != nil and tracker.raw == tracker.pos.board and
-         running in [:white, :black] and running != to_move(tracker) do
-      session = %{
-        session
-        | swapped?: not session.swapped?,
-          clock: swap_clock(session.clock),
-          clock_alarm: nil,
-          mismatches: 0,
-          oriented_from: 0
-      }
+    {side, by_times?} =
+      cond do
+        not at_start?(session) ->
+          {nil, false}
 
-      {session, turn(reading, true), true}
-    else
-      {session, reading, false}
+        side = running_by_times(session.clock, reading) ->
+          {side, true}
+
+        session.known? and not session.settled? ->
+          {nil, false}
+
+        true ->
+          {Clock.named(session.clock, Map.get(reading, :running, :none)), false}
+      end
+
+    cond do
+      side not in [:white, :black] ->
+        {session, reading, false}
+
+      side == to_move(tracker) ->
+        {%{session | settled?: session.settled? or by_times?}, reading, false}
+
+      true ->
+        session = %{
+          session
+          | swapped?: not session.swapped?,
+            clock: %{swap_clock(session.clock) | presses: 0, suspect?: false},
+            clock_alarm: nil,
+            mismatches: 0,
+            oriented_from: 0,
+            settled?: by_times?
+        }
+
+        {session, turn(reading, true), true}
+    end
+  end
+
+  defp at_start?(%{tracker: tracker}),
+    do: tracker.plies == [] and tracker.raw != nil and tracker.raw == tracker.pos.board
+
+  # The half whose time went down while the other's stood still, between
+  # the clock as it stood and `reading`: `nil` when that is not what the
+  # times say (no earlier time, both moved, neither moved, an hourglass).
+  defp running_by_times(%Clock{} = clock, reading) do
+    down = fn key ->
+      was = Map.get(clock, key)
+      now = Map.get(reading, key)
+      is_integer(was) and is_integer(now) and now < was
+    end
+
+    same = fn key -> Map.get(clock, key) == Map.get(reading, key) end
+
+    cond do
+      not Clock.present?(clock) or clock.hourglass? -> nil
+      down.(:white_ms) and same.(:black_ms) -> :white
+      down.(:black_ms) and same.(:white_ms) -> :black
+      true -> nil
+    end
+  end
+
+  # The first press after a move, before this clock has settled which half
+  # is White's: the half whose time went UP stopped with an increment, so
+  # it is the half of the side that just moved. No more waiting for two
+  # presses that leave the wrong side running (`@mismatch_limit`): on
+  # 2026-12-04 three tables waited many minutes for Black's first reply
+  # with White's time counting down on the results site.
+  #
+  # Read in two steps: which half gained, from the reading against the
+  # clock as it stood (`increment_evidence/2`, before the clock takes the
+  # reading), and whose half that is once the press has let the tracker
+  # accept the move it confirms (`orient_by_increment/3`).
+  defp increment_evidence(%{settled?: true}, _reading), do: nil
+
+  defp increment_evidence(%{clock: clock}, reading) do
+    flag = Map.get(reading, :running, :none)
+
+    up = fn key ->
+      was = Map.get(clock, key)
+      now = Map.get(reading, key)
+      is_integer(was) and is_integer(now) and now > was
+    end
+
+    press? =
+      Clock.present?(clock) and clock.flag in [:white, :black] and flag in [:white, :black] and
+        flag != clock.flag
+
+    case {press?, up.(:white_ms), up.(:black_ms)} do
+      {true, true, false} -> :white
+      {true, false, true} -> :black
+      _none -> nil
+    end
+  end
+
+  defp orient_by_increment(session, nil, events), do: {session, events}
+
+  defp orient_by_increment(session, gained, events) do
+    tracker = session.tracker
+    in_sync? = tracker.plies != [] and tracker.status == :live and tracker.raw == tracker.phys
+
+    cond do
+      not in_sync? ->
+        {session, events}
+
+      gained == other_side(to_move(tracker)) ->
+        {%{session | settled?: true, mismatches: 0}, events}
+
+      true ->
+        from = session.oriented_from
+
+        session = %{
+          session
+          | swapped?: not session.swapped?,
+            clock: swap_clock(session.clock),
+            clock_alarm: nil,
+            mismatches: 0,
+            oriented_from: length(tracker.plies),
+            settled?: true
+        }
+
+        {session, events ++ [{:clock_swapped, from}]}
     end
   end
 
@@ -311,7 +497,8 @@ defmodule Alnasl.Session do
             clock: swap_clock(session.clock),
             clock_alarm: nil,
             mismatches: 0,
-            oriented_from: length(tracker.plies)
+            oriented_from: length(tracker.plies),
+            settled?: true
         }
 
         {session, events ++ [{:clock_swapped, from}]}
@@ -355,7 +542,16 @@ defmodule Alnasl.Session do
   defp to_move(_tracker), do: :white
 
   defp wrap({tracker, events}, session, t, pressed? \\ false) do
-    reading = Clock.read(session.clock, t)
+    # Counted down only on a clock whose times have confirmed which side
+    # runs (`Clock`, `sure?`): before that, the flag may name the waiting
+    # side and a move would carry its opponent's seconds.
+    clock = session.clock
+    reading = Clock.read(clock, t)
+
+    reading =
+      if reading && !reading[:stale] && !clock.sure?,
+        do: %{reading | white_ms: clock.white_ms, black_ms: clock.black_ms},
+        else: reading
 
     events =
       Enum.map(events, fn
@@ -387,14 +583,26 @@ defmodule Alnasl.Session do
 
     alarm =
       cond do
-        not Clock.present?(clock) -> nil
-        not started? and Clock.start_check(clock, to_move) == :ok -> nil
+        not Clock.present?(clock) ->
+          nil
+
+        not started? and Clock.start_check(clock, to_move) == :ok ->
+          nil
+
         # Started there, not pressed over to there: a lever pressed to the
         # wrong side over untouched pieces is a first move the board did
         # not see, and "Move missing?" has that.
-        not started? and at_start? and clock.started not in [nil, to_move] -> clock.running
-        started? and pressed? and clock.running == to_move -> nil
-        true -> session.clock_alarm
+        # A half remembered or guessed, not yet confirmed by the times: the
+        # flag may name the waiting side (a bus clock), so it says nothing.
+        not started? and at_start? and not (session.known? and not session.settled?) and
+            clock.started not in [nil, to_move] ->
+          clock.running
+
+        started? and pressed? and clock.running == to_move ->
+          nil
+
+        true ->
+          session.clock_alarm
       end
 
     cond do
@@ -410,7 +618,7 @@ defmodule Alnasl.Session do
   end
 
   defp check_missing(session, events) do
-    presses = Clock.sure_presses(session.clock)
+    presses = Clock.sure_presses(session.clock) - session.missing_base
     plies = length(session.tracker.plies)
     missing? = Clock.present?(session.clock) and presses >= plies + 2
 

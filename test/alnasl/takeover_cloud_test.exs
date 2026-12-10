@@ -314,20 +314,31 @@ defmodule Alnasl.TakeoverCloudTest do
              |> json_response(401)
     end
 
-    test "one box asking too often is told to wait", %{conn: conn, a: a} do
-      %{key: key} = other_box(a, "One")
+    test "one box asking too often is told to wait", %{a: a} do
+      # The limit counts per clock minute. A burst that straddles the turn
+      # of one is counted in two halves and proves nothing: try again, with
+      # a box that has no count yet.
+      minute = fn -> div(System.system_time(:millisecond), 60_000) end
 
-      statuses =
-        for _ <- 1..241 do
-          build_conn()
-          |> api(key)
-          |> post("/takeover/lease", %{"action" => "standby"})
-          |> Map.get(:status)
-        end
+      burst = fn burst, attempt ->
+        %{key: key} = other_box(a, "Box #{attempt}")
+        started = minute.()
+
+        statuses =
+          for _ <- 1..241 do
+            build_conn()
+            |> api(key)
+            |> post("/takeover/lease", %{"action" => "standby"})
+            |> Map.get(:status)
+          end
+
+        if minute.() == started, do: statuses, else: burst.(burst, attempt + 1)
+      end
+
+      statuses = burst.(burst, 1)
 
       assert Enum.count(statuses, &(&1 == 200)) == 240
       assert List.last(statuses) == 429
-      _ = conn
     end
   end
 end

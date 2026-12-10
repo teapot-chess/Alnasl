@@ -622,6 +622,29 @@ defmodule Alnasl.Games do
   end
 
   @doc """
+  "The game ended here": every move after the first `keep` comes off.
+  `{game, removed}`, `removed` being those moves as they were stored, for
+  `uncut/3` to put back exactly as they were (their marks and clock times
+  included).
+  """
+  def cut(%Game{} = game, keep) when is_integer(keep) and keep >= 0 do
+    current = Jason.decode!(game.plies)
+    {save(game, %{plies: Enum.take(current, keep)}), Enum.drop(current, keep)}
+  end
+
+  @doc """
+  Puts back what `cut/2` took off - only while the game is still where the
+  cut left it: `keep` moves long. `{:ok, game}` or `{:error, :changed}`.
+  """
+  def uncut(%Game{} = game, keep, removed) when is_list(removed) do
+    current = Jason.decode!(game.plies)
+
+    if length(current) == keep,
+      do: {:ok, save(game, %{plies: current ++ removed})},
+      else: {:error, :changed}
+  end
+
+  @doc """
   The board's own memory agrees with the first `upto` plies: those of them
   marked `:guessed` (and `:alone`, which only qualifies a guess) lose the
   mark and are marked `:memory` instead. Returns `{game, count}`, `count`
@@ -897,6 +920,77 @@ defmodule Alnasl.Games do
   end
 
   def reopen(%Game{} = game), do: save(game, %{status: "live", result: nil, finished_at: nil})
+
+  @doc """
+  What a result entered in the pairing program means for the game on the
+  board: `{:played, result}` for a game played to a result (`1-0`,
+  `1/2-1/2`, `0-1`, also unrated), `:unplayed` for every other score - a
+  forfeit, a double forfeit, a half point to one side - and `:open` for
+  none, a game postponed (it is still to be played), or anything the box
+  does not know.
+  """
+  def official_result(raw) when is_binary(raw) do
+    played = String.trim_trailing(raw, "U")
+
+    cond do
+      played in ["1-0", "0-1", "1/2-1/2"] -> {:played, played}
+      raw in ["", "*", "*W", "*B", "bye"] -> :open
+      raw =~ ~r{^(1|0|1/2)-(1|0|1/2)(FF)?U?$} -> :unplayed
+      true -> :open
+    end
+  end
+
+  def official_result(_none), do: :open
+
+  @doc """
+  The pairing program has a result for this game's pairing: the game is
+  closed with it - a forfeit or another score nobody played to as `*` -
+  its moves kept as they are, and the box's own suggestion dropped.
+  """
+  def close_official(%Game{} = game, raw) do
+    save(game, %{
+      status: "finished",
+      result: closing_result(raw),
+      suggestion: nil,
+      official: raw,
+      finished_at: game.finished_at || DateTime.utc_now(:second)
+    })
+  end
+
+  @doc """
+  Is the game finished already as that result closes it? Then only the
+  result there is written down: nothing is sent again.
+  """
+  def closed_as?(%Game{status: "finished", result: result}, raw),
+    do: result == closing_result(raw)
+
+  def closed_as?(_game, _raw), do: false
+
+  defp closing_result(raw) do
+    case official_result(raw) do
+      {:played, result} -> result
+      _unplayed -> "*"
+    end
+  end
+
+  @doc "The pairing program's result is gone again: the game is open as before it."
+  def reopen_official(%Game{} = game),
+    do: save(game, %{status: "live", result: nil, finished_at: nil, official: nil})
+
+  @doc """
+  Was the game still being played: a move on the board in the last
+  `within_ms` (three minutes)?
+  """
+  def being_played?(game, now_ms, within_ms \\ 180_000)
+
+  def being_played?(%Game{status: "live"} = game, now_ms, within_ms) do
+    case game.plies |> Jason.decode!() |> List.last() do
+      %{"at" => at} when is_integer(at) -> now_ms - at <= within_ms
+      _none -> false
+    end
+  end
+
+  def being_played?(_game, _now_ms, _within_ms), do: false
   def suggest(%Game{} = game, result), do: save(game, %{suggestion: result})
   def pause(%Game{} = game, paused?), do: save(game, %{paused: paused?})
 

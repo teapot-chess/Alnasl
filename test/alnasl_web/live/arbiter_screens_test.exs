@@ -86,6 +86,33 @@ defmodule AlnaslWeb.ArbiterScreensTest do
       refute has_element?(view, "#live-wall")
     end
 
+    test "shows each board's clock", %{conn: conn} do
+      board = board_on(3)
+      play_on("FAKE1", board.id, ~w(e4 e5))
+      set_clock("FAKE1", :white, 5_400_000, 5_390_000)
+      eventually(fn -> Boards.snapshot(board.id).clock != nil end)
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+
+      assert has_element?(view, "#{cell(3)} .wall-clocks .clock.running")
+      assert has_element?(view, "#{cell(3)} .wall-clocks", "1:29:50")
+    end
+
+    test "shows the clock of a board with no game, and keeps it current", %{conn: conn} do
+      board = fake_dgt("FAKE1")
+      eventually(fn -> Boards.snapshot(board.id).connected? end)
+      set_clock("FAKE1", {:still, :white}, 5_400_000, 5_390_000)
+      eventually(fn -> Boards.snapshot(board.id).board_clock != nil end)
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+      assert has_element?(view, "#wall-clock-loose-#{board.id}", "1:30:00")
+
+      set_clock("FAKE1", {:still, :white}, 3_600_000, 5_390_000)
+      eventually_html(view, &(&1 =~ "1:00:00"))
+    end
+
     test "hands its boards to the script that sizes them to the window", %{conn: conn} do
       board_on(3)
       {:ok, view, _html} = live(conn, ~p"/")
@@ -124,17 +151,31 @@ defmodule AlnaslWeb.ArbiterScreensTest do
   end
 
   describe "Boards" do
-    test "opens on what is to be sorted out, with the table folded away", %{conn: conn} do
+    test "opens on what is to be sorted out, with the table of boards below", %{conn: conn} do
       board = board_on(3)
       {:ok, view, _html} = live(conn, ~p"/boards")
 
       assert has_element?(view, "#round-checks #readiness-title", "of 1")
-      assert has_element?(view, "#board-list.folded")
+      assert has_element?(view, "#board-list #board-#{board.id}")
+      refute has_element?(view, "#all-boards-toggle")
+      refute has_element?(view, "#phone")
       assert has_element?(view, "#boards-setup #number-by-touch")
+    end
 
-      view |> element("#all-boards-toggle") |> render_click()
-      refute has_element?(view, "#board-list.folded")
-      assert has_element?(view, "#board-#{board.id}")
+    test "boards without a table number are one line, not two each", %{conn: conn} do
+      one = board_on(3)
+      two = fake_dgt("FAKE2", %{round: 1, board_no: 4})
+      {:ok, view, _html} = live(conn, ~p"/boards")
+
+      assert has_element?(view, "#check-unnumbered .sort-no", "2")
+      assert has_element?(view, "#check-unnumbered #sort-number-touch")
+      refute has_element?(view, "#checks-list", "no table number yet.\"")
+      refute has_element?(view, "#checks-list", "feeds no board")
+
+      view |> element("#sort-number-order") |> render_click()
+      refute has_element?(view, "#check-unnumbered")
+      assert Boards.get!(one.id).table_no == 1
+      assert Boards.get!(two.id).table_no == 2
     end
   end
 

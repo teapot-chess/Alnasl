@@ -728,9 +728,19 @@ defmodule Alnasl.BoardServerTest do
         })
 
       eventually(fn -> match?(%{finished?: true}, Boards.snapshot(board.id).player) end, 15_000)
-      # Let the last readings through the board's own process.
-      eventually(fn -> Boards.snapshot(board.id).clock_check == :ok end)
-      eventually(fn -> Boards.snapshot(board.id).clock.running == :black end)
+      # Let the last readings through the board's own process. All of them at
+      # once: "the check is fine" and "Black runs" are both true well before
+      # the end of the recording, and a loaded machine used to look too early.
+      eventually(
+        fn ->
+          match?(
+            %{clock_check: :ok, clock: %{running: :black, black_ms: ms}} when ms <= 5_287_000,
+            Boards.snapshot(board.id)
+          )
+        end,
+        15_000
+      )
+
       snapshot = Boards.snapshot(board.id)
 
       # The pieces: a lone knight, last seen on d2. Never a starting
