@@ -1,6 +1,6 @@
 defmodule AlnaslWeb.NewGameTest do
   @moduledoc """
-  Ending a game on a board and beginning the next: "Finish game" where it
+  Ending a game on a board and beginning the next: "Enter the result" where it
   can be found, "New game on this board", the pieces set up again, and the
   games a board has seen in a round.
 
@@ -217,7 +217,7 @@ defmodule AlnaslWeb.NewGameTest do
       play_on("FAKE1", board.id, ~w(e4 e5))
       {:ok, view, _html} = live(conn, ~p"/round/1")
       assert has_element?(view, "#tile-wrap-3 #tile-3")
-      assert has_element?(view, "#tile-menu-3 summary", "Finish game")
+      assert has_element?(view, "#tile-menu-3 summary", "Enter the result")
 
       view |> element("#tile-result-3-12-12") |> render_click()
       assert %{status: "finished", result: "1/2-1/2"} = Games.get(1, 3)
@@ -227,7 +227,10 @@ defmodule AlnaslWeb.NewGameTest do
 
       view |> element("#tile-new-game-3") |> render_click()
       assert Boards.snapshot(board.id).game_no == 2
-      eventually_html(view, fn _ -> has_element?(view, "#tile-menu-3 summary", "Finish game") end)
+
+      eventually_html(view, fn _ ->
+        has_element?(view, "#tile-menu-3 summary", "Enter the result")
+      end)
     end
 
     test "a board nobody feeds has no next game to begin", %{conn: conn} do

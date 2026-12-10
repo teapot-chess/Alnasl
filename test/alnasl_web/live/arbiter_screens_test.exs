@@ -28,7 +28,10 @@ defmodule AlnaslWeb.ArbiterScreensTest do
 
   describe "Live" do
     test "a quiet hall says that nothing needs anybody", %{conn: conn} do
-      board = board_on(3)
+      # A ready hall: board 1, the only one, numbered. (With the round not
+      # ready, the readiness badge says what is missing instead.)
+      board = board_on(1)
+      {:ok, _} = Alnasl.Tables.set_table(board, 1)
       play_on("FAKE1", board.id, ~w(e4 e5))
       {:ok, view, _html} = live(conn, ~p"/")
 
