@@ -19,6 +19,11 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-10
+
+- [Security] **Phoenix 1.8.18** (EEF-CVE-2026-121807, HIGH: a crafted socket message could make the server decode its way into using far too much memory). Fixed the day it was announced.
+- [Security] **Phoenix LiveView 1.2.16** (EEF-CVE-2026-144442, cross-site scripting through `dynamic_tag/1`'s tag name). Alnasl never calls `dynamic_tag/1`, so the hole did not apply; updated anyway.
+
 ## [0.33.1] - 2026-12-05
 
 - [Fix] **"Boards now" shows the clocks.** It showed every board exactly as it stood and not one clock, which is half of how a board stands. Both times are under each diagram now, the running one filled in, for boards with a game and without.
