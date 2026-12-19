@@ -65,6 +65,7 @@
       "opens_at": "2026-02-01T08:00:00Z",
       "closes_at": "2026-02-28T22:00:00Z",
       "max_players": 60,
+      "club_only": { "number": 436, "name": "Blankenberge" },
       "taken": 4,
       "list_public": true,
       "fee": { "amount": "12.50", "currency": "EUR", "note": "Free for juniors" },
