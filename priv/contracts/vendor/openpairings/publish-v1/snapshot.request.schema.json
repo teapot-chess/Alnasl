@@ -396,6 +396,15 @@
             "closes_at": { "description": "ISO 8601 instant, UTC.", "$ref": "#/definitions/nullableString" },
             "max_players": { "$ref": "#/definitions/nullableInteger" },
             "taken": { "$ref": "#/definitions/nullableInteger" },
+            "club_only": {
+              "description": "Added 2026-12-11. The form is for members of this KBSB/FRBE club only. Absent means anybody may enter. The results site holds no member list: it asks for a national or FIDE ID and the arbiter's app checks it.",
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "number": { "description": "The club number.", "type": "integer", "minimum": 1 },
+                "name": { "description": "The club's name, when the sender knows it.", "type": "string" }
+              }
+            },
             "list_public": { "type": "boolean" },
             "fee": {
               "type": "object",
@@ -822,7 +831,12 @@
         "games": { "type": "integer" },
         "points": { "type": "number" },
         "percentage": { "type": ["number", "null"] },
-        "performance": { "$ref": "#/definitions/nullableInteger" }
+        "performance": { "$ref": "#/definitions/nullableInteger" },
+        "prize_rank": {
+          "description": "Revision 9, `board_records` only: the row's place on its board under the tournament's own tie-breaks for individual prizes. Absent when it set none.",
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
       }
     }
   }
