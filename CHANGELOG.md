@@ -21,6 +21,7 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 - [Feature] **State time-travel scrubber in the Debug Workbench.** Every `BoardServer` debug log event now captures a lightweight runtime board snapshot (raw 64-square sensor frame, tracker state, FEN, diffs, sensor flags, and clocks). The Debug tab adds a timeline scrubber (`|◀`, `◀`, slider, `▶`, `Live ▶|`) that steps through either captured `BoardLog` events or game plies, updating the 8×8 matrix, wire vectors, and telemetry cards for the selected historical state; clicking any log line jumps straight to that state.
 - [Change] **Compact side-by-side 8×8 sensor matrix.** Replaced the oversized full-width 8×8 matrix with a compact square grid (~245 px) using outer rank/file axis labels alongside the frame details and copyable FEN/64-square vectors.
+- [Fix] **Single Advanced mode switch.** Removed the duplicate Advanced mode switch from the account popover so the sidebar footer switch is the sole desktop toggle (with the mobile More menu acting as a two-way toggle on narrow screens).
 
 ## [0.36.1] - 2026-12-20
 
