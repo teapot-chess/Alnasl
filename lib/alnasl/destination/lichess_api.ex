@@ -38,8 +38,14 @@ defmodule Alnasl.Destination.LichessApi do
 
   def base do
     case Settings.get("lichess_url") do
-      url when is_binary(url) and url != "" -> String.trim_trailing(url, "/")
-      _default -> @default_base
+      url when is_binary(url) ->
+        case url |> String.trim() |> String.trim_trailing("/") do
+          "" -> @default_base
+          trimmed -> trimmed
+        end
+
+      _default ->
+        @default_base
     end
   end
 
@@ -63,8 +69,8 @@ defmodule Alnasl.Destination.LichessApi do
   `/edit` behind it). `{:ok, id}` or `:error`. A round id is eight letters
   and digits.
   """
-  def parse_round(text) do
-    text = String.trim(text || "")
+  def parse_round(text) when is_binary(text) do
+    text = String.trim(text)
 
     segments =
       case URI.parse(text) do
@@ -80,6 +86,8 @@ defmodule Alnasl.Destination.LichessApi do
       nil -> :error
     end
   end
+
+  def parse_round(_other), do: :error
 
   @doc """
   Pushes `pgn` (one or more games) to the round. Returns
@@ -138,7 +146,7 @@ defmodule Alnasl.Destination.LichessApi do
         {:error, :no_token}
       else
         case Req.get(request(url: account_url(base), headers: [bearer(token)])) do
-          {:ok, %{status: 200, body: %{"username" => name}}} -> {:ok, name}
+          {:ok, %{status: 200, body: %{"username" => name}}} when is_binary(name) -> {:ok, name}
           {:ok, %{status: 200}} -> {:ok, nil}
           {:ok, %{status: 401}} -> {:error, :token_refused}
           {:ok, %{status: 429}} -> {:error, :rate_limited}
@@ -166,7 +174,7 @@ defmodule Alnasl.Destination.LichessApi do
 
     with {:ok, %{status: 200, body: %{} = body}} <- Req.post(request),
          %{"scopes" => scopes} when is_binary(scopes) <- body[token] do
-      if "study:write" in String.split(scopes, ","),
+      if "study:write" in (scopes |> String.split(",") |> Enum.map(&String.trim/1)),
         do: {:ok, scopes},
         else: {:error, {:scope_missing, scopes}}
     else
@@ -179,7 +187,8 @@ defmodule Alnasl.Destination.LichessApi do
 
     case Req.get(request(url: round_url(base, round_id), headers: headers)) do
       {:ok, %{status: 200, body: %{} = body}} ->
-        {:ok, %{round: get_in(body, ["round", "name"]), tour: get_in(body, ["tour", "name"])}}
+        {:ok,
+         %{round: nested_string(body, "round", "name"), tour: nested_string(body, "tour", "name")}}
 
       {:ok, %{status: 200}} ->
         :unknown
@@ -208,10 +217,18 @@ defmodule Alnasl.Destination.LichessApi do
   defp message(text) when is_binary(text), do: String.slice(text, 0, 300)
   defp message(_other), do: nil
 
+  defp nested_string(map, outer, inner) do
+    case map[outer] do
+      %{^inner => val} when is_binary(val) -> val
+      _other -> nil
+    end
+  end
+
   defp retry_after(response) do
     with [value | _] <- Req.Response.get_header(response, "retry-after"),
-         {seconds, _} <- Integer.parse(value) do
-      seconds * 1000
+         {seconds, ""} <- Integer.parse(String.trim(value)),
+         true <- seconds > 0 do
+      min(seconds, 3_600) * 1000
     else
       _none -> nil
     end

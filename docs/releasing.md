@@ -67,7 +67,7 @@ find them stays on its version for ever without saying why.
 | `rel/windows/launcher.c` | `Alnasl.exe`: starts the release, opens the browser, is the stop button, applies an update |
 | `rel/windows/build_launcher.ps1` | compiles it with `zig cc` (run by `mix release`) |
 | `rel/windows/build_installer.ps1` | `vpk pack`, with the checks that keep data out of harm's way |
-| `rel/windows/build_icon.py` | draws `Alnasl.ico` from the mark; run by hand when the mark changes |
+| `rel/windows/build_icon.exs` | draws `Alnasl.ico` and `Alnasl-icon.png` from the mark; run by hand when the mark changes |
 | `rel/linux/install.sh`, `update.sh`, `uninstall.sh` | the Linux installation |
 | `rel/linux/alnasl.service`, `alnasl-update.path`, `alnasl-update.service` | the service, and the root-owned updater a page can ask but not command |
 | `rel/macos/build_app.sh`, `launcher.sh`, `Info.plist` | `Alnasl.app` around the release: its launcher (status window, Stop), the checks that it links nothing but the system |

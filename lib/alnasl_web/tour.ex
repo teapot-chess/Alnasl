@@ -230,7 +230,7 @@ defmodule AlnaslWeb.Tour do
         path: "/outbox",
         anchor: ["#link-panel"],
         fallback: [],
-        title: gettext("Results"),
+        title: gettext("Delivery"),
         body:
           gettext(
             "What went to the results site and OpenPairings, and what is waiting. Without internet nothing is lost: it waits here and goes out in order."

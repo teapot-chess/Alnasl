@@ -111,7 +111,7 @@ if [ "$bundle_swift" = 1 ]; then
 fi
 
 # The Dock icon, from rel/macos/Alnasl-icon.png: 1024px, drawn by
-# rel/windows/build_icon.py from priv/logo/mark.svg with Apple's margin
+# rel/windows/build_icon.exs from priv/logo/mark.svg with Apple's margin
 # (an 824px tile centred on a transparent canvas). Converting the .ico gave
 # a blurry, edge-to-edge square. Cosmetic: a failure leaves Finder's
 # generic icon and a warning, not a failed build.

@@ -1087,6 +1087,53 @@ defmodule AlnaslWeb.RoundLive do
         >
           {gettext("Boards now")}
         </.button>
+        <details
+          :if={@sections != []}
+          id="pgn-menu"
+          class="view-menu pgn-menu"
+          phx-mounted={JS.ignore_attributes("open")}
+          phx-click-away={JS.remove_attribute("open", to: "#pgn-menu")}
+          phx-window-keydown={JS.remove_attribute("open", to: "#pgn-menu")}
+          phx-key="Escape"
+        >
+          <summary class="btn small">
+            <.icon name="pgn" /> {gettext("PGN")}
+            <.icon name="chevron" />
+          </summary>
+
+          <div class="view-panel pgn-panel">
+            <%= if match?([_one], @sections) do %>
+              <% one = hd(@sections) %>
+              <a
+                id="pgn-download-round"
+                href={Scope.round_file(one.tid, one.round)}
+                download
+                class="menu-item"
+              >
+                <.icon name="pgn" />
+                <span>{gettext("Download round %{n} PGN", n: one.round)}</span>
+              </a>
+              <a
+                id="pgn-download-tournament"
+                href={Scope.tournament_file(one.tid)}
+                download
+                class="menu-item"
+              >
+                <.icon name="pgn" />
+                <span>{gettext("Download tournament PGN")}</span>
+              </a>
+              <.link id="pgn-attach-link" navigate={~p"/pgn"} class="menu-item menu-foot">
+                <.icon name="send" />
+                <span>{gettext("Attach PGN...")}</span>
+              </.link>
+            <% else %>
+              <.link id="pgn-attach-link" navigate={~p"/pgn"} class="menu-item">
+                <.icon name="pgn" />
+                <span>{gettext("Attach or export PGN...")}</span>
+              </.link>
+            <% end %>
+          </div>
+        </details>
         <%!-- How the page looks and where else it can be seen: set once, then
         out of the way. --%>
         <details

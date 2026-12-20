@@ -73,6 +73,7 @@ defmodule AlnaslWeb.Layouts do
       |> assign(:waiting, waiting(assigns))
       |> assign(:simple?, Mode.simple?(assigns.scope))
       |> assign(:full_only?, Mode.hidden?(assigns.scope, assigns.path))
+      |> assign(:status_summary, status_summary(assigns.hall, assigns.link))
 
     ~H"""
     <a class="skip" href="#main">{gettext("Skip to the page")}</a>
@@ -80,8 +81,12 @@ defmodule AlnaslWeb.Layouts do
       <aside class="rail" id="rail">
         <.link navigate={~p"/"} class="brand" id="brand">
           <.logo />
-          <div>
-            <b>Alnasl</b> <span id="brand-edition">{edition_name(@box)}</span>
+          <div class="brand-text">
+            <span class="brand-row">
+              <b>Alnasl</b>
+              <span class="brand-vsn">v{app_version()}</span>
+            </span>
+            <span id="brand-edition">{edition_name(@box)}</span>
           </div>
         </.link>
         <.hall_picker scope={@scope} hall={@hall} path={@path} />
@@ -105,27 +110,57 @@ defmodule AlnaslWeb.Layouts do
               {item.label}
             </.nav_item>
           </div>
+        </nav>
+
+        <div class="rail-foot">
           <button
             :if={@simple?}
             id="nav-show-everything"
             type="button"
-            class="nav-mode"
+            class="rail-mode"
+            role="switch"
+            aria-checked="false"
             phx-click="ui_mode"
             phx-value-mode="full"
           >
-            <.icon name="more" /> <span>{gettext("Show advanced features")}</span>
+            <span>{gettext("Advanced mode")}</span>
+            <span class="rail-mode-track" aria-hidden="true"></span>
           </button>
-        </nav>
 
-        <div class="rail-foot">
-          <.account_menu scope={@scope} locale={@locale} path={@path} simple?={@simple?} />
+          <button
+            :if={!@simple?}
+            id="nav-standard-mode"
+            type="button"
+            class="rail-mode"
+            role="switch"
+            aria-checked="true"
+            phx-click="ui_mode"
+            phx-value-mode="simple"
+          >
+            <span>{gettext("Advanced mode")}</span>
+            <span class="rail-mode-track" aria-hidden="true"></span>
+          </button>
+
+          <div class="rail-foot-row">
+            <.account_menu scope={@scope} locale={@locale} path={@path} simple?={@simple?} />
+            <.link
+              navigate={~p"/help"}
+              id="nav-help"
+              class="rail-help"
+              aria-current={if @nav == :help, do: "page"}
+              title={gettext("Manual")}
+              aria-label={gettext("Manual")}
+            >
+              <.icon name="help" />
+            </.link>
+          </div>
         </div>
       </aside>
 
       <div class="main">
         <div :if={@notices != []} id="notices" class="notices">
           <.notice
-            :for={key <- Enum.take(@notices, 2)}
+            :for={key <- Enum.take(@notices, 1)}
             key={key}
             link={@link}
             update={@update}
@@ -133,7 +168,7 @@ defmodule AlnaslWeb.Layouts do
             nav={@nav}
             simple?={@simple?}
           />
-          <%= if length(@notices) > 2 do %>
+          <%= if length(@notices) > 1 do %>
             <button
               id="more-notices-button"
               type="button"
@@ -147,13 +182,13 @@ defmodule AlnaslWeb.Layouts do
             >
               <.icon name="chevron" />
               <span>
-                {ngettext("%{count} more notice", "%{count} more notices", length(@notices) - 2)}
+                {ngettext("%{count} more notice", "%{count} more notices", length(@notices) - 1)}
               </span>
             </button>
 
             <div id="more-notices" hidden>
               <.notice
-                :for={key <- Enum.drop(@notices, 2)}
+                :for={key <- Enum.drop(@notices, 1)}
                 key={key}
                 link={@link}
                 update={@update}
@@ -183,55 +218,80 @@ defmodule AlnaslWeb.Layouts do
                 {@hall.takeover.text}
               </.badge>
             </.link>
-            <%= if @hall && is_list(@hall.heads) do %>
-              <%= for head <- @hall.heads do %>
-                <%!-- In simple mode a badge whose page is full mode's is only a badge. --%>
-                <%= if @simple? and Mode.full_only?(head.to) do %>
-                  <span id={head.id} class="head-link">
-                    <.badge tone={head.tone} icon={head.icon}>{head.text}</.badge>
-                  </span>
-                <% else %>
-                  <.link id={head.id} navigate={head.to} class="head-link">
-                    <.badge tone={head.tone} icon={head.icon}>{head.text}</.badge>
-                  </.link>
-                <% end %>
-              <% end %>
 
-              <a
-                :for={head <- @hall.heads}
-                :if={head[:open]}
-                id={head.id <> "-open"}
-                href={head.open}
-                target="_blank"
-                rel="noopener"
-                class="head-open"
-                title={gettext("Open the live boards on the results site")}
+            <div
+              id="status-menu"
+              class="menu status-menu"
+              phx-click-away={close_menu("status-menu")}
+              data-close={close_menu("status-menu")}
+            >
+              <button
+                id="status-menu-button"
+                type="button"
+                class={["status-pill", @status_summary.tone]}
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="status-menu-menu"
+                phx-click={toggle_menu("status-menu")}
               >
-                <span class="head-open-text">{gettext("Live boards")}</span> <.icon name="external" />
-              </a>
-            <% else %>
-              <%!-- "Not set up" is a step to take, so it leads to the wizard that
-              takes it, in simple mode too; the other states lead to the queue. --%>
-              <.link
-                :if={@link.state == :unconfigured}
-                id="head-setup"
-                navigate={~p"/setup"}
-                class="head-link"
-                title={gettext("Set up where the results go")}
-              >
-                <.link_state link={@link} />
-              </.link>
-              <span :if={@simple? and @link.state != :unconfigured} class="head-link">
-                <.link_state link={@link} />
-              </span>
-              <.link
-                :if={!@simple? and @link.state != :unconfigured}
-                navigate={~p"/outbox"}
-                class="head-link"
-              >
-                <.link_state link={@link} />
-              </.link>
-            <% end %>
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="status-pill-text">{@status_summary.text}</span>
+                <.icon name="chevron" />
+              </button>
+
+              <div id="status-menu-menu" class="menu-panel status-popover" hidden>
+                <span class="menu-label">{gettext("Connections")}</span>
+                <%= if @hall && is_list(@hall.heads) do %>
+                  <div :for={head <- @hall.heads} class="status-row">
+                    <%!-- In simple mode a badge whose page is full mode's is only a badge. --%>
+                    <%= if @simple? and Mode.full_only?(head.to) do %>
+                      <span id={head.id} class="head-link">
+                        <.badge tone={head.tone} icon={head.icon}>{head.text}</.badge>
+                      </span>
+                    <% else %>
+                      <.link id={head.id} navigate={head.to} class="head-link">
+                        <.badge tone={head.tone} icon={head.icon}>{head.text}</.badge>
+                      </.link>
+                    <% end %>
+
+                    <a
+                      :if={head[:open]}
+                      id={head.id <> "-open"}
+                      href={head.open}
+                      target="_blank"
+                      rel="noopener"
+                      class="head-open"
+                      title={gettext("Open the live boards on the results site")}
+                    >
+                      <span class="head-open-text">{gettext("Live boards")}</span>
+                      <.icon name="external" />
+                    </a>
+                  </div>
+                <% else %>
+                  <div class="status-row">
+                    <.link
+                      :if={@link.state == :unconfigured}
+                      id="head-setup"
+                      navigate={~p"/setup"}
+                      class="head-link"
+                      title={gettext("Set up where the results go")}
+                    >
+                      <.link_state link={@link} />
+                    </.link>
+                    <span :if={@simple? and @link.state != :unconfigured} class="head-link">
+                      <.link_state link={@link} />
+                    </span>
+                    <.link
+                      :if={!@simple? and @link.state != :unconfigured}
+                      navigate={~p"/outbox"}
+                      class="head-link"
+                    >
+                      <.link_state link={@link} />
+                    </.link>
+                  </div>
+                <% end %>
+              </div>
+            </div>
           </span>
         </header>
 
@@ -250,6 +310,66 @@ defmodule AlnaslWeb.Layouts do
     """
   end
 
+  defp app_version do
+    case Application.spec(:alnasl, :vsn) do
+      nil -> "dev"
+      vsn -> to_string(vsn)
+    end
+  end
+
+  # Compact summary for the unified header status pill.
+  defp status_summary(%{heads: heads}, _link) when is_list(heads) and heads != [] do
+    tones = Enum.map(heads, & &1.tone)
+    bads = Enum.count(tones, &(&1 == "bad"))
+    warns = Enum.count(tones, &(&1 == "warn"))
+
+    cond do
+      bads > 0 ->
+        %{
+          tone: "bad",
+          text: ngettext("%{count} connection error", "%{count} connection errors", bads)
+        }
+
+      warns > 0 ->
+        %{
+          tone: "warn",
+          text: ngettext("%{count} warning", "%{count} warnings", warns)
+        }
+
+      Enum.all?(tones, &(&1 == "ok")) ->
+        %{tone: "ok", text: gettext("All systems OK")}
+
+      true ->
+        %{tone: nil, text: gettext("Connections")}
+    end
+  end
+
+  defp status_summary(_hall, link) do
+    case link.state do
+      :connected ->
+        %{tone: "ok", text: gettext("Connected")}
+
+      :offline ->
+        %{tone: "warn", text: gettext("Offline, %{count} waiting", count: link.pending)}
+
+      :blocked ->
+        %{tone: "bad", text: gettext("Refused")}
+
+      :unconfigured ->
+        %{tone: nil, text: gettext("Not set up")}
+
+      :disabled ->
+        %{tone: nil, text: gettext("Switched off")}
+
+      _idle ->
+        if link.pending > 0 do
+          %{tone: nil, text: gettext("%{count} waiting", count: link.pending)}
+        else
+          %{tone: "ok", text: gettext("Ready")}
+        end
+    end
+  end
+
   # The box's name under the logo, or "server" on the hosted copy: there is
   # no box to name there.
   defp edition_name(box) do
@@ -266,44 +386,49 @@ defmodule AlnaslWeb.Layouts do
   defp waiting(%{link: %{pending: n}}) when is_integer(n), do: n
   defp waiting(_assigns), do: 0
 
-  # The places, in their groups: `{id, label, [item]}`. Help stands alone,
-  # at the end, without a heading. In simple mode the places that are full
-  # mode's are left out (`AlnaslWeb.Mode`), and a group left empty with them.
+  # The places, in two crisp groups: core workflow ("play") and, in Advanced
+  # mode, "tools" (Diagnostics & Tools). Help lives in the rail footer on desk
+  # and in the More sheet on a phone.
   defp groups(alarms, waiting, scope) do
     simple? = Mode.simple?(scope)
 
-    for {group, label, items} <- all_groups(alarms, waiting, scope),
-        items = Enum.reject(items, &(simple? and Mode.full_only?(&1.to))),
-        items != [],
-        do: {group, label, items}
+    core =
+      [
+        item(:round, ~p"/", "round", gettext("Live"), alarms),
+        item(:boards, ~p"/boards", "boards", gettext("Boards")),
+        item(:setup, ~p"/setup", "setup", gettext("Setup"))
+      ] ++
+        if(not simple? or show_halls?(scope),
+          do: [item(:halls, ~p"/halls", "hall", gettext("Halls"))],
+          else: []
+        )
+
+    if simple? do
+      [{"play", gettext("Play"), core}]
+    else
+      tools =
+        [
+          item(:outbox, ~p"/outbox", "outbox", gettext("Delivery"), waiting),
+          item(:pgn, ~p"/pgn", "pgn", gettext("Games")),
+          item(:log, ~p"/log", "log", gettext("Log")),
+          item(:recordings, ~p"/recordings", "recordings", gettext("Recordings"))
+        ] ++
+          spare_item() ++
+          fair_play_item(scope) ++
+          support_item(scope) ++
+          system_item(scope)
+
+      [
+        {"play", gettext("Play"), core},
+        {"tools", gettext("Diagnostics & Tools"), tools}
+      ]
+    end
   end
 
-  defp all_groups(alarms, waiting, scope) do
-    [
-      {"play", gettext("Play"),
-       [
-         item(:round, ~p"/", "round", gettext("Live"), alarms),
-         item(:boards, ~p"/boards", "boards", gettext("Boards")),
-         item(:pgn, ~p"/pgn", "pgn", gettext("Games"))
-       ]},
-      {"send", gettext("Send"),
-       [item(:outbox, ~p"/outbox", "outbox", gettext("Results"), waiting)]},
-      {"manage", gettext("Manage"),
-       [
-         item(:halls, ~p"/halls", "hall", gettext("Halls")),
-         item(:setup, ~p"/setup", "setup", gettext("Setup"))
-       ] ++
-         spare_item() ++
-         fair_play_item(scope) ++
-         support_item(scope) ++
-         system_item(scope)},
-      {"back", gettext("Look back"),
-       [
-         item(:log, ~p"/log", "log", gettext("Log")),
-         item(:recordings, ~p"/recordings", "recordings", gettext("Recordings"))
-       ]},
-      {"help", nil, [item(:help, ~p"/help", "help", gettext("Help"))]}
-    ]
+  defp show_halls?(scope) do
+    Alnasl.edition() == :server or
+      Alnasl.Accounts.login_required?() or
+      match?(%{halls: [_, _ | _]}, scope)
   end
 
   # A box's line to its hall in the cloud and its spare (`Alnasl.Takeover`).
@@ -343,10 +468,8 @@ defmodule AlnaslWeb.Layouts do
   defp item(key, to, icon, label, count \\ 0),
     do: %{key: key, to: to, icon: icon, label: label, count: count}
 
-  # The tab bar keeps the places in reach of a thumb; More has the rest.
-  # Full mode has three; simple mode two, because Results is full mode's
-  # (`AlnaslWeb.Mode`) and a tab for a page that only says so is a tab too many.
-  @tabs %{full: [:round, :boards, :outbox], simple: [:round, :boards]}
+  # The tab bar keeps the main places in reach of a thumb; More has the rest.
+  @tabs %{full: [:round, :boards, :outbox], simple: [:round, :boards, :setup]}
 
   attr :nav, :atom, required: true
   attr :alarms, :integer, default: 0
@@ -355,7 +478,8 @@ defmodule AlnaslWeb.Layouts do
 
   defp tab_bar(assigns) do
     items =
-      assigns.alarms |> groups(assigns.waiting, assigns.scope) |> Enum.flat_map(&elem(&1, 2))
+      (assigns.alarms |> groups(assigns.waiting, assigns.scope) |> Enum.flat_map(&elem(&1, 2))) ++
+        [item(:help, ~p"/help", "help", gettext("Manual"))]
 
     keys = if Mode.simple?(assigns.scope), do: @tabs.simple, else: @tabs.full
 
@@ -420,7 +544,7 @@ defmodule AlnaslWeb.Layouts do
             class="menu-item"
             phx-click={close_menu("tab-more") |> JS.push("ui_mode", value: %{mode: "full"})}
           >
-            <.icon name="more" /> <span>{gettext("Show advanced features")}</span>
+            <.icon name="more" /> <span>{gettext("Advanced mode")}</span>
           </button>
         </div>
       </div>
@@ -779,12 +903,12 @@ defmodule AlnaslWeb.Layouts do
             }
           >
             <span class="mode-switch-text">
-              <b>{gettext("Show advanced features")}</b>
+              <b>{gettext("Advanced mode")}</b>
               <span class="hint">
                 <%= if @simple? do %>
-                  {gettext("Off: simple mode, the basics only.")}
+                  {gettext("Off: standard mode, essentials only.")}
                 <% else %>
-                  {gettext("On: every page is in the menu.")}
+                  {gettext("On: diagnostics and extra tools shown.")}
                 <% end %>
               </span>
             </span>
@@ -882,15 +1006,15 @@ defmodule AlnaslWeb.Layouts do
     ~H"""
     <section id="full-mode-notice" class="panel full-mode-notice" aria-labelledby="full-mode-title">
       <div class="empty">
-        <b id="full-mode-title">{gettext("This page is part of full mode")}</b>
+        <b id="full-mode-title">{gettext("This page is in Advanced mode")}</b>
         <p>
           {gettext(
-            "Simple mode keeps to the basics: the live boards, the boards themselves, the round and the manual. This page is one of the tools beyond those. Nothing on it is lost; it is only out of the menu."
+            "Standard mode keeps to the essentials: live boards, table setup, tournament connections and publishing. This page is one of the diagnostic tools beyond those. Nothing on it is lost; it is only out of the menu."
           )}
         </p>
         <p class="hint">
           {gettext(
-            "Switch back to simple mode whenever you like: Show advanced features, in the account menu."
+            "Switch back to Standard mode whenever you like using the Advanced mode toggle in the sidebar or account menu."
           )}
         </p>
 
@@ -901,7 +1025,7 @@ defmodule AlnaslWeb.Layouts do
             phx-click="ui_mode"
             phx-value-mode="full"
           >
-            {gettext("Show advanced features")}
+            {gettext("Switch to Advanced mode")}
           </.button>
 
           <.button id="full-mode-back" navigate={~p"/"}>{gettext("Back to the live boards")}</.button>

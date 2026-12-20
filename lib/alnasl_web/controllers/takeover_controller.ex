@@ -79,12 +79,16 @@ defmodule AlnaslWeb.TakeoverController do
 
   # --- the lease ---------------------------------------------------------------------
 
+  @max_int64 9_223_372_036_854_775_807
+
   def lease(conn, %{"action" => action} = params)
       when action in ~w(claim standby take_over release) do
     box = conn.assigns.box
 
     with {:ok, epoch} <- epoch(params["epoch"]) do
-      if is_integer(params["queued"]), do: Cloud.report(box, params["queued"])
+      if is_integer(params["queued"]) and params["queued"] in 0..@max_int64,
+        do: Cloud.report(box, params["queued"])
+
       lease(conn, action, box, epoch, params)
     else
       :error -> error(conn, 422, "bad_request")
@@ -154,7 +158,7 @@ defmodule AlnaslWeb.TakeoverController do
   def restore(conn, params) do
     box = conn.assigns.box
 
-    with {epoch, ""} <- Integer.parse(to_string(params["epoch"])),
+    with {:ok, epoch} <- parse_non_neg_int(params["epoch"]),
          {:ok, after_id} <- after_id(params["after"]),
          {:ok, page} <- Cloud.restore(box, epoch, after_id) do
       json(conn, page)
@@ -167,17 +171,20 @@ defmodule AlnaslWeb.TakeoverController do
   # --- helpers ---------------------------------------------------------------------
 
   defp epoch(nil), do: {:ok, nil}
-  defp epoch(epoch) when is_integer(epoch) and epoch >= 0, do: {:ok, epoch}
+  defp epoch(epoch) when is_integer(epoch) and epoch in 0..@max_int64, do: {:ok, epoch}
   defp epoch(_other), do: :error
 
   defp after_id(nil), do: {:ok, nil}
+  defp after_id(text), do: parse_non_neg_int(text)
 
-  defp after_id(text) do
-    case Integer.parse(to_string(text)) do
-      {n, ""} when n >= 0 -> {:ok, n}
+  defp parse_non_neg_int(value) when is_binary(value) do
+    case Integer.parse(value) do
+      {n, ""} when n in 0..@max_int64 -> {:ok, n}
       _bad -> :error
     end
   end
+
+  defp parse_non_neg_int(_other), do: :error
 
   defp small?(state) do
     case Jason.encode(state) do

@@ -21,14 +21,14 @@ and get out of the menu.
 
 | Page | Why |
 | --- | --- |
-| Live (`/`, `/round/..`, `/t/..`) and a board's page | The boards and the games, live; the round buttons say which round is on |
+| Live (`/`, `/round/..`, `/t/..`) and a board's page | The boards and the games, live; the round buttons say which round is on; a compact `PGN` menu exports round/tournament PGN or opens `/pgn` |
 | Boards (`/boards`) | Connecting and checking boards: what is plugged in, table numbers, "Ready for round N?" |
 | The numbering run (`/boards/number`) | Touch the boards in table order and each gets its number. This is how boards get connected to tables, so it counts as connecting boards even though it lives in the walk module (`WalkLive`); the setup wizard sends people there |
-| Halls (`/halls`, its tabs) | On the server boards arrive through bridges, which are a hall's tab; an account in no hall is sent to `/halls` and must find it |
-| Setup: wizard, Tournaments, Connections, Updates (a box) | What gets a tournament onto the boards; Updates because the new-version notice links there and a box that cannot update is a support call |
+| Halls (`/halls`, its tabs) | Shown in the rail on a server, with accounts, or when multiple halls exist; on a single-hall open box it stays reachable by URL and in Advanced mode |
+| Setup: wizard, Tournaments, Connections, Publishing, Phone & Access, Updates (a box) | Everything needed to connect a tournament, publish to a results site or Lichess, share phone access, and keep the box updated |
 | Cloud and spare (`/spare`, a box) | When the box dies the arbiter needs Take over on the spare, not a switch to find it first; the status line in the bar links there (docs/takeover.md) |
-| Help | The manual |
-| The frame | Hall picker, account menu (language, colour theme, sign out, the switch), the connection badges, the notices |
+| Manual (`/help`) | Compact footer utility link in the rail and in More on a phone |
+| The frame | Hall picker, account menu (language, colour theme, screen size, sign out, Advanced mode switch), unified status pill popover, notices (one shown, rest folded) |
 
 "Where the results go" is shown by the badges in the bar (pairing program,
 results site) and the offline notice. In simple mode the results badge is a
@@ -38,13 +38,12 @@ badge, not a link: the outbox it led to is full mode's.
 
 | Page | Why it waits for full mode |
 | --- | --- |
-| Games (`/pgn`) | Reading, attaching and comparing PGN is a repair tool, not part of a round that runs |
-| Results (`/outbox`) | The queue, its destinations and switches. The badges already say whether results arrive |
+| Delivery (`/outbox`) | The delivery queue, its destinations and switches. The status pill already says whether results arrive |
 | Log, Recordings | Looking back at what happened, for whoever investigates |
 | Finding a board on a phone (`/boards/find`) | The walk through the hall with a phone; the Boards page's own "Show me" stays |
-| Fair play (`/fair-play`, `/halls/:id/fair-play`) | Screening is the hall owner's specialist tool. Its owner-only rule (`Alnasl.FairPlay.Access`) is untouched: simple mode only takes it out of the menu, it never lets anybody in |
+| Fair play (`/fair-play`, `/halls/:id/fair-play`) | Screening is the hall owner's specialist tool. Its owner-only rule (`Alnasl.FairPlay.Access`) is untouched: standard mode only takes it out of the menu, it never lets anybody in |
 | Support (`/support`) | For the support admins of a server |
-| Setup: Results and Lichess, This box / This server, Access, Advanced | The own hall's results page and Lichess, the box's name and default language, the PIN and hall network, the tracker |
+| Setup: This box / This server, Tracker | Machine identity, default language, capture limits, and tracker timing tuning |
 | Theme packs | Installed packs are left out of the colour picker; the six built-in themes stay. A pack chosen earlier keeps working |
 | The tour's steps on hidden pages | The tour walks what is in the menu |
 

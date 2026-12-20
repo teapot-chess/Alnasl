@@ -161,16 +161,16 @@ defmodule AlnaslWeb.SetupLive do
       %{key: :wizard, slug: "wizard", label: gettext("Setup wizard")},
       %{key: :tournaments, slug: "tournaments", label: gettext("Tournaments")},
       %{key: :connections, slug: "connections", label: gettext("Connections")},
-      a.own_hall? && %{key: :results, slug: "results", label: gettext("Results and Lichess")},
+      a.own_hall? && %{key: :results, slug: "results", label: gettext("Publishing")},
+      not a.server? && %{key: :access, slug: "access", label: gettext("Phone & Access")},
+      (a.box_admin? and not a.server?) &&
+        %{key: :updates, slug: "updates", label: gettext("Updates")},
       %{
         key: :this_box,
         slug: "this-box",
         label: if(a.server?, do: gettext("This server"), else: gettext("This box"))
       },
-      not a.server? && %{key: :access, slug: "access", label: gettext("Access")},
-      (a.box_admin? and not a.server?) &&
-        %{key: :updates, slug: "updates", label: gettext("Updates")},
-      a.box_admin? && %{key: :advanced, slug: "advanced", label: gettext("Advanced")}
+      a.box_admin? && %{key: :advanced, slug: "advanced", label: gettext("Tracker")}
     ]
     |> Enum.filter(& &1)
   end
@@ -2008,10 +2008,15 @@ defmodule AlnaslWeb.SetupLive do
     assigns =
       assign(assigns,
         groups: tournament_groups(assigns),
-        # Simple mode lists the basic sections only; the others still open by
-        # their address, where the frame offers the switch (`AlnaslWeb.Mode`).
+        # Standard mode lists the essential sections; once the wizard is
+        # complete it moves out of the tab strip into a header action button.
         sections:
-          Enum.filter(sections(assigns), &AlnaslWeb.Mode.section?(assigns.current_scope, &1.slug)),
+          assigns
+          |> sections()
+          |> Enum.filter(&AlnaslWeb.Mode.section?(assigns.current_scope, &1.slug))
+          |> Enum.reject(fn s ->
+            s.key == :wizard and assigns.wizard.complete? and assigns.section != :wizard
+          end),
         search_from: @search_from,
         quiet_total: Enum.count(assigns.tournaments, &quiet?/1)
       )
@@ -2030,6 +2035,18 @@ defmodule AlnaslWeb.SetupLive do
       path={@current_path}
       title={gettext("Setup")}
     >
+      <:actions>
+        <.button
+          :if={@wizard.complete? and @section != :wizard}
+          id="rerun-wizard"
+          small
+          variant="ghost"
+          patch={~p"/setup/wizard"}
+        >
+          {gettext("Re-run wizard")}
+        </.button>
+      </:actions>
+
       <div class="setup">
         <nav id="setup-nav" class="setup-nav" aria-label={gettext("Sections of Setup")}>
           <.link

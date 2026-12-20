@@ -118,7 +118,7 @@ defmodule AlnaslWeb.PhoneController do
 
   # The sign-in code is long, random, good once and for five minutes
   # (`Alnasl.Accounts.create_qr_token/1`).
-  defp with_code(conn, code) do
+  defp with_code(conn, code) when is_binary(code) do
     case Accounts.use_qr_token(code) do
       {:ok, user} ->
         session = Accounts.generate_session_token(user)
@@ -133,6 +133,15 @@ defmodule AlnaslWeb.PhoneController do
           gettext("That sign-in code is used or has run out. Make a new one on Setup.")
         )
     end
+  end
+
+  defp with_code(conn, _none) do
+    error(
+      conn,
+      401,
+      "bad_code",
+      gettext("That sign-in code is used or has run out. Make a new one on Setup.")
+    )
   end
 
   # --- the plugs -----------------------------------------------------------

@@ -41,11 +41,11 @@ defmodule AlnaslWeb.Mode do
   @modes ~w(simple full)
 
   # The first segment of an address that is full mode's alone.
-  @full_pages ~w(pgn outbox log recordings fair-play support system)
+  @full_pages ~w(outbox log recordings fair-play support system)
 
-  # Setup's sections that simple mode leaves out: the wizard, Tournaments,
-  # Connections and Updates stay.
-  @full_sections ~w(results this-box access advanced)
+  # Setup's sections that standard mode leaves out: the wizard, Tournaments,
+  # Connections, Publishing, Phone & Access and Updates stay.
+  @full_sections ~w(this-box advanced)
 
   @doc "The modes, in the order they are offered."
   def modes, do: @modes
@@ -130,8 +130,8 @@ defmodule AlnaslWeb.Mode do
   def event("ui_mode", _params, socket), do: {:halt, socket}
   def event(_event, _params, socket), do: {:cont, socket}
 
-  defp switched("full"), do: gettext("Every page is in the menu now.")
-  defp switched("simple"), do: gettext("Simple mode: the basics only.")
+  defp switched("full"), do: gettext("Advanced mode: every tool is in the menu.")
+  defp switched("simple"), do: gettext("Standard mode: the essentials only.")
 
   @doc """
   Another browser changed the installation's mode (a box without accounts):

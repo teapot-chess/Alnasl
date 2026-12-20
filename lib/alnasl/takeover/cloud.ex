@@ -385,8 +385,11 @@ defmodule Alnasl.Takeover.Cloud do
     end
   end
 
+  @max_int64 9_223_372_036_854_775_807
+  @min_int64 -9_223_372_036_854_775_808
+
   defp row(box, epoch, %{"id" => id, "seq" => seq, "kind" => kind} = event, now)
-       when is_binary(id) and is_integer(seq) and seq > 0 do
+       when is_binary(id) and is_integer(seq) and seq in 1..@max_int64 do
     data = event["data"]
 
     with true <- id == Stream.event_id(box.uid, seq),
@@ -397,7 +400,7 @@ defmodule Alnasl.Takeover.Cloud do
          true <- optional(event["game"], &(is_binary(&1) and byte_size(&1) <= 120)),
          true <- optional(event["serial"], &(is_binary(&1) and byte_size(&1) <= 64)),
          true <- optional(event["ply"], &(is_integer(&1) and &1 > 0 and &1 < 10_000)),
-         true <- optional(event["at"], &is_integer/1) do
+         true <- optional(event["at"], &(is_integer(&1) and &1 in @min_int64..@max_int64)) do
       {:ok,
        %{
          hall_id: box.hall_id,

@@ -452,5 +452,90 @@ defmodule Alnasl.LichessTest do
       own_put(lichess_token: "")
       assert Alnasl.Tournaments.lichess_token_hint(own()) == nil
     end
+
+    test "handles malformed responses, retry-after edge cases and weird inputs cleanly" do
+      assert LichessApi.parse_round(nil) == :error
+      assert LichessApi.parse_round(12_345_678) == :error
+
+      assert LichessApi.parse_round("https://lichess.org/broadcast/x/r/AbCd1234/?tab=1#top") ==
+               {:ok, "AbCd1234"}
+
+      Settings.put("lichess_url", "  https://lichess.example///  ")
+      assert LichessApi.base() == "https://lichess.example"
+      Settings.put("lichess_url", "   ")
+      assert LichessApi.base() == "https://lichess.org"
+
+      # Custom plug returning unexpected shapes: non-map round/tour, spaced scopes,
+      # non-string username, and odd Retry-After headers.
+      plug = fn
+        %{path_info: ["api", "account"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(200, Jason.encode!(%{"username" => 42}))
+
+        %{path_info: ["api", "token", "test"]} = conn ->
+          {:ok, token, conn} = Plug.Conn.read_body(conn)
+
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(
+            200,
+            Jason.encode!(%{token => %{"scopes" => "board:play, study:write "}})
+          )
+
+        %{method: "GET", path_info: ["api", "broadcast", _, _, _]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(200, Jason.encode!(%{"round" => "not-a-map", "tour" => [1, 2]}))
+
+        %{path_info: ["api", "broadcast", "round", "RetryNeg", "push"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_header("retry-after", "-10")
+          |> Plug.Conn.send_resp(429, "slow down")
+
+        %{path_info: ["api", "broadcast", "round", "RetryHuge", "push"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_header("retry-after", "999999")
+          |> Plug.Conn.send_resp(429, "slow down")
+
+        %{path_info: ["api", "broadcast", "round", "RetryJunk", "push"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_header("retry-after", "5seconds")
+          |> Plug.Conn.send_resp(429, "slow down")
+
+        %{path_info: ["api", "broadcast", "round", "RetryGood", "push"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_header("retry-after", " 15 ")
+          |> Plug.Conn.send_resp(429, "slow down")
+
+        %{path_info: ["api", "broadcast", "round", "WeirdOk", "push"]} = conn ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(200, Jason.encode!(%{"games" => "not-a-list"}))
+      end
+
+      Application.put_env(:alnasl, :lichess_req_options, plug: plug)
+
+      assert [
+               account: {:ok, nil},
+               scope: {:ok, "board:play, study:write "},
+               round: {:ok, %{round: nil, tour: nil}}
+             ] = LichessApi.test("http://lichess.test", "AbCd1234", "lip_tok")
+
+      assert {:retry, :rate_limited, 60_000} =
+               LichessApi.push("http://lichess.test", "RetryNeg", "lip_tok", "1. e4 *")
+
+      assert {:retry, :rate_limited, 3_600_000} =
+               LichessApi.push("http://lichess.test", "RetryHuge", "lip_tok", "1. e4 *")
+
+      assert {:retry, :rate_limited, 60_000} =
+               LichessApi.push("http://lichess.test", "RetryJunk", "lip_tok", "1. e4 *")
+
+      assert {:retry, :rate_limited, 15_000} =
+               LichessApi.push("http://lichess.test", "RetryGood", "lip_tok", "1. e4 *")
+
+      assert {:ok, []} =
+               LichessApi.push("http://lichess.test", "WeirdOk", "lip_tok", "1. e4 *")
+    end
   end
 end
