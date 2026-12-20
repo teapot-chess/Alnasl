@@ -110,6 +110,23 @@ defmodule AlnaslWeb.HallPlayLiveTest do
     assert has_element?(view, "#waiting-notice")
   end
 
+  test "stopping a linked tournament sets it aside and unlinks its boards", %{conn: conn} do
+    open = linked(17, name: "Open")
+    a = board("A", 1, open)
+    Boards.link(Boards.get!(a.id), 1, 1)
+
+    {:ok, view, _html} = live(conn, ~p"/setup/tournaments")
+    view |> element("#tournament-toggle-#{open.id}") |> render_click()
+    assert has_element?(view, "#stop-tournament-#{open.id}")
+    view |> element("#stop-tournament-#{open.id}") |> render_click()
+
+    assert HallPlay.playing(Alnasl.Halls.own_id()) == []
+    assert has_element?(view, "#aside-#{open.id}")
+    updated = Boards.get!(a.id)
+    assert updated.tournament_id == Tournaments.default_id()
+    assert updated.board_no == nil
+  end
+
   defp add_code_quietly(id) do
     FakeOpenPairings.add_tournament(id, name: "Blitz")
     {:ok, _link, _} = Alnasl.OpenPairings.add_code(FakeOpenPairings.code(id))

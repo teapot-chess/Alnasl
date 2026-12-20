@@ -15,7 +15,7 @@ defmodule AlnaslWeb.BoardsLive do
 
   use AlnaslWeb, :live_view
 
-  alias Alnasl.{Boards, Finder, Tables, Tournaments}
+  alias Alnasl.{BoardLog, Boards, Finder, Settings, Tables, Tournaments, Tracker}
   alias AlnaslWeb.{BridgeComponents, ReadyComponents, Scope, TableWords, Words}
 
   # How long a touched board stays lit.
@@ -42,6 +42,7 @@ defmodule AlnaslWeb.BoardsLive do
       Boards.subscribe()
       Finder.subscribe()
       Alnasl.Bridges.subscribe()
+      Settings.subscribe()
     end
 
     # The page is about one tournament at a time: the one the boards play in, until
@@ -115,6 +116,15 @@ defmodule AlnaslWeb.BoardsLive do
     everyone = Tournaments.list()
     tournaments = Alnasl.Halls.playing(scope, everyone) |> Enum.reject(& &1.gone)
 
+    debug_on? = socket.assigns[:may_arbiter] == true and BoardLog.enabled?()
+
+    debug_telemetry =
+      if debug_on? do
+        build_debug_telemetry(snapshots)
+      else
+        nil
+      end
+
     assign(socket,
       snapshots: snapshots,
       checks: checks,
@@ -133,8 +143,50 @@ defmodule AlnaslWeb.BoardsLive do
       bridge_hall_id: bridge_hall(scope),
       hall_bridges: hall_bridges(scope),
       bridges: BridgeComponents.list(bridge_hall(scope)),
+      debug_on?: debug_on?,
+      debug_telemetry: debug_telemetry,
       refresh_due?: false
     )
+  end
+
+  defp build_debug_telemetry(snapshots) do
+    procs = Map.new(snapshots, &{&1.id, Boards.process_stats(&1.id)})
+    log_counts = Map.new(snapshots, &{&1.id, BoardLog.count(&1.id)})
+
+    polls_ok = Enum.reduce(snapshots, 0, fn s, acc -> acc + (s.stats[:polls_ok] || 0) end)
+    polls_missed = Enum.reduce(snapshots, 0, fn s, acc -> acc + (s.stats[:polls_missed] || 0) end)
+    positions = Enum.reduce(snapshots, 0, fn s, acc -> acc + (s.stats[:positions] || 0) end)
+    connected = Enum.count(snapshots, & &1.connected?)
+
+    anomalies =
+      Enum.count(snapshots, fn s ->
+        (s[:dead] || []) != [] or (s[:confused] || []) != [] or
+          (s[:unseen] || []) != [] or (s[:missing] || []) != [] or
+          s[:warning] != nil
+      end)
+
+    poll_pct =
+      if polls_ok + polls_missed > 0,
+        do: Float.round(polls_ok * 100.0 / (polls_ok + polls_missed), 1),
+        else: nil
+
+    tracker = Map.merge(Tracker.defaults(), Settings.get("tracker") || %{})
+
+    %{
+      procs: procs,
+      log_counts: log_counts,
+      total: length(snapshots),
+      connected: connected,
+      polls_ok: polls_ok,
+      polls_missed: polls_missed,
+      poll_pct: poll_pct,
+      positions: positions,
+      anomalies: anomalies,
+      total_logs: log_counts |> Map.values() |> Enum.sum(),
+      settle_ms: tracker[:settle_ms] || tracker["settle_ms"] || Tracker.defaults().settle_ms,
+      search_depth:
+        tracker[:search_depth] || tracker["search_depth"] || Tracker.defaults().search_depth
+    }
   end
 
   attr :bridges, :list, required: true
@@ -399,6 +451,26 @@ defmodule AlnaslWeb.BoardsLive do
     end)
   end
 
+  def handle_event("toggle_debug", _params, socket) do
+    if socket.assigns.may_arbiter do
+      next = not BoardLog.enabled?()
+      Settings.put("board_debug_log", next)
+
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         if(next,
+           do: gettext("Debug mode on: live telemetry and board workbench active."),
+           else: gettext("Debug mode off.")
+         )
+       )
+       |> load()}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_event("toggle", %{"id" => id}, socket) do
     with_board(socket, id, fn board ->
       if board.enabled, do: Boards.disconnect(board), else: Boards.connect(board)
@@ -654,6 +726,34 @@ defmodule AlnaslWeb.BoardsLive do
       Tables.clear_remap(board)
       {:noreply, load(socket)}
     end)
+  end
+
+  def handle_event("unlink_all", _params, socket) do
+    if socket.assigns.may_arbiter do
+      ids = MapSet.new(socket.assigns.snapshots, & &1.id)
+
+      count =
+        Boards.list()
+        |> Enum.filter(&(&1.id in ids and &1.board_no != nil))
+        |> Enum.reduce(0, fn board, acc ->
+          Boards.unlink(board)
+          acc + 1
+        end)
+
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         ngettext(
+           "Unlinked %{count} board from the round.",
+           "Unlinked %{count} boards from the round.",
+           count
+         )
+       )
+       |> load()}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("clear_remaps", _params, socket) do
@@ -987,6 +1087,8 @@ defmodule AlnaslWeb.BoardsLive do
   def handle_info({:unfound, at}, %{assigns: %{lit: %{at: at}}} = socket),
     do: {:noreply, assign(socket, lit: nil)}
 
+  def handle_info({:setting, "board_debug_log"}, socket), do: {:noreply, load(socket)}
+
   def handle_info(_other, socket), do: {:noreply, socket}
 
   # Lights a row up for a few seconds and brings it into view.
@@ -1183,6 +1285,19 @@ defmodule AlnaslWeb.BoardsLive do
             <option :for={n <- @rounds} value={n} selected={n == @round}>{n}</option>
           </select>
         </form>
+
+        <button
+          :if={@may_arbiter}
+          id="boards-debug-toggle"
+          type="button"
+          class={["btn small debug-toggle", @debug_on? && "on"]}
+          role="switch"
+          aria-checked={to_string(@debug_on?)}
+          phx-click="toggle_debug"
+        >
+          <span class="debug-dot" aria-hidden="true"></span>
+          <span>{if @debug_on?, do: gettext("Debug: On"), else: gettext("Debug mode")}</span>
+        </button>
       </:actions>
 
       <div :if={@move_request} id="move-request" class="callout" role="alertdialog">
@@ -1258,6 +1373,21 @@ defmodule AlnaslWeb.BoardsLive do
             <div id="numbering-touch" class="stack">
               <.button id="number-by-touch" variant="primary" navigate={~p"/boards/number"}>
                 {gettext("Number boards by touching them")}
+              </.button>
+
+              <.button
+                :if={Enum.any?(@snapshots, &(&1.board_no != nil))}
+                id="unlink-all-boards"
+                small
+                variant="ghost"
+                phx-click="unlink_all"
+                data-confirm={
+                  gettext(
+                    "Unlink every board in this hall from its round board number? Games already played stay."
+                  )
+                }
+              >
+                {gettext("Unlink all boards")}
               </.button>
 
               <p class="note">
@@ -1362,6 +1492,59 @@ defmodule AlnaslWeb.BoardsLive do
           <.button id="print-labels" href={~p"/files/labels"}>{gettext("Labels")}</.button>
         </aside>
       </div>
+
+      <section
+        :if={@debug_on? and @debug_telemetry}
+        id="boards-debug-deck"
+        class="debug-deck"
+        aria-label={gettext("Live hardware telemetry")}
+      >
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Connected boards")}</span>
+          <b class="debug-kpi-val mono">
+            {@debug_telemetry.connected}/{@debug_telemetry.total}
+          </b>
+          <span class="debug-kpi-sub">{gettext("online now")}</span>
+        </div>
+
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Bus & poll health")}</span>
+          <b class="debug-kpi-val mono">
+            {if @debug_telemetry.poll_pct, do: "#{@debug_telemetry.poll_pct}%", else: "—"}
+          </b>
+          <span class="debug-kpi-sub mono">
+            {@debug_telemetry.polls_ok} ok · {@debug_telemetry.polls_missed} miss
+          </span>
+        </div>
+
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Sensor readings")}</span>
+          <b class="debug-kpi-val mono">{@debug_telemetry.positions}</b>
+          <span class="debug-kpi-sub">{gettext("frames processed")}</span>
+        </div>
+
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Sensor anomalies")}</span>
+          <b class={["debug-kpi-val mono", @debug_telemetry.anomalies > 0 && "is-warn"]}>
+            {@debug_telemetry.anomalies}
+          </b>
+          <span class="debug-kpi-sub">{gettext("dead / confused / unseen")}</span>
+        </div>
+
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Event ring")}</span>
+          <b class="debug-kpi-val mono">{@debug_telemetry.total_logs}</b>
+          <span class="debug-kpi-sub">{gettext("buffered events")}</span>
+        </div>
+
+        <div class="debug-kpi">
+          <span class="debug-kpi-label">{gettext("Tracker profile")}</span>
+          <b class="debug-kpi-val mono">{@debug_telemetry.settle_ms} ms</b>
+          <span class="debug-kpi-sub mono">
+            {gettext("depth %{d}", d: @debug_telemetry.search_depth)}
+          </span>
+        </div>
+      </section>
 
       <.panel
         id="board-list"
@@ -1490,6 +1673,31 @@ defmodule AlnaslWeb.BoardsLive do
                     <span :if={@lit && @lit.id == s.id} id={"touched-#{s.id}"} class="flag">
                       {gettext("touched %{t}", t: touched_at(@lit.at))}
                     </span>
+                  </div>
+
+                  <div
+                    :if={@debug_on? and @debug_telemetry}
+                    id={"board-debug-row-#{s.id}"}
+                    class="board-debug-strip mono"
+                  >
+                    <% proc = @debug_telemetry.procs[s.id] %>
+                    <% logs = @debug_telemetry.log_counts[s.id] || 0 %>
+                    <span>{s.driver}</span>
+                    <span :if={s.port}>{s.port}</span>
+                    <span :if={s.address}>
+                      addr 0x{Integer.to_string(s.address, 16)} (#{Arkab.Dgt.Bus.number(s.address)})
+                    </span>
+                    <span :if={s.serial}>sn:{s.serial}</span>
+                    <span :if={s.firmware}>fw:{s.firmware}</span>
+                    <span>
+                      polls:{s.stats[:polls_ok] || 0}/{s.stats[:polls_missed] || 0}
+                    </span>
+                    <span>pos:{s.stats[:positions] || 0}</span>
+                    <span>log:{logs}</span>
+                    <span :if={proc}>
+                      {proc.pid} · {proc.memory_kb} KB · q:{proc.queue_len}
+                    </span>
+                    <span :if={!proc}>{gettext("stopped")}</span>
                   </div>
 
                   <div
@@ -1870,6 +2078,13 @@ defmodule AlnaslWeb.BoardsLive do
                     small
                     navigate={Scope.game_path(s[:tournament_id], s.round, s.board_no)}
                   >{gettext("Open")}</.button>
+                  <.button
+                    :if={(@debug_on? and s.board_no) && s.round}
+                    id={"debug-open-#{s.id}"}
+                    small
+                    variant="ghost"
+                    navigate={Scope.game_path(s[:tournament_id], s.round, s.board_no) <> "?tab=debug"}
+                  >{gettext("Debug")}</.button>
                   <.button id={"show-me-#{s.id}"} small phx-click="show_me" phx-value-id={s.id}>
                     {gettext("Show me")}
                   </.button>

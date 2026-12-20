@@ -33,14 +33,23 @@ defmodule AlnaslWeb.GameLive do
 
   use AlnaslWeb, :live_view
 
-  alias Alnasl.{Attention, BoardLog, Boards, Chess, Games, Halls, Log, Position}
-  alias Alnasl.{ResultsSite, Tournaments}
-  alias AlnaslWeb.{AttentionComponents, BoardLogWords, Choice, Scope, Tap, Words}
+  alias Alnasl.{Attention, BoardLog, Boards, Chess, Games, Halls, Log, Outbox, Position}
+  alias Alnasl.{ResultsSite, Settings, Tables, Tournaments, Tracker}
+
+  alias AlnaslWeb.{
+    AttentionComponents,
+    BoardDebugComponents,
+    BoardLogWords,
+    Choice,
+    Scope,
+    Tap,
+    Words
+  }
 
   # How often "the next board needing you" is looked up again: this page
   # listens to its own board only.
   @next_ms 5_000
-  @tabs ~w(moves fix game)
+  @tabs ~w(moves fix game board debug)
 
   @impl true
   def mount(%{"round" => round, "board" => board} = params, _session, socket) do
@@ -53,20 +62,40 @@ defmodule AlnaslWeb.GameLive do
         Process.send_after(self(), :next_needing, @next_ms)
       end
 
-      {:ok,
-       socket
-       |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
-       |> assign(tid: tournament.id, tournament: tournament)
-       |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
-       |> assign(debug_on?: debug_on?(socket), debug_board: nil, debug_cat: :all)
-       |> stream(:debug_log, [])
-       |> assign(page_title: gettext("Board %{n}", n: board))
-       |> assign(forms())
-       |> load()}
+      socket =
+        socket
+        |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
+        |> assign(tid: tournament.id, tournament: tournament)
+        |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
+        |> assign(
+          debug_on?: debug_on?(socket),
+          debug_board: nil,
+          debug_cat: :all,
+          debug_level: :all,
+          debug_search: "",
+          debug_expand_tech: false,
+          debug_proc: nil,
+          debug_outbox: [],
+          debug_tracker: Tracker.defaults(),
+          debug_log_count: 0,
+          debug_json: "{}"
+        )
+        |> stream(:debug_log, [])
+        |> assign(page_title: gettext("Board %{n}", n: board))
+        |> assign(forms())
+        |> load()
+
+      tab = initial_tab(params["tab"], socket.assigns)
+      {:ok, assign(socket, tab: tab)}
     else
       _bad -> {:ok, push_navigate(socket, to: ~p"/")}
     end
   end
+
+  defp initial_tab("debug", %{debug_on?: true, board: %{} = _board}), do: "debug"
+  defp initial_tab("board", %{board: %{} = _board}), do: "board"
+  defp initial_tab(tab, _assigns) when tab in ~w(moves fix game), do: tab
+  defp initial_tab(_other, _assigns), do: "moves"
 
   defp blank(text) do
     case String.trim(text || "") do
@@ -156,10 +185,22 @@ defmodule AlnaslWeb.GameLive do
             "black" => (game && game.black) || pairing[:black] || ""
           },
           as: :names
+        ),
+      board_rename_form: to_form(%{"name" => (board && board.name) || ""}, as: :board_rename),
+      board_table_form:
+        to_form(
+          %{"table_no" => (board && board.table_no && to_string(board.table_no)) || ""},
+          as: :board_table
+        ),
+      board_link_form:
+        to_form(
+          %{"board_no" => (board && board.board_no && to_string(board.board_no)) || ""},
+          as: :board_link
         )
     )
     |> then(&if(fresh?, do: assign(&1, choice: nil), else: &1))
     |> follow_debug()
+    |> assign_debug_telemetry()
   end
 
   # The position after each ply, the start included, as what the board
@@ -270,10 +311,165 @@ defmodule AlnaslWeb.GameLive do
   # --- events ------------------------------------------------------------------
 
   @impl true
+  def handle_event("toggle_debug", _params, socket) do
+    if socket.assigns.may_arbiter do
+      next = not BoardLog.enabled?()
+      Settings.put("board_debug_log", next)
+
+      tab =
+        cond do
+          next and socket.assigns.board != nil -> "debug"
+          not next and socket.assigns.tab == "debug" -> "moves"
+          true -> socket.assigns.tab
+        end
+
+      {:noreply,
+       socket
+       |> assign(debug_on?: next, tab: tab)
+       |> follow_debug()
+       |> assign_debug_telemetry()}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_event("debug_filter", %{"cat" => cat}, socket) do
     case Enum.find(debug_cats(), &(Atom.to_string(&1) == cat)) do
       nil -> {:noreply, socket}
       cat -> {:noreply, socket |> assign(debug_cat: cat) |> debug_stream()}
+    end
+  end
+
+  def handle_event("debug_level", %{"level" => lvl}, socket) do
+    case Enum.find(BoardDebugComponents.levels(), &(Atom.to_string(&1) == lvl)) do
+      nil -> {:noreply, socket}
+      lvl -> {:noreply, socket |> assign(debug_level: lvl) |> debug_stream()}
+    end
+  end
+
+  def handle_event("debug_search", %{"q" => q}, socket) do
+    {:noreply, socket |> assign(debug_search: String.trim(q || "")) |> debug_stream()}
+  end
+
+  def handle_event("debug_expand_tech", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(debug_expand_tech: not socket.assigns.debug_expand_tech)
+     |> debug_stream()}
+  end
+
+  def handle_event("debug_clear", _params, socket) do
+    if socket.assigns.may_arbiter and socket.assigns.board do
+      BoardLog.clear(socket.assigns.board.id)
+
+      {:noreply,
+       socket
+       |> put_flash(:info, gettext("Board debug log buffer cleared."))
+       |> debug_stream()
+       |> assign_debug_telemetry()}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("board_toggle", _params, socket) do
+    with_board(socket, fn board ->
+      if board.enabled do
+        Boards.disconnect(board)
+        {:info, gettext("Board disconnected.")}
+      else
+        Boards.connect(board)
+        {:info, gettext("Board connected.")}
+      end
+    end)
+  end
+
+  def handle_event("board_rename", %{"board_rename" => %{"name" => name}}, socket) do
+    with_board(socket, fn board ->
+      name = String.trim(name)
+
+      cond do
+        name == "" or String.length(name) > 60 ->
+          {:error, gettext("A board's name is one to 60 characters.")}
+
+        name == board.name ->
+          :ok
+
+        true ->
+          {:ok, _board} = Boards.update(board, %{name: name})
+          {:info, gettext("\"%{old}\" is now \"%{new}\".", old: board.name, new: name)}
+      end
+    end)
+  end
+
+  def handle_event("board_set_table", %{"board_table" => %{"table_no" => value}}, socket) do
+    with_board(socket, fn board ->
+      case String.trim(value || "") do
+        "" ->
+          if board.table_no, do: Tables.set_table(board, nil)
+          {:info, gettext("Table number cleared.")}
+
+        text ->
+          case Integer.parse(text) do
+            {number, ""} when number > 0 and number < 10_000 ->
+              Tables.set_table(board, number)
+              {:info, gettext("Table number set to %{n}.", n: number)}
+
+            _bad ->
+              {:error, gettext("A table number is a number from 1 to 9999.")}
+          end
+      end
+    end)
+  end
+
+  def handle_event("board_relink", %{"board_link" => %{"board_no" => value}}, socket) do
+    case socket.assigns.board do
+      nil ->
+        {:noreply, socket}
+
+      board ->
+        case Integer.parse(String.trim(value || "")) do
+          {number, ""} when number > 0 and number < 10_000 ->
+            Boards.link(board, socket.assigns.round, number)
+
+            {:noreply,
+             socket
+             |> put_flash(:info, gettext("Board linked to board %{n}.", n: number))
+             |> push_navigate(
+               to: Scope.game_path(socket.assigns.tid, socket.assigns.round, number)
+             )}
+
+          _bad ->
+            {:noreply, put_flash(socket, :error, gettext("Give a board number from 1 to 9999."))}
+        end
+    end
+  end
+
+  def handle_event("board_unlink", _params, socket) do
+    with_board(socket, fn board ->
+      Boards.unlink(board)
+      {:info, gettext("Board unlinked from this game.")}
+    end)
+  end
+
+  def handle_event("board_read_as_loop", _params, socket) do
+    if Boards.local?() and not Alnasl.Accounts.server?() do
+      with_board(socket, fn board ->
+        case Alnasl.Loops.read_as_loop(board) do
+          {:ok, boards} ->
+            {:info,
+             gettext("Loop read: %{names}.", names: Enum.map_join(boards, ", ", & &1.name))}
+
+          {:error, :not_a_loop} ->
+            {:error,
+             gettext("Only one board answers on that port now. It is read as one board again.")}
+
+          {:error, _reason} ->
+            {:error, gettext("The port could not be opened. Try again in a moment.")}
+        end
+      end)
+    else
+      {:noreply, socket}
     end
   end
 
@@ -1137,14 +1333,24 @@ defmodule AlnaslWeb.GameLive do
 
   # The board debug log (`Alnasl.BoardLog`): a line of the board shown here.
   def handle_info({:board_log, id, entry}, %{assigns: %{debug_board: id}} = socket) do
-    if shown?(entry, socket.assigns.debug_cat),
+    socket = assign(socket, debug_log_count: BoardLog.count(id))
+
+    if shown?(entry, socket.assigns),
       do: {:noreply, stream_insert(socket, :debug_log, entry, at: 0, limit: BoardLog.keep())},
       else: {:noreply, socket}
   end
 
-  # Setup turned the log on or off.
-  def handle_info({:setting, "board_debug_log"}, socket),
-    do: {:noreply, socket |> assign(debug_on?: debug_on?(socket)) |> follow_debug()}
+  # Setup or another tab turned debug mode on or off.
+  def handle_info({:setting, "board_debug_log"}, socket) do
+    on? = debug_on?(socket)
+    tab = if not on? and socket.assigns.tab == "debug", do: "moves", else: socket.assigns.tab
+
+    {:noreply,
+     socket
+     |> assign(debug_on?: on?, tab: tab)
+     |> follow_debug()
+     |> assign_debug_telemetry()}
+  end
 
   def handle_info(_other, socket), do: {:noreply, socket}
 
@@ -1208,9 +1414,6 @@ defmodule AlnaslWeb.GameLive do
     |> Enum.flat_map(&elem(&1, 1))
   end
 
-  defp debug_touch?(%{data: %{event: %{kind: "touch." <> _}}}), do: true
-  defp debug_touch?(_entry), do: false
-
   # Only for whoever may arbitrate here, and only while Setup says so.
   defp debug_on?(socket), do: socket.assigns.may_arbiter and BoardLog.enabled?()
 
@@ -1233,33 +1436,93 @@ defmodule AlnaslWeb.GameLive do
   end
 
   defp debug_stream(%{assigns: %{debug_board: nil}} = socket),
-    do: stream(socket, :debug_log, [], reset: true)
+    do: socket |> assign(debug_log_count: 0) |> stream(:debug_log, [], reset: true)
 
   defp debug_stream(socket) do
-    %{debug_board: id, debug_cat: cat} = socket.assigns
-    entries = id |> BoardLog.list() |> Enum.filter(&shown?(&1, cat))
-    stream(socket, :debug_log, entries, reset: true)
+    id = socket.assigns.debug_board
+    entries = id |> BoardLog.list() |> Enum.filter(&shown?(&1, socket.assigns))
+
+    socket
+    |> assign(debug_log_count: BoardLog.count(id))
+    |> stream(:debug_log, entries, reset: true)
   end
 
-  # The move the board shows (`@at`, or the last when following): the log
-  # marks the line it came from (`.DebugFocus`).
-  defp debug_ply(nil, _at), do: 0
-  defp debug_ply(_view, at) when is_integer(at), do: at
-  defp debug_ply(view, nil), do: length(view.snap.plies)
+  defp assign_debug_telemetry(
+         %{assigns: %{debug_on?: true, board: %{} = board, view: %{} = view}} = socket
+       ) do
+    proc = Boards.process_stats(board.id)
+    outbox = if socket.assigns.game, do: Outbox.for_game(socket.assigns.game.id, 15), else: []
+    tracker = Map.merge(Tracker.defaults(), normalize_tracker(Settings.get("tracker")))
+    log_count = BoardLog.count(board.id)
 
-  # The moves a line of the debug log made, `{first, last}` by number in the
-  # list, or `nil`: a move, or a correction that put new moves after `keep`.
-  defp debug_plies(%{kind: "move", data: %{ply: ply}}) when is_integer(ply), do: {ply, ply}
+    json =
+      BoardDebugComponents.diagnostics_json(
+        board,
+        socket.assigns.game,
+        view,
+        proc,
+        tracker,
+        outbox
+      )
 
-  defp debug_plies(%{kind: "correction", data: %{keep: keep, moves: [_ | _] = moves}})
-       when is_integer(keep),
-       do: {keep + 1, keep + length(moves)}
+    assign(socket,
+      debug_proc: proc,
+      debug_outbox: outbox,
+      debug_tracker: tracker,
+      debug_log_count: log_count,
+      debug_json: json
+    )
+  end
 
-  defp debug_plies(_entry), do: nil
+  defp assign_debug_telemetry(socket) do
+    assign(socket,
+      debug_proc: nil,
+      debug_outbox: [],
+      debug_log_count: 0,
+      debug_json: "{}"
+    )
+  end
 
-  defp shown?(_entry, :all), do: true
-  defp shown?(%{cat: cat}, :move), do: cat in [:move, :position]
-  defp shown?(%{cat: cat}, wanted), do: cat == wanted
+  defp normalize_tracker(%{} = map) do
+    for {k, v} <- map, into: %{} do
+      key =
+        if is_binary(k) do
+          try do
+            String.to_existing_atom(k)
+          rescue
+            ArgumentError -> k
+          end
+        else
+          k
+        end
+
+      {key, v}
+    end
+  end
+
+  defp normalize_tracker(_other), do: %{}
+
+  defp shown?(entry, %{debug_cat: cat, debug_level: lvl, debug_search: search}) do
+    cat_match?(entry, cat) and level_match?(entry, lvl) and search_match?(entry, search)
+  end
+
+  defp cat_match?(_entry, :all), do: true
+  defp cat_match?(%{cat: cat}, :move), do: cat in [:move, :position]
+  defp cat_match?(%{cat: cat}, wanted), do: cat == wanted
+
+  defp level_match?(_entry, :all), do: true
+  defp level_match?(%{level: level}, :warn), do: level in [:warn, :warning, :error]
+  defp level_match?(%{level: level}, :error), do: level == :error
+
+  defp search_match?(_entry, ""), do: true
+
+  defp search_match?(entry, query) do
+    q = String.downcase(query)
+    text = BoardLogWords.text(entry) |> to_string() |> String.downcase()
+    tech = (entry.tech || "") |> to_string() |> String.downcase()
+    kind = (entry.kind || "") |> to_string() |> String.downcase()
+    String.contains?(text, q) or String.contains?(tech, q) or String.contains?(kind, q)
+  end
 
   defp debug_cats, do: @debug_cats
 
@@ -1311,6 +1574,18 @@ defmodule AlnaslWeb.GameLive do
             {gettext("Next board needing you: %{n}", n: @next_needing.no)}
           </span>
           <span class="next-short">{gettext("Next: %{n}", n: @next_needing.no)}</span>
+        </.button>
+
+        <.button
+          :if={@may_arbiter}
+          id="game-debug-toggle"
+          small
+          class={["debug-toggle", @debug_on? && "on"]}
+          phx-click="toggle_debug"
+          aria-pressed={to_string(@debug_on?)}
+        >
+          <span class="debug-dot" aria-hidden="true"></span>
+          {if @debug_on?, do: gettext("Debug: On"), else: gettext("Debug")}
         </.button>
 
         <.button
@@ -1859,11 +2134,14 @@ defmodule AlnaslWeb.GameLive do
           >
             <button
               :for={
-                {tab, label} <- [
-                  {"moves", gettext("Moves")},
-                  {"fix", gettext("Fix")},
-                  {"game", gettext("Game")}
-                ]
+                {tab, label} <-
+                  [
+                    {"moves", gettext("Moves")},
+                    {"fix", gettext("Fix")},
+                    {"game", gettext("Game")}
+                  ] ++
+                    if(@board, do: [{"board", gettext("Board")}], else: []) ++
+                    if(@debug_on? and @board, do: [{"debug", gettext("Debug")}], else: [])
               }
               id={"tab-#{tab}"}
               type="button"
@@ -1872,213 +2150,30 @@ defmodule AlnaslWeb.GameLive do
               phx-value-to={tab}
               aria-selected={to_string(@tab == tab)}
               aria-controls={"pane-#{tab}"}
+              class={[tab == "debug" && "tab-debug"]}
             >
               <span class={tab == "game" && "wide-only"}>{label}</span>
               <span :if={tab == "game"} class="phone-only">{gettext("Result")}</span>
+              <span :if={tab == "debug"} class="tab-badge mono">{@debug_log_count}</span>
             </button>
           </div>
 
           <div id="pane-moves" class={["stack tab-pane", @tab != "moves" && "away"]} role="tabpanel">
-            <.panel
-              :if={@debug_on? and @board}
-              id="debug-log"
-              title={gettext("Board debug log")}
-              flush
-            >
-              <:actions>
-                <AlnaslWeb.Components.ManualLink.manual_link topic={:board_debug_log} />
-                <.button
-                  id="debug-log-copy"
-                  small
-                  type="button"
-                  phx-hook=".CopyLog"
-                  data-list="debug-log-lines"
-                  data-copied={gettext("Copied")}
-                >{gettext("Copy")}</.button>
-              </:actions>
-
-              <div class="debug-cats">
-                <div class="seg" role="group" aria-label={gettext("Show")}>
-                  <button
-                    :for={cat <- debug_cats()}
-                    id={"debug-cat-#{cat}"}
-                    type="button"
-                    phx-click="debug_filter"
-                    phx-value-cat={cat}
-                    aria-pressed={to_string(cat == @debug_cat)}
-                  >
-                    {BoardLogWords.cat(cat)}
-                  </button>
-                </div>
-              </div>
-
-              <ol
-                id="debug-log-lines"
-                class="log debug-log"
-                phx-update="stream"
-                phx-hook=".DebugFocus"
-                data-ply={debug_ply(@view, @at)}
-                data-looking={to_string(@at != nil)}
-              >
-                <li id="debug-log-empty" class="only-empty empty">
-                  <span>{gettext("Nothing yet. Lift a piece.")}</span>
-                </li>
-
-                <li
-                  :for={{dom_id, entry} <- @streams.debug_log}
-                  id={dom_id}
-                  class={["debug-line", to_string(entry.level), debug_touch?(entry) && "touch"]}
-                  data-cat={to_string(entry.cat)}
-                  data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
-                  data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
-                >
-                  <time datetime={DateTime.to_iso8601(entry.at)}>{Words.time(entry.at)}</time>
-                  <span class="where">{BoardLogWords.cat(entry.cat)}</span>
-                  <span class="what">{BoardLogWords.text(entry)}</span>
-                  <details :if={entry.tech} class="debug-tech">
-                    <summary>{gettext("Technical detail")}</summary>
-                    <pre>{entry.tech}</pre>
-                  </details>
-                </li>
-              </ol>
-
-              <script :type={Phoenix.LiveView.ColocatedHook} name=".DebugFocus">
-                // The line the move on the board came from, in orange: the
-                // newest line that made that move ("current"), and the
-                // readings just before it that it was made of ("source").
-                // While someone steps back through the moves, the log scrolls
-                // to it - inside itself, never the page.
-                //
-                // Up and Down step through the lines, as Left and Right step
-                // through the moves; a click picks one. A line that made a move
-                // shows that move on the board. Keys typed into a field are
-                // that field's, and the page never scrolls for them.
-                const typing = (el) =>
-                  el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))
-
-                export default {
-                  mounted() {
-                    this.shown = null
-                    this.picked = null
-                    this.mark()
-                    this.watch = new MutationObserver(() => this.mark())
-                    this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
-                    this.onKey = (event) => {
-                      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-                      if (typing(event.target) || this.el.offsetParent === null) return
-                      const step = {ArrowUp: -1, ArrowDown: 1}[event.key]
-                      if (event.key === "Escape" && this.picked) { this.pick(null); return }
-                      if (!step) return
-                      event.preventDefault()
-                      const lines = this.lines()
-                      if (lines.length === 0) return
-                      const now = lines.findIndex(li => li.id === this.picked)
-                      const next = now < 0 ? (step > 0 ? 0 : lines.length - 1)
-                        : Math.min(Math.max(now + step, 0), lines.length - 1)
-                      this.pick(lines[next])
-                    }
-                    this.onClick = (event) => {
-                      if (event.target.closest("summary, a, button, pre")) return
-                      const li = event.target.closest("li.debug-line")
-                      if (li) this.pick(li)
-                    }
-                    window.addEventListener("keydown", this.onKey)
-                    this.el.addEventListener("click", this.onClick)
-                  },
-                  updated() { this.mark() },
-                  destroyed() {
-                    this.watch && this.watch.disconnect()
-                    window.removeEventListener("keydown", this.onKey)
-                  },
-                  lines() {
-                    return Array.from(this.el.querySelectorAll("li.debug-line"))
-                      .filter(li => li.offsetParent !== null)
-                  },
-                  pick(li) {
-                    this.picked = li ? li.id : null
-                    this.mark()
-                    if (!li) return
-                    this.reveal(li)
-                    if (li.dataset.to) this.pushEvent("goto", {ply: li.dataset.to, review: "false"})
-                  },
-                  mark() {
-                    for (const li of this.el.querySelectorAll("li.debug-line")) {
-                      const want = li.id === this.picked
-                      if (want !== li.classList.contains("picked")) li.classList.toggle("picked", want)
-                      if (want) li.setAttribute("aria-selected", "true")
-                      else if (li.hasAttribute("aria-selected")) li.removeAttribute("aria-selected")
-                    }
-                    const ply = parseInt(this.el.dataset.ply || "0", 10)
-                    const lines = Array.from(this.el.querySelectorAll("li.debug-line"))
-                    let current = null
-                    for (const li of lines) {
-                      const wasCurrent = li.classList.contains("current")
-                      const from = parseInt(li.dataset.from || "0", 10)
-                      const to = parseInt(li.dataset.to || "0", 10)
-                      const hit = !current && ply > 0 && from > 0 && from <= ply && ply <= to
-                      if (hit) current = li
-                      if (hit !== wasCurrent) li.classList.toggle("current", hit)
-                      if (hit) li.setAttribute("aria-current", "true")
-                      else if (li.hasAttribute("aria-current")) li.removeAttribute("aria-current")
-                    }
-                    // Newest first: the readings it was made of are below it,
-                    // back to the move before.
-                    let source = false
-                    for (const li of lines) {
-                      if (li === current) { source = true; continue }
-                      if (source && li.dataset.from) source = false
-                      const want = source && li.dataset.cat === "position"
-                      if (want !== li.classList.contains("source")) li.classList.toggle("source", want)
-                    }
-                    const looking = this.el.dataset.looking === "true"
-                    if (current && looking && this.shown !== ply) this.reveal(current)
-                    this.shown = looking ? ply : null
-                  },
-                  reveal(li) {
-                    const box = this.el.getBoundingClientRect()
-                    const at = li.getBoundingClientRect()
-                    if (at.top < box.top) this.el.scrollTop -= box.top - at.top + 8
-                    else if (at.bottom > box.bottom) this.el.scrollTop += at.bottom - box.bottom + 8
-                  }
-                }
-              </script>
-
-              <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyLog">
-                export default {
-                  mounted() {
-                    this.el.addEventListener("click", () => {
-                      const list = document.getElementById(this.el.dataset.list)
-                      if (!list) return
-                      const text = Array.from(list.querySelectorAll("li.debug-line"))
-                        .map(li => {
-                          const part = sel => (li.querySelector(sel) || {}).textContent || ""
-                          const tech = part(".debug-tech pre")
-                          const mark = li.classList.contains("current") ? "> " : ""
-                          return mark + [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
-                            (tech ? "\n    " + tech.trim().replace(/\n/g, "\n    ") : "")
-                        })
-                        .join("\n")
-                      const done = () => {
-                        const label = this.el.lastChild
-                        const before = label.textContent
-                        label.textContent = this.el.dataset.copied
-                        setTimeout(() => (label.textContent = before), 1500)
-                      }
-                      if (navigator.clipboard && window.isSecureContext) {
-                        navigator.clipboard.writeText(text).then(done, () => {})
-                      } else {
-                        const area = document.createElement("textarea")
-                        area.value = text
-                        document.body.appendChild(area)
-                        area.select()
-                        try { document.execCommand("copy"); done() } catch (_e) {}
-                        area.remove()
-                      }
-                    })
-                  }
-                }
-              </script>
-            </.panel>
+            <div :if={@debug_on? and @board} id="debug-banner" class="debug-banner">
+              <span class="debug-dot" aria-hidden="true"></span>
+              <span class="mono">
+                <span>{gettext("Debug active")}</span>
+                ·
+                <span>
+                  {if @debug_proc, do: "#{@debug_proc.memory_kb} KB", else: gettext("stopped")}
+                </span>
+                · <span>{gettext("%{n} diff", n: length(@view.diff))}</span>
+                · <span>{gettext("%{n} events", n: @debug_log_count)}</span>
+              </span>
+              <.button id="open-debug-tab" small type="button" phx-click="tab" phx-value-to="debug">
+                {gettext("Open Debug Workbench")}
+              </.button>
+            </div>
 
             <.panel id="moves" title={gettext("Moves")}>
               <:actions>
@@ -2416,6 +2511,226 @@ defmodule AlnaslWeb.GameLive do
                 </.button>
               </p>
             </.panel>
+          </div>
+
+          <div
+            :if={@board}
+            id="pane-board"
+            class={["stack tab-pane", @tab != "board" && "away"]}
+            role="tabpanel"
+          >
+            <.panel id="board-settings-panel" title={gettext("Board settings & hardware")}>
+              <:actions>
+                <span class={["debug-pill", if(@view.snap.connected?, do: "ok", else: "bad")]}>
+                  {if @view.snap.connected?, do: gettext("Connected"), else: gettext("Offline")}
+                </span>
+                <.button id="board-settings-all" small navigate={~p"/boards"}>
+                  {gettext("All boards")}
+                </.button>
+              </:actions>
+
+              <div class="board-settings-grid">
+                <dl class="board-hw-specs">
+                  <div>
+                    <dt>{gettext("Driver")}</dt>
+                    <dd class="mono">{Words.driver(@board.driver)}</dd>
+                  </div>
+                  <div>
+                    <dt>{gettext("Port / address")}</dt>
+                    <dd class="mono">
+                      {@board.port || "—"}{if @view.snap[:address],
+                        do:
+                          " · 0x#{Integer.to_string(@view.snap.address, 16) |> String.pad_leading(4, "0")}",
+                        else: ""}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{gettext("Serial / firmware")}</dt>
+                    <dd class="mono">
+                      {@view.snap[:serial] || "—"} / {@view.snap[:firmware] || "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{gettext("Polls ok / missed")}</dt>
+                    <dd class="mono">
+                      {(@view.snap[:stats] && @view.snap.stats[:polls_ok]) || 0} / {(@view.snap[
+                                                                                       :stats
+                                                                                     ] &&
+                                                                                       @view.snap.stats[
+                                                                                         :polls_missed
+                                                                                       ]) || 0}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{gettext("Orientation")}</dt>
+                    <dd class="mono">
+                      {if @board.flipped, do: gettext("Flipped (180°)"), else: gettext("Standard")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{gettext("Last seen")}</dt>
+                    <dd class="mono">
+                      {if @view.snap[:last_seen], do: Words.time(@view.snap.last_seen), else: "—"}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div :if={@may_arbiter} class="board-hw-actions">
+                  <b>{gettext("Hardware controls")}</b>
+                  <div class="row mt-2">
+                    <.button
+                      id="board-settings-toggle"
+                      small
+                      variant={if @board.enabled, do: nil, else: "primary"}
+                      phx-click="board_toggle"
+                    >
+                      {if @board.enabled, do: gettext("Disconnect"), else: gettext("Connect")}
+                    </.button>
+                    <.button id="board-settings-flip" small icon="flip" phx-click="flip">
+                      {gettext("Turn the board round")}
+                    </.button>
+                    <.button
+                      :if={@view.snap[:clock]}
+                      id="board-settings-clock"
+                      small
+                      phx-click="turn_clock"
+                      data-confirm={
+                        gettext(
+                          "White's time shows on Black's side? The clock is read the other way round from now on, the times of the moves since it was last decided are swapped, and this board remembers it."
+                        )
+                      }
+                    >
+                      {gettext("Turn the clock round")}
+                    </.button>
+                    <.button
+                      :if={!@view.snap[:paused]}
+                      id="board-settings-pause"
+                      small
+                      phx-click="pause"
+                      phx-value-paused="true"
+                    >
+                      {gettext("Pause sending")}
+                    </.button>
+                    <.button
+                      :if={@view.snap[:paused]}
+                      id="board-settings-resume"
+                      small
+                      variant="primary"
+                      phx-click="pause"
+                      phx-value-paused="false"
+                    >
+                      {gettext("Resume sending")}
+                    </.button>
+                    <.button id="board-settings-resync" small phx-click="resync">
+                      {gettext("Resync from here")}
+                    </.button>
+                    <.button
+                      :if={
+                        Boards.local?() and not Alnasl.Accounts.server?() and
+                          @board.driver in ["dgt_serial", "dgt_bus"]
+                      }
+                      id="board-settings-loop"
+                      small
+                      phx-click="board_read_as_loop"
+                    >
+                      {gettext("Read port as loop")}
+                    </.button>
+                  </div>
+                </div>
+              </div>
+
+              <div :if={@may_arbiter} class="board-assign-forms mt-4">
+                <.form
+                  for={@board_rename_form}
+                  id="board-rename-form"
+                  phx-submit="board_rename"
+                  class="board-inline-form"
+                >
+                  <.input
+                    field={@board_rename_form[:name]}
+                    id="board-rename-input"
+                    label={gettext("Board name")}
+                    maxlength="60"
+                  />
+                  <.button id="board-rename-save" small type="submit">
+                    {gettext("Rename")}
+                  </.button>
+                </.form>
+
+                <.form
+                  for={@board_table_form}
+                  id="board-table-form"
+                  phx-submit="board_set_table"
+                  class="board-inline-form"
+                >
+                  <.input
+                    field={@board_table_form[:table_no]}
+                    id="board-table-input"
+                    type="number"
+                    min="1"
+                    max="9999"
+                    label={gettext("Table number")}
+                    placeholder={gettext("none")}
+                  />
+                  <.button id="board-table-save" small type="submit">
+                    {gettext("Set table")}
+                  </.button>
+                </.form>
+
+                <.form
+                  for={@board_link_form}
+                  id="board-link-form"
+                  phx-submit="board_relink"
+                  class="board-inline-form"
+                >
+                  <.input
+                    field={@board_link_form[:board_no]}
+                    id="board-link-input"
+                    type="number"
+                    min="1"
+                    max="9999"
+                    label={gettext("Linked board number (round %{r})", r: @round)}
+                  />
+                  <.button id="board-link-save" small type="submit">
+                    {gettext("Move to board")}
+                  </.button>
+                  <.button
+                    id="board-unlink-btn"
+                    small
+                    type="button"
+                    variant="danger"
+                    phx-click="board_unlink"
+                    data-confirm={gettext("Unlink this physical board from board %{n}?", n: @no)}
+                  >
+                    {gettext("Unlink")}
+                  </.button>
+                </.form>
+              </div>
+            </.panel>
+          </div>
+
+          <div
+            :if={@debug_on? and @board}
+            id="pane-debug"
+            class={["stack tab-pane", @tab != "debug" && "away"]}
+            role="tabpanel"
+          >
+            <BoardDebugComponents.workbench
+              board={@board}
+              game={@game}
+              view={@view}
+              at={@at}
+              proc={@debug_proc}
+              tracker={@debug_tracker}
+              outbox={@debug_outbox}
+              log_count={@debug_log_count}
+              debug_cat={@debug_cat}
+              debug_level={@debug_level}
+              debug_search={@debug_search}
+              debug_expand_tech={@debug_expand_tech}
+              debug_json={@debug_json}
+              streams={@streams}
+            />
           </div>
 
           <section id="finish" class="finish" aria-label={gettext("This game")}>

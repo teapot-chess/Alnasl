@@ -818,6 +818,31 @@ defmodule AlnaslWeb.SetupLive do
   def handle_event("hp_choose", _params, socket),
     do: {:noreply, put_flash(socket, :error, gettext("Tick at least one tournament."))}
 
+  # Stop playing a linked tournament in this hall without removing the
+  # OpenPairings connection: its boards return to the hall's own tournament,
+  # unlinked, and the tournament moves to "Set aside".
+  def handle_event("hp_stop", %{"id" => id}, socket) do
+    with {tid, ""} <- Integer.parse(to_string(id)),
+         %{} = tournament <- Tournaments.get(tid),
+         true <- tournament.kind == "linked" do
+      HallPlay.stop_playing(tournament, here(socket))
+
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         gettext(
+           "Stopped playing %{name} in this hall. Its boards are unlinked; its games and PGN stay.",
+           name: Tournaments.title(tournament) || ""
+         )
+       )
+       |> Hall.refresh()
+       |> load()}
+    else
+      _other -> {:noreply, load(socket)}
+    end
+  end
+
   def handle_event("hp_decline", %{"ids" => ids}, socket) do
     for t <- aside_here(socket, ids), do: HallPlay.decline(t, here(socket))
     {:noreply, load(socket)}
@@ -1983,6 +2008,20 @@ defmodule AlnaslWeb.SetupLive do
           do: gettext("Rounds start by themselves: on"),
           else: gettext("Rounds start by themselves: off")}
       </.button>
+
+      <.button
+        :if={@may_arbiter and t.kind == "linked" and not t.gone}
+        id={"stop-tournament-#{t.id}"}
+        small
+        variant="ghost"
+        phx-click="hp_stop"
+        phx-value-id={t.id}
+        data-confirm={
+          gettext(
+            "Stop playing this tournament in this hall? Its boards return to the hall's own tournament, unlinked; its games and PGN stay, and you can play it again from Set aside."
+          )
+        }
+      >{gettext("Stop playing here")}</.button>
 
       <.button
         :if={@may_arbiter and t.gone}

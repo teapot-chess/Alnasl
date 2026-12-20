@@ -14,7 +14,13 @@ defmodule AlnaslWeb.BoardDebugLogTest do
 
   setup do
     BoardLog.clear_all()
-    on_exit(&BoardLog.clear_all/0)
+    Settings.put("board_debug_log", false)
+
+    on_exit(fn ->
+      BoardLog.clear_all()
+      Settings.put("board_debug_log", false)
+    end)
+
     :ok
   end
 
@@ -70,6 +76,103 @@ defmodule AlnaslWeb.BoardDebugLogTest do
       |> render_change()
 
       assert Settings.get("board_debug_log") == true
+    end
+
+    test "Boards overview toggles debug mode and shows the live hardware telemetry deck", %{
+      conn: conn
+    } do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+
+      {:ok, view, _html} = live(conn, ~p"/boards")
+      assert has_element?(view, "#boards-debug-toggle[aria-checked=false]")
+      refute has_element?(view, "#boards-debug-deck")
+
+      view |> element("#boards-debug-toggle") |> render_click()
+      assert Settings.get("board_debug_log") == true
+      assert has_element?(view, "#boards-debug-toggle[aria-checked=true]")
+      assert has_element?(view, "#boards-debug-deck")
+      assert has_element?(view, "#board-debug-row-#{board.id}")
+
+      # Unlink all boards in one step
+      assert has_element?(view, "#unlink-all-boards")
+      view |> element("#unlink-all-boards") |> render_click()
+      assert Boards.get!(board.id).board_no == nil
+      refute has_element?(view, "#unlink-all-boards")
+
+      view |> element("#boards-debug-toggle") |> render_click()
+      assert Settings.get("board_debug_log") == false
+      refute has_element?(view, "#boards-debug-deck")
+    end
+
+    test "GameLive Board settings tab and Debug workbench work end-to-end", %{conn: conn} do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      play_on("FAKE1", board.id, ~w(e4))
+
+      {:ok, view, _html} = live(conn, ~p"/round/1/board/2")
+
+      # Board settings tab is available when a physical board is linked
+      assert has_element?(view, "#tab-board")
+      view |> element("#tab-board") |> render_click()
+      assert has_element?(view, "#tab-board[aria-selected=true]")
+      assert has_element?(view, "#board-settings-panel")
+
+      view
+      |> form("#board-rename-form", board_rename: %{name: "Stage Board 2"})
+      |> render_submit()
+
+      assert Boards.get!(board.id).name == "Stage Board 2"
+
+      view
+      |> form("#board-table-form", board_table: %{table_no: "2"})
+      |> render_submit()
+
+      assert Boards.get!(board.id).table_no == 2
+
+      # Toggle debug mode directly from the board page header
+      view |> element("#game-debug-toggle") |> render_click()
+      assert Settings.get("board_debug_log") == true
+      assert has_element?(view, "#tab-debug[aria-selected=true]")
+      assert has_element?(view, "#debug-workbench")
+      assert has_element?(view, "#debug-kpis")
+      assert has_element?(view, "#debug-sensor-matrix .sm-sq")
+      assert has_element?(view, "#debug-wire-state #debug-vec-fen")
+      assert has_element?(view, "#debug-delivery-trace")
+
+      view |> element("#debug-lvl-warn") |> render_click()
+      assert has_element?(view, "#debug-lvl-warn[aria-pressed=true]")
+
+      view |> element("#debug-clear") |> render_click()
+      assert BoardLog.count(board.id) == 0
+    end
+
+    test "Boards now wall supports filters, mode toggle, density, names, and telemetry", %{
+      conn: conn
+    } do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 3})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      play_on("FAKE1", board.id, ~w(e4 e5))
+
+      {:ok, view, _html} = live(conn, ~p"/")
+      view |> element("#open-live-wall") |> render_click()
+      assert has_element?(view, "#wall-controls")
+
+      view |> element("#wall-mode-game") |> render_click()
+      assert has_element?(view, "#wall-mode-game[aria-pressed=true]")
+
+      view |> element("#wall-cols-4") |> render_click()
+      assert has_element?(view, ~s(#wall-fit[data-cols="4"]))
+
+      view |> element("#wall-toggle-names") |> render_click()
+      assert has_element?(view, "#wall-toggle-names[aria-pressed=false]")
+
+      view |> element("#wall-toggle-debug") |> render_click()
+      assert has_element?(view, "#wall-toggle-debug[aria-pressed=true]")
+      assert has_element?(view, ".wall-debug")
+
+      view |> element("#wall-filter-problems") |> render_click()
+      assert has_element?(view, "#wall-empty")
     end
   end
 

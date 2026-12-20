@@ -157,6 +157,18 @@ defmodule Alnasl.BoardLog do
     ArgumentError -> []
   end
 
+  @doc "How many lines are currently buffered for `board_id`."
+  def count(board_id) when is_integer(board_id) do
+    case :ets.lookup(@counts, board_id) do
+      [{^board_id, n}] when is_integer(n) -> n
+      _none -> 0
+    end
+  rescue
+    ArgumentError -> 0
+  end
+
+  def count(_board_id), do: 0
+
   @doc "Forgets a board's lines (the board was removed)."
   def clear(board_id) do
     :ets.match_delete(@table, {{board_id, :_}, :_})

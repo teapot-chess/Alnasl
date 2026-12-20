@@ -1,11 +1,9 @@
 defmodule AlnaslWeb.WallComponents do
   @moduledoc """
-  "Boards now": a pop-up over Live with nothing but the boards as they stand
-  now, each in a frame that says how it is doing - in a colour and in words.
-
-  A board shows what its sensors read; a game without a board shows its own
-  position. The squares where board and game differ are outlined on a board
-  in trouble only: on the others it is a piece in somebody's hand.
+  "Boards now": a full-screen control-room wall over Live showing every board
+  as it stands now, framed by status, with live counters, filters, raw-sensor
+  vs game position switching, optional player strips, column density control,
+  and an optional arbiter hardware-telemetry overlay.
   """
 
   use AlnaslWeb, :html
@@ -13,15 +11,42 @@ defmodule AlnaslWeb.WallComponents do
   alias Alnasl.Attention
   alias AlnaslWeb.{AttentionComponents, Scope, Words}
 
-  @doc "The pop-up. Drawn only while it is open."
+  @doc "The control-room pop-up. Drawn only while it is open."
   attr :sections, :list, required: true, doc: "Live's sections, with their tiles"
-  attr :loose, :list, default: [], doc: "connected boards linked to no game: `%{dom, name, raw}`"
+  attr :loose, :list, default: [], doc: "connected boards linked to no game"
+  attr :filter, :string, default: "all"
+  attr :mode, :string, default: "raw"
+  attr :names?, :boolean, default: true
+  attr :cols, :string, default: "auto"
+  attr :debug?, :boolean, default: false
+  attr :may_arbiter, :boolean, default: false
 
   def wall(assigns) do
+    all_tiles = Enum.flat_map(assigns.sections, & &1.tiles)
+
+    counts = %{
+      all: length(all_tiles) + length(assigns.loose),
+      problems: Enum.count(all_tiles, &(mark(&1) in [:bad, :warn, :ok])),
+      playing: Enum.count(all_tiles, &(mark(&1) in [:live, :rebuilt])),
+      finished: Enum.count(all_tiles, &(mark(&1) == :done))
+    }
+
+    filtered_sections =
+      for section <- assigns.sections do
+        %{section | tiles: Enum.filter(section.tiles, &matches_filter?(&1, assigns.filter))}
+      end
+
+    visible_loose = if assigns.filter == "all", do: assigns.loose, else: []
+
+    shown_count =
+      (filtered_sections |> Enum.map(&length(&1.tiles)) |> Enum.sum()) + length(visible_loose)
+
     assigns =
       assign(assigns,
-        count:
-          (assigns.sections |> Enum.map(&length(&1.tiles)) |> Enum.sum()) + length(assigns.loose)
+        counts: counts,
+        filtered_sections: filtered_sections,
+        visible_loose: visible_loose,
+        count: shown_count
       )
 
     ~H"""
@@ -36,15 +61,110 @@ defmodule AlnaslWeb.WallComponents do
     >
       <.focus_wrap id="wall-focus" class="wall-page">
         <header class="wall-head">
-          <h2 id="wall-title">{gettext("Boards now")}</h2>
+          <div class="wall-head-top">
+            <div class="wall-brand">
+              <h2 id="wall-title">{gettext("Boards now")}</h2>
+              <span class="wall-pill mono">{gettext("%{n} boards", n: @counts.all)}</span>
+              <span :if={@counts.problems > 0} class="wall-pill wall-pill-bad mono">
+                {gettext("%{n} attention", n: @counts.problems)}
+              </span>
+            </div>
 
-          <ul id="wall-legend" class="wall-legend">
-            <li :for={{mark, words} <- legend()} class={"wall-#{mark}"}>{words}</li>
-          </ul>
+            <ul id="wall-legend" class="wall-legend">
+              <li :for={{mark, words} <- legend()} class={"wall-#{mark}"}>{words}</li>
+            </ul>
 
-          <.button id="wall-close" small phx-click={close()} phx-mounted={JS.focus()}>
-            {gettext("Close")}
-          </.button>
+            <.button id="wall-close" small phx-click={close()} phx-mounted={JS.focus()}>
+              {gettext("Close")}
+            </.button>
+          </div>
+
+          <div id="wall-controls" class="wall-controls">
+            <div class="seg" role="group" aria-label={gettext("Filter boards")}>
+              <button
+                :for={
+                  {key, label, n} <- [
+                    {"all", gettext("All"), @counts.all},
+                    {"problems", gettext("Attention"), @counts.problems},
+                    {"playing", gettext("Playing"), @counts.playing},
+                    {"finished", gettext("Finished"), @counts.finished}
+                  ]
+                }
+                id={"wall-filter-#{key}"}
+                type="button"
+                phx-click="wall_filter"
+                phx-value-filter={key}
+                aria-pressed={to_string(@filter == key)}
+              >
+                {label} <span class="wall-btn-count mono">{n}</span>
+              </button>
+            </div>
+
+            <div class="seg" role="group" aria-label={gettext("Position source")}>
+              <button
+                id="wall-mode-raw"
+                type="button"
+                phx-click="wall_mode"
+                phx-value-mode="raw"
+                aria-pressed={to_string(@mode == "raw")}
+              >
+                {gettext("Sensors")}
+              </button>
+              <button
+                id="wall-mode-game"
+                type="button"
+                phx-click="wall_mode"
+                phx-value-mode="game"
+                aria-pressed={to_string(@mode == "game")}
+              >
+                {gettext("Game")}
+              </button>
+            </div>
+
+            <div class="seg" role="group" aria-label={gettext("Grid columns")}>
+              <button
+                :for={
+                  {val, label} <- [
+                    {"auto", gettext("Auto")},
+                    {"4", "4"},
+                    {"6", "6"},
+                    {"8", "8"}
+                  ]
+                }
+                id={"wall-cols-#{val}"}
+                type="button"
+                phx-click="wall_cols"
+                phx-value-cols={val}
+                aria-pressed={to_string(@cols == val)}
+              >
+                {label}
+              </button>
+            </div>
+
+            <div class="wall-toggles">
+              <button
+                id="wall-toggle-names"
+                type="button"
+                class={["btn small", @names? && "active"]}
+                phx-click="wall_names"
+                aria-pressed={to_string(@names?)}
+              >
+                {gettext("Players")}
+              </button>
+
+              <button
+                :if={@may_arbiter}
+                id="wall-toggle-debug"
+                type="button"
+                class={["btn small debug-toggle", @debug? && "on"]}
+                phx-click="wall_debug"
+                aria-pressed={to_string(@debug?)}
+              >
+                <span class="debug-dot" aria-hidden="true"></span>
+                {gettext("Telemetry")}
+              </button>
+            </div>
+          </div>
         </header>
 
         <div
@@ -52,24 +172,48 @@ defmodule AlnaslWeb.WallComponents do
           class="wall-fit"
           phx-hook=".WallFit"
           data-count={@count}
+          data-cols={@cols}
           phx-mounted={JS.ignore_attributes(["style", "data-fitted"])}
         >
-          <section :for={section <- @sections} :if={section.tiles != []} class="wall-section">
-            <h3 :if={length(@sections) > 1}>
+          <div :if={@count == 0} id="wall-empty" class="empty">
+            <b>{gettext("No boards match this filter")}</b>
+            <.button small type="button" phx-click="wall_filter" phx-value-filter="all">
+              {gettext("Show all boards")}
+            </.button>
+          </div>
+
+          <section
+            :for={section <- @filtered_sections}
+            :if={section.tiles != []}
+            class="wall-section"
+          >
+            <h3 :if={length(@filtered_sections) > 1}>
               {section.title || gettext("The hall's own tournament")}
               <span class="note">{gettext("Round %{n}", n: section.round)}</span>
             </h3>
 
             <ul class="wall-boards">
-              <.cell :for={tile <- section.tiles} :key={tile.dom} tile={tile} section={section} />
+              <.cell
+                :for={tile <- section.tiles}
+                :key={tile.dom}
+                tile={tile}
+                section={section}
+                mode={@mode}
+                names?={@names?}
+                debug?={@debug?}
+              />
             </ul>
           </section>
 
-          <section :if={@loose != []} id="wall-loose" class="wall-section">
+          <section :if={@visible_loose != []} id="wall-loose" class="wall-section">
             <h3>{gettext("Not linked to a game yet")}</h3>
 
             <ul class="wall-boards">
-              <li :for={board <- @loose} id={"wall-" <> board.dom} class="wall-board wall-done">
+              <li
+                :for={board <- @visible_loose}
+                id={"wall-" <> board.dom}
+                class="wall-board wall-done"
+              >
                 <.link navigate={~p"/boards"} aria-label={board.name}>
                   <span class="wall-name">
                     <span class="wall-word">{board.name}</span>
@@ -81,6 +225,13 @@ defmodule AlnaslWeb.WallComponents do
                   />
 
                   <.clocks dom={board.dom} clock={board.clock} />
+
+                  <span :if={@debug?} class="wall-debug mono">
+                    {fmt_signal(board[:polls_ok], board[:polls_missed])}
+                    <%= if board[:serial] || board[:port] do %>
+                      · {board[:serial] || board[:port]}
+                    <% end %>
+                  </span>
                 </.link>
               </li>
             </ul>
@@ -89,11 +240,6 @@ defmodule AlnaslWeb.WallComponents do
       </.focus_wrap>
 
       <script :type={Phoenix.LiveView.ColocatedHook} name=".WallFit">
-        // The boards as large as the window takes: of every number of columns,
-        // the one that gives the widest board with all rows still in sight.
-        // Below SMALLEST nobody can read them: then as many as fit across,
-        // and the pop-up scrolls. Without this script the style sheet's own
-        // columns stand.
         const SMALLEST = 176
         export default {
           mounted() {
@@ -111,20 +257,23 @@ defmodule AlnaslWeb.WallComponents do
             const counts = grids.map((grid) => grid.children.length)
             const gap = parseFloat(getComputedStyle(grids[0]).columnGap) || 0
             const width = el.clientWidth
-            // What a card is taller than it is wide: its name and frame.
-            const extra = Math.max(card.offsetHeight - card.offsetWidth, 0)
-            // What is not boards: the headings, and the space under the last.
-            const taken = grids.reduce((sum, grid) => sum + grid.offsetHeight, 0)
-            const around = el.offsetHeight - taken
-            const wall = el.closest(".wall")
-            const height = wall.clientHeight - (el.getBoundingClientRect().top + wall.scrollTop) - 16
+            const forced = parseInt(el.dataset.cols || "", 10)
 
             let columns = 1
             let size = 0
-            if (width < 600) {
+
+            if (!Number.isNaN(forced) && forced > 0 && width >= 600) {
+              columns = forced
+              size = (width - (columns - 1) * gap) / columns
+            } else if (width < 600) {
               columns = counts.reduce((a, b) => a + b, 0) <= 4 ? 1 : 2
               size = (width - (columns - 1) * gap) / columns
             } else {
+              const extra = Math.max(card.offsetHeight - card.offsetWidth, 0)
+              const taken = grids.reduce((sum, grid) => sum + grid.offsetHeight, 0)
+              const around = el.offsetHeight - taken
+              const wall = el.closest(".wall")
+              const height = wall.clientHeight - (el.getBoundingClientRect().top + wall.scrollTop) - 16
               for (let n = 1; n <= Math.max(...counts); n++) {
                 const rows = counts.reduce((sum, count) => sum + Math.ceil(count / n), 0)
                 const across = (width - (n - 1) * gap) / n
@@ -148,18 +297,27 @@ defmodule AlnaslWeb.WallComponents do
 
   attr :tile, :map, required: true
   attr :section, :map, required: true
+  attr :mode, :string, default: "raw"
+  attr :names?, :boolean, default: true
+  attr :debug?, :boolean, default: false
 
   defp cell(assigns) do
     tile = assigns.tile
     mark = mark(tile)
 
+    position =
+      if assigns.mode == "game",
+        do: tile.position || tile.raw,
+        else: tile.raw || tile.position
+
     assigns =
       assign(assigns,
         mark: mark,
+        position: position,
         word: word(mark, tile),
         marks: if(mark != :rebuilt, do: rebuilt(tile)),
-        diff: if(mark == :bad, do: tile.raw_diff, else: []),
-        last: if(tile.raw == nil or tile.raw_diff == [], do: tile.last)
+        diff: if(mark == :bad or assigns.debug?, do: tile.raw_diff, else: []),
+        last: if(assigns.mode == "game" or tile.raw == nil or tile.raw_diff == [], do: tile.last)
       )
 
     ~H"""
@@ -171,18 +329,36 @@ defmodule AlnaslWeb.WallComponents do
         <span class="wall-name">
           <b>{@tile.no}</b>
           <span class="wall-word">{@word}</span>
+          <span :if={@tile.count > 0} class="wall-plies mono">{@tile.count}p</span>
+        </span>
+
+        <span :if={@names? and (@tile.black || @tile.white)} class="wall-player wall-player-black">
+          <span class="dot black" aria-hidden="true"></span>
+          <span class="wall-player-name">{@tile.black || "—"}</span>
         </span>
 
         <.board
-          position={@tile.raw || @tile.position}
+          position={@position}
           diff={@diff}
           last={@last}
           label={gettext("Board %{n} as it stands", n: @tile.no)}
         />
 
+        <span :if={@names? and (@tile.black || @tile.white)} class="wall-player wall-player-white">
+          <span class="dot white" aria-hidden="true"></span>
+          <span class="wall-player-name">{@tile.white || "—"}</span>
+        </span>
+
         <.clocks dom={@tile.dom} clock={@tile.clock} />
 
         <span :if={@marks} class="wall-marks">{@marks}</span>
+
+        <span :if={@debug?} class="wall-debug mono">
+          {fmt_signal(@tile[:polls_ok], @tile[:polls_missed])} · Δ{length(@tile.raw_diff || [])}
+          <%= if @tile[:serial] || @tile[:port] do %>
+            · {@tile[:serial] || @tile[:port]}
+          <% end %>
+        </span>
       </.link>
     </li>
     """
@@ -215,6 +391,19 @@ defmodule AlnaslWeb.WallComponents do
     </span>
     """
   end
+
+  defp matches_filter?(_tile, "all"), do: true
+  defp matches_filter?(tile, "problems"), do: mark(tile) in [:bad, :warn, :ok]
+  defp matches_filter?(tile, "playing"), do: mark(tile) in [:live, :rebuilt]
+  defp matches_filter?(tile, "finished"), do: mark(tile) == :done
+  defp matches_filter?(_tile, _other), do: true
+
+  defp fmt_signal(ok, missed) when is_integer(ok) and is_integer(missed) and ok + missed > 0 do
+    pct = Float.round(ok * 100.0 / (ok + missed), 0) |> trunc()
+    "#{pct}% (#{ok}/#{missed})"
+  end
+
+  defp fmt_signal(_ok, _missed), do: "—"
 
   @doc """
   The frame of a board: `:bad` a problem, `:warn` something to check, `:ok` a

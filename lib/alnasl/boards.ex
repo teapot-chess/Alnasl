@@ -275,6 +275,35 @@ defmodule Alnasl.Boards do
     end
   end
 
+  @doc """
+  Live BEAM process telemetry for a running `BoardServer`, or `nil` when the
+  board process is not running.
+  """
+  def process_stats(id) when is_integer(id) do
+    case BoardServer.whereis(id) do
+      nil ->
+        nil
+
+      pid ->
+        case Process.info(pid, [:memory, :message_queue_len, :reductions, :heap_size, :status]) do
+          nil ->
+            nil
+
+          info ->
+            %{
+              pid: inspect(pid),
+              memory_kb: Float.round(info[:memory] / 1024, 1),
+              queue_len: info[:message_queue_len],
+              reductions: info[:reductions],
+              heap_words: info[:heap_size],
+              status: info[:status]
+            }
+        end
+    end
+  end
+
+  def process_stats(_id), do: nil
+
   defp at_once(boards) do
     asked = Enum.map(boards, &{&1, ask(&1.id)})
     deadline = System.monotonic_time(:millisecond) + @page_wait_ms
