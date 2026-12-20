@@ -17,7 +17,7 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
-## [Unreleased]
+## [0.36.1] - 2026-12-20
 
 - [Fix] **Fast first open of the Boards page.** `Boards.discover/1` no longer parses and replays all 69 bundled simulator PGN games synchronously on the first visit to `/boards` (skipped completely on hosted servers where local boards are off, and counted without full chess replay via `Pgn.bundled_count/0` on local boxes). Also eliminated redundant `Tournaments.boards/2` and `Boards.list/0` calls in `BoardsLive.load/2`.
 
