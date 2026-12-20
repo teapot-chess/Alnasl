@@ -71,6 +71,10 @@ defmodule AlnaslWeb.Permit do
       "filter" => :viewer,
       "open_wall" => :viewer,
       "close_wall" => :viewer,
+      "wall_filter" => :viewer,
+      "wall_mode" => :viewer,
+      "wall_names" => :viewer,
+      "wall_cols" => :viewer,
       "share" => :viewer,
       "unshare" => :viewer
     },
@@ -278,8 +282,8 @@ defmodule AlnaslWeb.Permit do
   # the Open is played there too.
   @here_events %{
     SetupLive =>
-      ~w(assign_tables add_code add_bridge bridge_command rename_bridge remove_bridge save_wizard wizard_mark),
-    BoardsLive => ~w(link_in_order clear_remaps swap)
+      ~w(assign_tables add_code add_bridge bridge_command rename_bridge remove_bridge save_wizard wizard_mark hp_stop),
+    BoardsLive => ~w(link_in_order clear_remaps swap unlink_all)
   }
   @here_everywhere ~w(seat_tables)
 

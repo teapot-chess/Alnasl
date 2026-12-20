@@ -47,6 +47,7 @@ defmodule AlnaslWeb.RoundLive do
 
   alias Alnasl.{
     Attention,
+    BoardLog,
     Boards,
     Games,
     Halls,
@@ -88,6 +89,11 @@ defmodule AlnaslWeb.RoundLive do
        pieces: "game",
        filter: "all",
        wall?: false,
+       wall_filter: "all",
+       wall_mode: "raw",
+       wall_names?: true,
+       wall_cols: "auto",
+       wall_debug?: false,
        shared: nil
      )}
   end
@@ -210,7 +216,11 @@ defmodule AlnaslWeb.RoundLive do
           dom: "loose-#{snap.id}",
           name: snap.name,
           raw: snap[:raw],
-          clock: snap[:board_clock]
+          clock: snap[:board_clock],
+          polls_ok: (snap[:stats] && snap.stats[:polls_ok]) || 0,
+          polls_missed: (snap[:stats] && snap.stats[:polls_missed]) || 0,
+          serial: snap[:serial],
+          port: snap[:port]
         }
   end
 
@@ -606,7 +616,12 @@ defmodule AlnaslWeb.RoundLive do
       # What "New game" would be: the game of the pairing, or an extra one.
       paired?: pairing != %{},
       new_kind: Games.kind_for(history, pairing != %{}),
-      site_url: site.page && ResultsSite.board_url(site.tournament, round, no)
+      site_url: site.page && ResultsSite.board_url(site.tournament, round, no),
+      polls_ok: (snap && snap[:stats] && snap.stats[:polls_ok]) || 0,
+      polls_missed: (snap && snap[:stats] && snap.stats[:polls_missed]) || 0,
+      serial: snap && snap[:serial],
+      port: snap && snap[:port],
+      connected?: (snap && snap[:connected?]) == true
     })
   end
 
@@ -900,11 +915,32 @@ defmodule AlnaslWeb.RoundLive do
   def handle_event("filter", _params, socket), do: {:noreply, socket}
 
   # The pop-up with only the boards.
-  def handle_event("open_wall", _params, socket),
-    do: {:noreply, assign(socket, wall?: true)}
+  def handle_event("open_wall", _params, socket) do
+    debug? = socket.assigns[:may_arbiter] == true and BoardLog.enabled?()
+    {:noreply, assign(socket, wall?: true, wall_debug?: debug?)}
+  end
 
   def handle_event("close_wall", _params, socket),
     do: {:noreply, assign(socket, wall?: false)}
+
+  def handle_event("wall_filter", %{"filter" => filter}, socket)
+      when filter in ~w(all problems playing finished),
+      do: {:noreply, assign(socket, wall_filter: filter)}
+
+  def handle_event("wall_mode", %{"mode" => mode}, socket) when mode in ~w(raw game),
+    do: {:noreply, assign(socket, wall_mode: mode)}
+
+  def handle_event("wall_names", _params, socket),
+    do: {:noreply, assign(socket, wall_names?: not socket.assigns.wall_names?)}
+
+  def handle_event("wall_cols", %{"cols" => cols}, socket) when cols in ~w(auto 4 6 8),
+    do: {:noreply, assign(socket, wall_cols: cols)}
+
+  def handle_event("wall_debug", _params, socket) do
+    if socket.assigns[:may_arbiter],
+      do: {:noreply, assign(socket, wall_debug?: not socket.assigns.wall_debug?)},
+      else: {:noreply, socket}
+  end
 
   # The QR code of a tournament's live page, drawn when asked for.
   def handle_event("share", params, socket) do
@@ -1260,7 +1296,17 @@ defmodule AlnaslWeb.RoundLive do
         </script>
       </:actions>
 
-      <WallComponents.wall :if={@wall?} sections={@sections} loose={@loose} />
+      <WallComponents.wall
+        :if={@wall?}
+        sections={@sections}
+        loose={@loose}
+        filter={@wall_filter}
+        mode={@wall_mode}
+        names?={@wall_names?}
+        cols={@wall_cols}
+        debug?={@wall_debug? and @may_arbiter}
+        may_arbiter={@may_arbiter}
+      />
 
       <AttentionComponents.needs_you
         :if={@queue != []}

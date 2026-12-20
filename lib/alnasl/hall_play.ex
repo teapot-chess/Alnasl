@@ -187,6 +187,30 @@ defmodule Alnasl.HallPlay do
     end
   end
 
+  @doc """
+  Stops playing `t` in `hall_id` without removing its OpenPairings link or
+  deleting any games. Its boards in that hall return to the hall's own
+  tournament, unlinked, and the tournament moves to "Set aside" so the hall
+  can pick another tournament or stand idle.
+  """
+  def stop_playing(%Tournament{kind: "linked"} = t, hall_id) do
+    hall_id = hall_id || Halls.own_id()
+    home = Halls.local_tournament(hall_id)
+
+    for board <- Boards.list(),
+        board.tournament_id == t.id,
+        Halls.of(board) == hall_id do
+      Boards.update(board, %{tournament_id: home.id, round: nil, board_no: nil})
+    end
+
+    set_aside(t, hall_id, "stopped")
+    Tournaments.notify(t.id)
+    Halls.notify()
+    :ok
+  end
+
+  def stop_playing(_other, _hall_id), do: :ok
+
   @doc "\"Not now\": the tournament stays set aside, and the question goes."
   def decline(%Tournament{} = t, hall_id) do
     hall_id = hall_id || Halls.own_id()

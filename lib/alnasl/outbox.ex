@@ -262,6 +262,19 @@ defmodule Alnasl.Outbox do
     |> Repo.all()
   end
 
+  @doc "Newest outbox entries for a single game, for the board debug inspector."
+  def for_game(game_id, limit \\ 15)
+
+  def for_game(game_id, limit) when is_integer(game_id) do
+    Entry
+    |> where([e], e.game_id == ^game_id)
+    |> order_by([e], desc: :id)
+    |> limit(^limit)
+    |> Repo.all()
+  end
+
+  def for_game(_game_id, _limit), do: []
+
   defp only(query, nil), do: query
   defp only(query, ids), do: where(query, [e], e.tournament_id in ^ids)
 

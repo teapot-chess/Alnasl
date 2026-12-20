@@ -321,6 +321,7 @@ defmodule AlnaslWeb.HallPlayComponents do
   defp note("new"), do: gettext("Arrived while the hall played something else.")
   defp note("declined"), do: gettext("Arrived while the hall played something else; not now.")
   defp note("replaced"), do: gettext("Replaced by another tournament.")
+  defp note("stopped"), do: gettext("Stopped in this hall.")
 
   defp note("upgrade"),
     do:
