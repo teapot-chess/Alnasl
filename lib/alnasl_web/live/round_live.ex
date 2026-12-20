@@ -1071,12 +1071,6 @@ defmodule AlnaslWeb.RoundLive do
           </.link>
         </div>
 
-        <.section_actions
-          :if={match?([_one], @sections)}
-          section={hd(@sections)}
-          may_arbiter={@may_arbiter}
-          refresh?={false}
-        />
         <.button
           :if={@tile_count > 0 or @loose != []}
           id="open-live-wall"
@@ -1344,67 +1338,124 @@ defmodule AlnaslWeb.RoundLive do
           </.button>
         </p>
 
-        <div class="row round-meta">
-          <.link
-            :if={section.has_boards? and section.current?}
-            id={sid("round-ready", section.tid)}
-            navigate={
-              if section.not_ready_kind == :no_table, do: ~p"/boards/number", else: ~p"/boards"
-            }
-            class="row tight"
-          >
-            <.badge :if={section.ready?} tone="ok" icon="ok">
-              {gettext("Ready for round %{n}", n: section.round)}
-            </.badge>
+        <div class="round-toolbar">
+          <div class="round-toolbar-left">
+            <.filters
+              :if={length(@sections) == 1 and @tile_count > 1}
+              filter={@filter}
+              groups={@groups}
+            />
+
+            <.link
+              :if={section.has_boards? and section.current?}
+              id={sid("round-ready", section.tid)}
+              navigate={
+                if section.not_ready_kind == :no_table, do: ~p"/boards/number", else: ~p"/boards"
+              }
+              class="row tight"
+            >
+              <.badge :if={section.ready?} tone="ok" icon="ok">
+                {gettext("Ready for round %{n}", n: section.round)}
+              </.badge>
+
+              <.badge
+                :if={!section.ready? and section.not_ready_kind == :no_table}
+                tone="warn"
+                icon="warning"
+              >
+                {ngettext(
+                  "%{count} board has no table number: number it",
+                  "%{count} boards have no table number: number them",
+                  section.not_ready
+                )}
+              </.badge>
+
+              <.badge
+                :if={!section.ready? and section.not_ready_kind != :no_table}
+                tone="warn"
+                icon="warning"
+              >
+                {ngettext(
+                  "Round %{n}: %{count} thing to look at",
+                  "Round %{n}: %{count} things to look at",
+                  section.not_ready,
+                  n: section.round
+                )}
+              </.badge>
+            </.link>
 
             <.badge
-              :if={!section.ready? and section.not_ready_kind == :no_table}
-              tone="warn"
+              :if={section.flagged > 0}
+              id={sid("round-flagged", section.tid)}
+              tone="bad"
               icon="warning"
             >
-              {ngettext(
-                "%{count} board has no table number: number it",
-                "%{count} boards have no table number: number them",
-                section.not_ready
-              )}
+              {gettext("%{count} board(s): pairing changed", count: section.flagged)}
             </.badge>
 
-            <.badge
-              :if={!section.ready? and section.not_ready_kind != :no_table}
-              tone="warn"
-              icon="warning"
+            <span :if={section.time_control} id={sid("round-tc", section.tid)} class="note">
+              {section.time_control}
+            </span>
+
+            <span
+              :if={section.unplaced > 0 and section.tiles != []}
+              id={sid("round-unplaced", section.tid)}
+              class="note"
             >
               {ngettext(
-                "Round %{n}: %{count} thing to look at",
-                "Round %{n}: %{count} things to look at",
-                section.not_ready,
-                n: section.round
+                "%{count} pairing without a board here",
+                "%{count} pairings without a board here",
+                section.unplaced
               )}
-            </.badge>
-          </.link>
+            </span>
 
-          <span :if={section.time_control} id={sid("round-tc", section.tid)} class="note">
-            {section.time_control}
-          </span>
+            <span
+              :if={section.site.why}
+              id={sid("site-none", section.tid)}
+              class="note"
+            >
+              {no_site_reason(section.site.why)}
+            </span>
 
-          <.site_buttons :if={length(@sections) > 1} section={section} shared={@shared} />
+            <div
+              :if={section.tiles != []}
+              id={sid("round-summary", section.tid)}
+              class="summary"
+              aria-label={gettext("Boards by state")}
+            >
+              <span
+                :for={
+                  state <- [
+                    :out_of_sync,
+                    :wrong_start,
+                    :no_signal,
+                    :clock_alarm,
+                    :clock_lost,
+                    :recovered,
+                    :live,
+                    :settling,
+                    :waiting_start,
+                    :finished,
+                    :unlinked
+                  ]
+                }
+                :if={section.counts[state]}
+                class="row tight"
+              >
+                <b>{section.counts[state]}</b><.state state={state} />
+              </span>
+            </div>
+          </div>
 
-          <span
-            :if={section.site.why}
-            id={sid("site-none", section.tid)}
-            class="note"
-          >
-            {no_site_reason(section.site.why)}
-          </span>
-
-          <.badge
-            :if={section.flagged > 0}
-            id={sid("round-flagged", section.tid)}
-            tone="bad"
-            icon="warning"
-          >
-            {gettext("%{count} board(s): pairing changed", count: section.flagged)}
-          </.badge>
+          <div class="round-toolbar-right">
+            <.site_buttons :if={length(@sections) > 1} section={section} shared={@shared} />
+            <.section_actions
+              :if={length(@sections) == 1}
+              section={section}
+              may_arbiter={@may_arbiter}
+              refresh?={false}
+            />
+          </div>
         </div>
 
         <.pairing_changes
@@ -1475,53 +1526,6 @@ defmodule AlnaslWeb.RoundLive do
             </.button>
           </div>
         </div>
-
-        <.filters
-          :if={length(@sections) == 1 and @tile_count > 1}
-          filter={@filter}
-          groups={@groups}
-        />
-
-        <div
-          :if={section.tiles != []}
-          id={sid("round-summary", section.tid)}
-          class="summary"
-          aria-label={gettext("Boards by state")}
-        >
-          <span
-            :for={
-              state <- [
-                :out_of_sync,
-                :wrong_start,
-                :no_signal,
-                :clock_alarm,
-                :clock_lost,
-                :recovered,
-                :live,
-                :settling,
-                :waiting_start,
-                :finished,
-                :unlinked
-              ]
-            }
-            :if={section.counts[state]}
-            class="row tight"
-          >
-            <b>{section.counts[state]}</b><.state state={state} />
-          </span>
-        </div>
-
-        <p
-          :if={section.unplaced > 0 and section.tiles != []}
-          id={sid("round-unplaced", section.tid)}
-          class="note"
-        >
-          {ngettext(
-            "%{count} pairing without a board here",
-            "%{count} pairings without a board here",
-            section.unplaced
-          )}
-        </p>
 
         <div :if={section.tiles == []} id={sid("round-empty", section.tid)} class="panel">
           <div class="empty">
