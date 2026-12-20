@@ -55,6 +55,40 @@ defmodule Alnasl.Pgn do
     games
   end
 
+  @doc """
+  Number of bundled games without replaying every move. Cached in
+  `:persistent_term` so opening `/boards` on a fresh node does not stall for
+  seconds parsing all bundled PGNs.
+  """
+  # sobelow_skip ["Traversal.FileModule"]
+  def bundled_count do
+    case :persistent_term.get({__MODULE__, :bundled}, nil) do
+      games when is_list(games) ->
+        length(games)
+
+      nil ->
+        case :persistent_term.get({__MODULE__, :bundled_count}, nil) do
+          n when is_integer(n) ->
+            n
+
+          nil ->
+            dir = :alnasl |> :code.priv_dir() |> Path.join("games")
+
+            n =
+              dir
+              |> File.ls!()
+              |> Enum.filter(&String.ends_with?(&1, ".pgn"))
+              |> Enum.reduce(0, fn name, acc ->
+                text = dir |> Path.join(name) |> File.read!()
+                acc + length(PgnReader.parse(text))
+              end)
+
+            :persistent_term.put({__MODULE__, :bundled_count}, n)
+            n
+        end
+    end
+  end
+
   @doc "Every bundled game, classics first. Read and checked once, then kept."
   def all_bundled do
     case :persistent_term.get({__MODULE__, :bundled}, nil) do

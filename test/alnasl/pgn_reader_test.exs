@@ -38,4 +38,8 @@ defmodule Alnasl.PgnReaderTest do
     text = ~s([Event "x"]\n\n1. e4 {[%clk #{huge}:00:00]} *\n)
     assert [%{moves: ["e4"], clocks: [nil]}] = PgnReader.parse(text)
   end
+
+  test "bundled_count matches all_bundled without replaying every move" do
+    assert Alnasl.Pgn.bundled_count() == length(Alnasl.Pgn.all_bundled())
+  end
 end

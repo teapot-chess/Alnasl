@@ -125,14 +125,16 @@ defmodule AlnaslWeb.BoardsLive do
         nil
       end
 
+    round_boards = Tournaments.boards(tid, round)
+
     assign(socket,
       snapshots: snapshots,
       checks: checks,
       ready?: Tables.ready?(checks),
       wizard?: Finder.state().wizard != nil,
-      found: Boards.discover(),
-      pairings: Map.new(Tournaments.boards(tid, round), &{&1.board, &1}),
-      numbers: tid |> Tournaments.boards(round) |> Enum.map(& &1.board),
+      found: Boards.discover(all),
+      pairings: Map.new(round_boards, &{&1.board, &1}),
+      numbers: Enum.map(round_boards, & &1.board),
       rounds: Enum.uniq(Tournaments.rounds(tid) ++ [round]) |> Enum.sort(),
       tournaments: tournaments,
       shown: Alnasl.Halls.active(scope),

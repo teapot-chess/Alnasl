@@ -17,6 +17,10 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [Unreleased]
+
+- [Fix] **Fast first open of the Boards page.** `Boards.discover/1` no longer parses and replays all 69 bundled simulator PGN games synchronously on the first visit to `/boards` (skipped completely on hosted servers where local boards are off, and counted without full chess replay via `Pgn.bundled_count/0` on local boxes). Also eliminated redundant `Tournaments.boards/2` and `Boards.list/0` calls in `BoardsLive.load/2`.
+
 ## [0.36.0] - 2026-12-20
 
 - [Feature] **Debug mode toggle on Boards overview and full per-board Debug Workbench.** Arbiters can now toggle Debug mode directly from the Boards overview header (and from any board page) instead of going through Setup > Advanced. When active, `/boards` displays a live hardware telemetry deck (connected boards, poll success rate, sensor readings, anomalies, event ring count, tracker profile) plus per-row BEAM process and bus stats with direct `Debug` links. Opening a board adds a dedicated `Debug` tab with six live KPI cards (link/polling, hardware/bus, `BoardServer` process memory/queue/reductions, tracker state & timing profile, sensor health anomalies, clocks & delivery counts), an 8×8 raw-vs-certain sensor comparison matrix, copyable FEN and 64-square vectors, JSON diagnostics export, live per-game delivery trace, and an enhanced 500-event ring stream with severity filter, live search, expand-all-tech, and buffer clear.
