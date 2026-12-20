@@ -147,6 +147,55 @@ defmodule AlnaslWeb.BoardDebugLogTest do
       assert BoardLog.count(board.id) == 0
     end
 
+    test "Debug workbench scrubs through captured BoardLog snapshots and game plies", %{
+      conn: conn
+    } do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 4})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      play_on("FAKE1", board.id, ~w(e4 e5 Nf3))
+
+      entries = BoardLog.list_chronological(board.id)
+      assert length(entries) >= 3
+      assert Enum.any?(entries, &is_map(&1.snap))
+
+      Settings.put("board_debug_log", true)
+      {:ok, view, _html} = live(conn, ~p"/round/1/board/4?tab=debug")
+
+      # Starts in LIVE mode with Events timeline selected
+      assert has_element?(view, "#debug-scrubber")
+      assert has_element?(view, "#debug-state-badge", "LIVE")
+      assert has_element?(view, "#debug-mode-events[aria-pressed=true]")
+
+      # Step back to the first captured event -> HISTORY mode with earlier snapshot
+      view |> element("#debug-step-first") |> render_click()
+      assert has_element?(view, "#debug-state-badge", "HISTORY")
+      assert has_element?(view, "#debug-scrubber.is-history")
+
+      # Step forward one event
+      view |> element("#debug-step-next") |> render_click()
+      assert has_element?(view, "#debug-state-badge", "HISTORY")
+
+      # Jump back to LIVE
+      view |> element("#debug-step-live") |> render_click()
+      assert has_element?(view, "#debug-state-badge", "LIVE")
+
+      # Switch timeline source to Plies and scrub to ply 1 (1. e4)
+      view |> element("#debug-mode-plies") |> render_click()
+      assert has_element?(view, "#debug-mode-plies[aria-pressed=true]")
+
+      view
+      |> form("#debug-scrub-form", %{pos: "1"})
+      |> render_change()
+
+      assert has_element?(view, "#debug-state-badge", "HISTORY")
+      assert has_element?(view, "#debug-scrub-summary", "1. e4")
+      assert has_element?(view, "#debug-vec-fen", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR")
+
+      # Return to LIVE
+      view |> element("#debug-step-live") |> render_click()
+      assert has_element?(view, "#debug-state-badge", "LIVE")
+    end
+
     test "Boards now wall supports filters, mode toggle, density, names, and telemetry", %{
       conn: conn
     } do

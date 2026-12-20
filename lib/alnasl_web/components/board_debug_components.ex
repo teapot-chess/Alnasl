@@ -34,11 +34,17 @@ defmodule AlnaslWeb.BoardDebugComponents do
   attr :debug_search, :string, default: ""
   attr :debug_expand_tech, :boolean, default: false
   attr :debug_json, :string, required: true
+  attr :debug_timeline_mode, :atom, default: :auto
+  attr :debug_event_id, :integer, default: nil
+  attr :debug_event_ids, :list, default: []
+  attr :debug_selected_event, :map, default: nil
   attr :streams, :map, required: true
 
   def workbench(assigns) do
-    snap = assigns.view.snap
-    stats = snap[:stats] || %{}
+    live_snap = assigns.view.snap
+    frame = resolve_frame(assigns)
+    snap = frame.snap
+    stats = snap[:stats] || live_snap[:stats] || %{}
     polls_ok = stats[:polls_ok] || 0
     polls_missed = stats[:polls_missed] || 0
     polls_total = polls_ok + polls_missed
@@ -48,34 +54,77 @@ defmodule AlnaslWeb.BoardDebugComponents do
         do: Float.round(polls_ok * 100.0 / polls_total, 1),
         else: nil
 
-    dead_set = MapSet.new(snap[:dead] || [])
-    confused_map = Map.new(snap[:confused] || [], fn {sq, piece, read} -> {sq, {piece, read}} end)
+    dead_set = MapSet.new(frame.dead)
+    confused_map = Map.new(frame.confused, fn {sq, piece, read} -> {sq, {piece, read}} end)
 
     unseen_set =
-      snap[:unseen]
+      frame.unseen
       |> List.wrap()
       |> Enum.map(&elem(&1, 0))
       |> MapSet.new()
 
     missing_set =
-      snap[:missing]
+      frame.missing
       |> List.wrap()
       |> Enum.map(& &1.square)
       |> MapSet.new()
 
-    diff_set = MapSet.new(assigns.view.diff || [])
+    diff_set = MapSet.new(frame.diff)
 
     last_set =
-      case snap[:last_move] do
+      case frame.last_move do
         {from, to} -> MapSet.new([from, to])
         _none -> MapSet.new()
       end
 
     outbox_counts = Enum.frequencies_by(assigns.outbox, & &1.state)
 
+    event_count = length(assigns.debug_event_ids)
+    ply_count = length(live_snap.plies)
+    timeline_mode = resolve_timeline_mode(assigns.debug_timeline_mode, event_count)
+
+    {scrub_min, scrub_max, scrub_pos} =
+      case timeline_mode do
+        :events ->
+          pos =
+            case assigns.debug_event_id do
+              nil ->
+                max(1, event_count)
+
+              id ->
+                (Enum.find_index(assigns.debug_event_ids, &(&1 == id)) || max(0, event_count - 1)) +
+                  1
+            end
+
+          {1, max(1, event_count), pos}
+
+        :plies ->
+          {0, ply_count, assigns.at || ply_count}
+      end
+
+    matrix =
+      build_matrix(
+        frame.raw,
+        frame.certain,
+        diff_set,
+        dead_set,
+        confused_map,
+        unseen_set,
+        missing_set,
+        last_set
+      )
+
+    matrix_ranks =
+      matrix
+      |> Enum.chunk_every(8)
+      |> Enum.with_index()
+      |> Enum.map(fn {cells, idx} -> {8 - idx, cells} end)
+
     assigns =
       assign(assigns,
+        live_snap: live_snap,
         snap: snap,
+        frame: frame,
         polls_ok: polls_ok,
         polls_missed: polls_missed,
         polls_total: polls_total,
@@ -88,17 +137,14 @@ defmodule AlnaslWeb.BoardDebugComponents do
         diff_set: diff_set,
         last_set: last_set,
         outbox_counts: outbox_counts,
-        matrix:
-          build_matrix(
-            assigns.view.raw,
-            assigns.view.certain,
-            diff_set,
-            dead_set,
-            confused_map,
-            unseen_set,
-            missing_set,
-            last_set
-          )
+        event_count: event_count,
+        ply_count: ply_count,
+        timeline_mode: timeline_mode,
+        scrub_min: scrub_min,
+        scrub_max: scrub_max,
+        scrub_pos: scrub_pos,
+        can_scrub?: scrub_max > scrub_min,
+        matrix_ranks: matrix_ranks
       )
 
     ~H"""
@@ -247,15 +293,15 @@ defmodule AlnaslWeb.BoardDebugComponents do
         <div class="debug-card">
           <div class="debug-card-head">
             <span class="debug-card-label">{gettext("Tracker engine")}</span>
-            <span class="debug-pill plain mono">{inspect(@snap.status)}</span>
+            <span class="debug-pill plain mono">{inspect(@frame.status)}</span>
           </div>
           <div class="debug-card-big mono">
-            {gettext("%{n} plies", n: length(@snap.plies))}
+            {gettext("%{n} plies", n: @frame.plies_count)}
           </div>
           <dl class="debug-kv">
             <div>
               <dt>{gettext("Detail")}</dt>
-              <dd class="mono">{if @snap[:detail], do: inspect(@snap.detail), else: "—"}</dd>
+              <dd class="mono">{if @frame.detail, do: inspect(@frame.detail), else: "—"}</dd>
             </div>
             <div>
               <dt>{gettext("Settle / deep")}</dt>
@@ -276,33 +322,33 @@ defmodule AlnaslWeb.BoardDebugComponents do
             <span class="debug-card-label">{gettext("Sensor health")}</span>
             <span class={[
               "debug-pill",
-              if(anomaly_count(@snap, @view.diff) == 0, do: "ok", else: "warn")
+              if(anomaly_count(@frame) == 0, do: "ok", else: "warn")
             ]}>
-              {if anomaly_count(@snap, @view.diff) == 0,
+              {if anomaly_count(@frame) == 0,
                 do: gettext("Clean"),
-                else: gettext("%{n} flags", n: anomaly_count(@snap, @view.diff))}
+                else: gettext("%{n} flags", n: anomaly_count(@frame))}
             </span>
           </div>
           <div class="debug-card-big mono">
-            {gettext("%{n} diff sq", n: length(@view.diff))}
+            {gettext("%{n} diff sq", n: length(@frame.diff))}
           </div>
           <dl class="debug-kv">
             <div>
               <dt>{gettext("Dead / confused")}</dt>
               <dd class="mono">
-                {fmt_squares(@snap[:dead])} / {length(@snap[:confused] || [])}
+                {fmt_squares(@frame.dead)} / {length(@frame.confused)}
               </dd>
             </div>
             <div>
               <dt>{gettext("Unseen / missing")}</dt>
               <dd class="mono">
-                {length(@snap[:unseen] || [])} / {length(@snap[:missing] || [])}
+                {length(@frame.unseen)} / {length(@frame.missing)}
               </dd>
             </div>
             <div>
               <dt>{gettext("Warning / start")}</dt>
               <dd class="mono">
-                {if @snap[:warning], do: inspect(@snap.warning), else: "—"} · {if @snap[
+                {if @frame.warning, do: inspect(@frame.warning), else: "—"} · {if @live_snap[
                                                                                     :standard_start?
                                                                                   ] == false,
                                                                                   do:
@@ -332,12 +378,12 @@ defmodule AlnaslWeb.BoardDebugComponents do
             </span>
           </div>
           <div class="debug-card-big mono">
-            {fmt_clock_ms(@snap[:clock] || @snap[:board_clock])}
+            {fmt_clock_ms(@frame.clock || @frame.board_clock)}
           </div>
           <dl class="debug-kv">
             <div>
               <dt>{gettext("Raw board clock")}</dt>
-              <dd class="mono">{fmt_clock_ms(@snap[:board_clock])}</dd>
+              <dd class="mono">{fmt_clock_ms(@frame.board_clock)}</dd>
             </div>
             <div>
               <dt>{gettext("Clock check / alarm")}</dt>
@@ -356,7 +402,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
               <dt>{gettext("Delivery (sent / rej)")}</dt>
               <dd class="mono">
                 {Map.get(@outbox_counts, "sent", 0)} / {Map.get(@outbox_counts, "rejected", 0)}
-                <%= if @snap[:paused] do %>
+                <%= if @live_snap[:paused] do %>
                   · {gettext("PAUSED")}
                 <% end %>
               </dd>
@@ -365,105 +411,237 @@ defmodule AlnaslWeb.BoardDebugComponents do
         </div>
       </div>
 
-      <%!-- 8x8 Raw vs Certain Sensor Matrix Inspector --%>
-      <.panel id="debug-sensor-matrix" title={gettext("8×8 sensor matrix (raw vs certain)")}>
+      <%!-- State Scrubber + Compact 8x8 Matrix + Wire Vectors Inspector --%>
+      <.panel id="debug-sensor-matrix" title={gettext("State inspector & 8×8 sensor matrix")}>
         <:actions>
-          <span :if={@view.diff != []} class="flag">
-            {gettext("%{n} square(s) differ: %{sq}",
-              n: length(@view.diff),
-              sq: Enum.map_join(@view.diff, ", ", &Chess.name/1)
-            )}
+          <span :if={@frame.live?} class="debug-pill ok" id="debug-state-badge">
+            {gettext("LIVE")}
           </span>
-          <span :if={@view.diff == [] and @view.raw != nil} class="note">
-            {gettext("Raw sensors match tracker state on all 64 squares.")}
+          <span :if={not @frame.live?} class="debug-pill warn" id="debug-state-badge">
+            {gettext("HISTORY")}
           </span>
-          <span :if={@view.raw == nil} class="note">
-            {gettext("No raw sensor frame received yet.")}
-          </span>
+          <div
+            :if={@event_count > 0 and @ply_count > 0}
+            class="seg debug-mode-seg"
+            role="group"
+            aria-label={gettext("Timeline source")}
+          >
+            <button
+              id="debug-mode-events"
+              type="button"
+              phx-click="debug_timeline_mode"
+              phx-value-mode="events"
+              aria-pressed={to_string(@timeline_mode == :events)}
+            >
+              {gettext("Events (%{n})", n: @event_count)}
+            </button>
+            <button
+              id="debug-mode-plies"
+              type="button"
+              phx-click="debug_timeline_mode"
+              phx-value-mode="plies"
+              aria-pressed={to_string(@timeline_mode == :plies)}
+            >
+              {gettext("Plies (%{n})", n: @ply_count)}
+            </button>
+          </div>
         </:actions>
 
-        <div class="sensor-matrix-wrap">
-          <div
-            class="sensor-matrix"
-            role="grid"
-            aria-label={gettext("64-square sensor comparison matrix")}
-          >
-            <div
-              :for={cell <- @matrix}
-              class={[
-                "sm-sq",
-                cell.dark? && "sm-dark",
-                cell.diff? && "sm-diff",
-                cell.dead? && "sm-dead",
-                cell.confused != nil && "sm-confused",
-                cell.unseen? && "sm-unseen",
-                cell.missing? && "sm-missing",
-                cell.last? && "sm-last"
-              ]}
-              title={cell.tooltip}
+        <%!-- Time-Travel Scrubber Bar --%>
+        <div id="debug-scrubber" class={["debug-scrubber", not @frame.live? && "is-history"]}>
+          <div class="debug-scrub-controls">
+            <.button
+              id="debug-step-first"
+              small
+              type="button"
+              phx-click="debug_step"
+              phx-value-dir="first"
+              disabled={not @can_scrub? or @scrub_pos <= @scrub_min}
+              title={gettext("First state")}
+              aria-label={gettext("First state")}
             >
-              <span class="sm-coord">{cell.name}</span>
-              <span class="sm-val mono">
-                <%= if cell.diff? do %>
-                  <span class="sm-raw">{cell.raw}</span><span class="sm-sep">/</span><span class="sm-cert">{cell.certain}</span>
-                <% else %>
-                  {cell.raw || cell.certain}
-                <% end %>
+              |◀
+            </.button>
+            <.button
+              id="debug-step-prev"
+              small
+              type="button"
+              phx-click="debug_step"
+              phx-value-dir="prev"
+              disabled={not @can_scrub? or @scrub_pos <= @scrub_min}
+              title={gettext("Previous state")}
+              aria-label={gettext("Previous state")}
+            >
+              ◀
+            </.button>
+
+            <form id="debug-scrub-form" phx-change="debug_scrub" class="debug-scrub-form">
+              <input
+                id="debug-scrub-range"
+                type="range"
+                name="pos"
+                min={@scrub_min}
+                max={@scrub_max}
+                value={@scrub_pos}
+                disabled={not @can_scrub?}
+                aria-label={gettext("Scroll through board states")}
+              />
+            </form>
+
+            <.button
+              id="debug-step-next"
+              small
+              type="button"
+              phx-click="debug_step"
+              phx-value-dir="next"
+              disabled={not @can_scrub? or @frame.live?}
+              title={gettext("Next state")}
+              aria-label={gettext("Next state")}
+            >
+              ▶
+            </.button>
+            <.button
+              id="debug-step-live"
+              small
+              type="button"
+              variant={if not @frame.live?, do: "primary", else: "ghost"}
+              phx-click="debug_step"
+              phx-value-dir="live"
+              disabled={@frame.live?}
+            >
+              {gettext("Live")} ▶|
+            </.button>
+          </div>
+
+          <div class="debug-scrub-meta">
+            <span class="mono debug-scrub-pos" id="debug-scrub-counter">
+              <%= if @timeline_mode == :events do %>
+                {gettext("Event %{pos}/%{max}", pos: @scrub_pos, max: @event_count)}
+              <% else %>
+                {gettext("Ply %{pos}/%{max}", pos: @scrub_pos, max: @ply_count)}
+              <% end %>
+            </span>
+            <span class="debug-scrub-summary" id="debug-scrub-summary">{@frame.summary}</span>
+            <span :if={@frame.diff != []} class="flag">
+              {gettext("%{n} diff: %{sq}",
+                n: length(@frame.diff),
+                sq: Enum.map_join(@frame.diff, ", ", &Chess.name/1)
+              )}
+            </span>
+          </div>
+        </div>
+
+        <%!-- Side-by-side: Compact 8x8 Matrix (left) + Selected Frame & Vectors (right) --%>
+        <div class="debug-state-split">
+          <div class="sensor-matrix-col">
+            <div
+              class="sensor-matrix-grid"
+              role="grid"
+              aria-label={gettext("64-square sensor comparison matrix")}
+            >
+              <%= for {rank, cells} <- @matrix_ranks do %>
+                <span class="sm-axis sm-rank" aria-hidden="true">{rank}</span>
+                <div
+                  :for={cell <- cells}
+                  class={[
+                    "sm-sq",
+                    cell.dark? && "sm-dark",
+                    cell.diff? && "sm-diff",
+                    cell.dead? && "sm-dead",
+                    cell.confused != nil && "sm-confused",
+                    cell.unseen? && "sm-unseen",
+                    cell.missing? && "sm-missing",
+                    cell.last? && "sm-last",
+                    cell.empty? && "sm-empty"
+                  ]}
+                  title={cell.tooltip}
+                >
+                  <span class="sm-val mono">
+                    <%= if cell.diff? do %>
+                      <span class="sm-raw">{cell.raw}</span><span class="sm-sep">/</span><span class="sm-cert">{cell.certain}</span>
+                    <% else %>
+                      {cell.raw || cell.certain}
+                    <% end %>
+                  </span>
+                </div>
+              <% end %>
+              <span class="sm-axis" aria-hidden="true"></span>
+              <span :for={file <- ~w(a b c d e f g h)} class="sm-axis sm-file" aria-hidden="true">
+                {file}
               </span>
-              <span :if={cell.tag} class="sm-tag">{cell.tag}</span>
+            </div>
+
+            <div class="sensor-legend">
+              <span class="sm-leg"><i class="sm-sw sm-sw-diff"></i>{gettext("Raw≠cert")}</span>
+              <span class="sm-leg"><i class="sm-sw sm-sw-dead"></i>{gettext("Dead")}</span>
+              <span class="sm-leg"><i class="sm-sw sm-sw-confused"></i>{gettext("Confused")}</span>
+              <span class="sm-leg"><i class="sm-sw sm-sw-unseen"></i>{gettext("Unseen")}</span>
+              <span class="sm-leg"><i class="sm-sw sm-sw-last"></i>{gettext("Last")}</span>
             </div>
           </div>
 
-          <div class="sensor-legend">
-            <span class="sm-leg"><i class="sm-sw sm-sw-diff"></i>{gettext(
-              "Raw ≠ certain (raw/certain)"
-            )}</span>
-            <span class="sm-leg"><i class="sm-sw sm-sw-dead"></i>{gettext("Dead sensor")}</span>
-            <span class="sm-leg"><i class="sm-sw sm-sw-confused"></i>{gettext("Confused piece")}</span>
-            <span class="sm-leg"><i class="sm-sw sm-sw-unseen"></i>{gettext("Unseen / missing")}</span>
-            <span class="sm-leg"><i class="sm-sw sm-sw-last"></i>{gettext("Last move")}</span>
+          <div id="debug-wire-state" class="debug-state-right">
+            <div class="debug-frame-facts">
+              <span class="debug-pill plain mono">
+                {if @frame.status != nil, do: inspect(@frame.status), else: "—"}
+              </span>
+              <span :if={@frame.detail} class="mono note">
+                {inspect(@frame.detail)}
+              </span>
+              <span :if={@frame.clock} class="mono note">
+                {fmt_clock_ms(@frame.clock)}
+              </span>
+              <span :if={@frame.raw_note} class="note">
+                {@frame.raw_note}
+              </span>
+            </div>
+
+            <div :if={@frame.tech} class="debug-frame-tech">
+              <pre class="mono">{@frame.tech}</pre>
+            </div>
+
+            <div class="debug-vectors">
+              <.vector_row
+                id="debug-vec-fen"
+                label={gettext("Certain FEN")}
+                value={@frame.fen || "—"}
+              />
+              <.vector_row
+                id="debug-vec-start"
+                label={gettext("Start FEN")}
+                value={@frame.start_fen || "—"}
+              />
+              <.vector_row id="debug-vec-raw" label={gettext("Raw 64-sq")} value={@frame.raw || "—"} />
+              <.vector_row
+                id="debug-vec-certain"
+                label={gettext("Certain 64-sq")}
+                value={@frame.certain || "—"}
+              />
+            </div>
+
+            <details class="debug-profile-details">
+              <summary>{gettext("Tracker timing & search profile")}</summary>
+              <div class="debug-profile-grid mono">
+                <span>settle_ms: <b>{@tracker.settle_ms}</b></span>
+                <span>deep_settle_ms: <b>{@tracker.deep_settle_ms}</b></span>
+                <span>castle_hold_ms: <b>{@tracker.castle_hold_ms}</b></span>
+                <span>promotion_hold_ms: <b>{@tracker.promotion_hold_ms}</b></span>
+                <span>takeback: <b>{to_string(@tracker.takeback)}</b>
+                ({@tracker.takeback_plies}p / {@tracker.takeback_settle_ms}ms)</span>
+                <span>search_depth: <b>{@tracker.search_depth}</b></span>
+                <span>blind_depth: <b>{@tracker.blind_depth}</b></span>
+                <span>max_nodes: <b>{@tracker.max_nodes}</b></span>
+                <span>max_ms: <b>{@tracker.max_ms}</b></span>
+                <span>transient_ms: <b>{@tracker.transient_ms}</b></span>
+                <span>lifted_ms: <b>{@tracker.lifted_ms}</b></span>
+                <span>unseen_hold_ms: <b>{@tracker.unseen_hold_ms}</b></span>
+                <span>press_count: <b>{to_string(@tracker.press_count)}</b></span>
+                <span>misread: <b>{to_string(@tracker.misread)}</b></span>
+                <span>dead_squares: <b>{to_string(@tracker.dead_squares)}</b></span>
+              </div>
+            </details>
           </div>
         </div>
-      </.panel>
-
-      <%!-- Wire & Position State Copy Panel --%>
-      <.panel id="debug-wire-state" title={gettext("Wire & position vectors")}>
-        <div class="debug-vectors">
-          <.vector_row id="debug-vec-fen" label={gettext("Certain FEN")} value={@snap[:fen] || "—"} />
-          <.vector_row
-            id="debug-vec-start"
-            label={gettext("Start FEN")}
-            value={@snap[:start_fen] || "—"}
-          />
-          <.vector_row id="debug-vec-raw" label={gettext("Raw 64-sq")} value={@view.raw || "—"} />
-          <.vector_row
-            id="debug-vec-certain"
-            label={gettext("Certain 64-sq")}
-            value={@view.certain || "—"}
-          />
-        </div>
-
-        <details class="debug-profile-details mt-3">
-          <summary>{gettext("Tracker timing & search profile")}</summary>
-          <div class="debug-profile-grid mono">
-            <span>settle_ms: <b>{@tracker.settle_ms}</b></span>
-            <span>deep_settle_ms: <b>{@tracker.deep_settle_ms}</b></span>
-            <span>castle_hold_ms: <b>{@tracker.castle_hold_ms}</b></span>
-            <span>promotion_hold_ms: <b>{@tracker.promotion_hold_ms}</b></span>
-            <span>takeback: <b>{to_string(@tracker.takeback)}</b>
-            ({@tracker.takeback_plies}p / {@tracker.takeback_settle_ms}ms)</span>
-            <span>search_depth: <b>{@tracker.search_depth}</b></span>
-            <span>blind_depth: <b>{@tracker.blind_depth}</b></span>
-            <span>max_nodes: <b>{@tracker.max_nodes}</b></span>
-            <span>max_ms: <b>{@tracker.max_ms}</b></span>
-            <span>transient_ms: <b>{@tracker.transient_ms}</b></span>
-            <span>lifted_ms: <b>{@tracker.lifted_ms}</b></span>
-            <span>unseen_hold_ms: <b>{@tracker.unseen_hold_ms}</b></span>
-            <span>press_count: <b>{to_string(@tracker.press_count)}</b></span>
-            <span>misread: <b>{to_string(@tracker.misread)}</b></span>
-            <span>dead_squares: <b>{to_string(@tracker.dead_squares)}</b></span>
-          </div>
-        </details>
       </.panel>
 
       <%!-- Live Delivery Trace for this game --%>
@@ -622,7 +800,13 @@ defmodule AlnaslWeb.BoardDebugComponents do
           <li
             :for={{dom_id, entry} <- @streams.debug_log}
             id={dom_id}
-            class={["debug-line", to_string(entry.level), debug_touch?(entry) && "touch"]}
+            class={[
+              "debug-line",
+              to_string(entry.level),
+              debug_touch?(entry) && "touch",
+              @debug_event_id == entry.id && "picked"
+            ]}
+            data-entry-id={entry.id}
             data-cat={to_string(entry.cat)}
             data-from={debug_plies(entry) && elem(debug_plies(entry), 0)}
             data-to={debug_plies(entry) && elem(debug_plies(entry), 1)}
@@ -682,8 +866,12 @@ defmodule AlnaslWeb.BoardDebugComponents do
             pick(li) {
               this.picked = li ? li.id : null
               this.mark()
-              if (!li) return
+              if (!li) {
+                this.pushEvent("debug_step", {dir: "live"})
+                return
+              }
               this.reveal(li)
+              if (li.dataset.entryId) this.pushEvent("debug_pick_event", {id: li.dataset.entryId})
               if (li.dataset.to) this.pushEvent("goto", {ply: li.dataset.to, review: "false"})
             },
             mark() {
@@ -992,6 +1180,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         dark?: rem(div(sq, 8) + rem(sq, 8), 2) == 1,
         raw: r,
         certain: c,
+        empty?: (r || c) == "." and not diff?,
         diff?: diff?,
         dead?: dead?,
         confused: confused,
@@ -1004,13 +1193,195 @@ defmodule AlnaslWeb.BoardDebugComponents do
     end
   end
 
-  defp anomaly_count(snap, diff) do
-    length(diff || []) +
-      length(snap[:dead] || []) +
-      length(snap[:confused] || []) +
-      length(snap[:unseen] || []) +
-      length(snap[:missing] || []) +
-      if(snap[:warning], do: 1, else: 0)
+  defp resolve_timeline_mode(:plies, _event_count), do: :plies
+  defp resolve_timeline_mode(:events, count) when count > 0, do: :events
+  defp resolve_timeline_mode(:auto, count) when count > 0, do: :events
+  defp resolve_timeline_mode(_mode, _count), do: :plies
+
+  defp resolve_frame(%{debug_selected_event: %{} = entry, view: view}) do
+    live_snap = view.snap
+    es = entry[:snap]
+
+    if is_map(es) do
+      raw = es[:raw]
+      certain = es[:certain] || fen_to_64(es[:fen])
+      diff = compute_diff(raw, certain)
+
+      %{
+        live?: false,
+        snap: Map.merge(live_snap, es),
+        raw: raw,
+        certain: certain,
+        fen: es[:fen],
+        start_fen: es[:start_fen] || live_snap[:start_fen],
+        diff: diff,
+        last_move: es[:last_move],
+        dead: es[:dead] || [],
+        confused: es[:confused] || [],
+        unseen: es[:unseen] || [],
+        missing: es[:missing] || [],
+        status: es[:status],
+        detail: es[:detail],
+        warning: es[:warning],
+        plies_count: es[:plies_count] || 0,
+        clock: es[:clock] || es[:board_clock],
+        board_clock: es[:board_clock],
+        summary:
+          "#{Words.time(entry.at)} · #{BoardLogWords.cat(entry.cat)} · #{BoardLogWords.text(entry)}",
+        tech: entry.tech,
+        raw_note:
+          if(raw == nil,
+            do: gettext("No raw sensor frame captured at this event."),
+            else: nil
+          )
+      }
+    else
+      %{
+        live?: false,
+        snap: live_snap,
+        raw: nil,
+        certain: nil,
+        fen: nil,
+        start_fen: live_snap[:start_fen],
+        diff: [],
+        last_move: nil,
+        dead: [],
+        confused: [],
+        unseen: [],
+        missing: [],
+        status: live_snap[:status],
+        detail: nil,
+        warning: nil,
+        plies_count: length(live_snap.plies),
+        clock: nil,
+        board_clock: nil,
+        summary:
+          "#{Words.time(entry.at)} · #{BoardLogWords.cat(entry.cat)} · #{BoardLogWords.text(entry)}",
+        tech: entry.tech,
+        raw_note: gettext("No board snapshot recorded on this log entry.")
+      }
+    end
+  end
+
+  defp resolve_frame(%{at: at, view: view}) when is_integer(at) do
+    live_snap = view.snap
+    total = length(live_snap.plies)
+
+    if at >= 0 and at < total do
+      {certain, last_move} = Enum.at(view.line, at) || {nil, nil}
+      fen = Enum.at(view.fens, at)
+      ply = if at > 0, do: Enum.at(live_snap.plies, at - 1), else: nil
+
+      summary =
+        if ply do
+          flags =
+            case ply[:flags] || [] do
+              [] -> ""
+              list -> " [" <> Enum.map_join(list, ", ", &to_string/1) <> "]"
+            end
+
+          "#{ply_move_text(at, ply.san)}#{flags}"
+        else
+          gettext("Start position (ply 0)")
+        end
+
+      %{
+        live?: false,
+        snap: live_snap,
+        raw: nil,
+        certain: certain,
+        fen: fen,
+        start_fen: live_snap[:start_fen],
+        diff: [],
+        last_move: last_move,
+        dead: [],
+        confused: [],
+        unseen: [],
+        missing: [],
+        status: live_snap[:status],
+        detail: nil,
+        warning: nil,
+        plies_count: at,
+        clock: nil,
+        board_clock: nil,
+        summary: summary,
+        tech: nil,
+        raw_note: gettext("Historical ply (switch to Events to inspect raw sensor frames).")
+      }
+    else
+      live_frame(view)
+    end
+  end
+
+  defp resolve_frame(%{view: view}), do: live_frame(view)
+
+  defp live_frame(view) do
+    snap = view.snap
+
+    %{
+      live?: true,
+      snap: snap,
+      raw: view.raw,
+      certain: view.certain,
+      fen: snap[:fen],
+      start_fen: snap[:start_fen],
+      diff: view.diff || [],
+      last_move: snap[:last_move],
+      dead: snap[:dead] || [],
+      confused: snap[:confused] || [],
+      unseen: snap[:unseen] || [],
+      missing: snap[:missing] || [],
+      status: snap[:status],
+      detail: snap[:detail],
+      warning: snap[:warning],
+      plies_count: length(snap.plies),
+      clock: snap[:clock] || snap[:board_clock],
+      board_clock: snap[:board_clock],
+      summary:
+        cond do
+          view.diff != [] ->
+            gettext("Live · %{n} square(s) differ", n: length(view.diff))
+
+          view.raw != nil ->
+            gettext("Live · Raw sensors match tracker on all 64 squares")
+
+          true ->
+            gettext("Live · No raw sensor frame yet")
+        end,
+      tech: nil,
+      raw_note: nil
+    }
+  end
+
+  defp compute_diff(raw, certain)
+       when is_binary(raw) and byte_size(raw) == 64 and is_binary(certain) and
+              byte_size(certain) == 64 do
+    for sq <- 0..63, :binary.at(raw, sq) != :binary.at(certain, sq), do: sq
+  end
+
+  defp compute_diff(_raw, _certain), do: []
+
+  defp fen_to_64(fen) when is_binary(fen) do
+    case Alnasl.Position.from_fen(fen) do
+      nil -> nil
+      board -> Alnasl.Position.to_text(board)
+    end
+  end
+
+  defp fen_to_64(_other), do: nil
+
+  defp ply_move_text(ply, san) do
+    move_no = div(ply + 1, 2)
+    if rem(ply, 2) == 1, do: "#{move_no}. #{san}", else: "#{move_no}… #{san}"
+  end
+
+  defp anomaly_count(frame) do
+    length(frame.diff || []) +
+      length(frame.dead || []) +
+      length(frame.confused || []) +
+      length(frame.unseen || []) +
+      length(frame.missing || []) +
+      if(frame.warning, do: 1, else: 0)
   end
 
   defp fmt_squares(nil), do: "0"

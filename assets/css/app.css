@@ -8188,39 +8188,136 @@ details[open] > .fold > .fold-mark {
   font-weight: 700;
 }
 
-/* 8x8 Sensor Matrix Inspector */
-.sensor-matrix-wrap {
+/* State Time-Travel Scrubber + Compact 8x8 Sensor Matrix Inspector */
+.debug-scrubber {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  margin-bottom: 0.7rem;
+  border-radius: var(--radius);
+  background: var(--sunken);
+  border: 1px solid var(--rule);
 }
 
-.sensor-matrix {
+.debug-scrubber.is-history {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.debug-scrub-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.debug-scrub-form {
+  flex: 1 1 8rem;
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.debug-scrub-form input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.debug-scrub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.debug-scrub-pos {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.debug-scrub-summary {
+  color: var(--quiet);
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.debug-mode-seg button {
+  padding: 0.16rem 0.5rem;
+  font-size: 0.74rem;
+}
+
+.debug-state-split {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 2px;
-  padding: 3px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem 1rem;
+  align-items: start;
+}
+
+@media (max-width: 48rem) {
+  .debug-state-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sensor-matrix-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: fit-content;
+}
+
+.sensor-matrix-grid {
+  display: grid;
+  grid-template-columns: 0.95rem repeat(8, 1.72rem);
+  gap: 1.5px;
+  padding: 3px 4px 2px 2px;
   border-radius: var(--radius);
-  background: var(--rule);
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  width: fit-content;
+}
+
+.sm-axis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--quiet);
+  user-select: none;
+}
+
+.sm-file {
+  height: 0.9rem;
 }
 
 .sm-sq {
-  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 2.85rem;
-  padding: 0.18rem;
-  border-radius: 3px;
+  width: 1.72rem;
+  height: 1.72rem;
+  border-radius: 2px;
   background: var(--panel);
   color: var(--ink);
-  font-size: 0.78rem;
-  border: 2px solid transparent;
+  font-size: 0.76rem;
+  border: 1.5px solid transparent;
+  cursor: default;
 }
 
 .sm-sq.sm-dark {
-  background: var(--sunken);
+  background: var(--rule);
+}
+
+.sm-sq.sm-empty .sm-val {
+  opacity: 0.32;
+  font-weight: 400;
 }
 
 .sm-sq.sm-last {
@@ -8232,6 +8329,11 @@ details[open] > .fold > .fold-mark {
   color: var(--bad);
   border-color: var(--bad);
   font-weight: 700;
+}
+
+.sm-sq.sm-diff .sm-val {
+  font-size: 0.64rem;
+  letter-spacing: -0.04em;
 }
 
 .sm-sq.sm-dead {
@@ -8254,61 +8356,37 @@ details[open] > .fold > .fold-mark {
   border-color: var(--warn);
 }
 
-.sm-coord {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  font-size: 0.62rem;
-  font-family: var(--mono);
-  color: var(--quiet);
-  line-height: 1;
-}
-
-.sm-sq.sm-diff .sm-coord,
-.sm-sq.sm-dead .sm-coord {
-  color: var(--bad);
-}
-
 .sm-val {
-  font-size: 0.88rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  line-height: 1.1;
-  margin-top: 0.25rem;
+  line-height: 1;
 }
 
 .sm-sep {
   opacity: 0.65;
-  margin: 0 1px;
-}
-
-.sm-tag {
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  margin-top: 2px;
 }
 
 .sensor-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem 0.9rem;
-  font-size: 0.76rem;
+  gap: 0.25rem 0.55rem;
+  font-size: 0.7rem;
   color: var(--quiet);
+  max-width: 16rem;
 }
 
 .sm-leg {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.24rem;
 }
 
 .sm-sw {
   display: inline-block;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 0.58rem;
+  height: 0.58rem;
   border-radius: 2px;
-  border: 2px solid var(--rule);
+  border: 1.5px solid var(--rule);
 }
 
 .sm-sw-diff {
@@ -8335,6 +8413,34 @@ details[open] > .fold > .fold-mark {
 .sm-sw-last {
   background: var(--panel);
   border-color: var(--accent);
+}
+
+.debug-state-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.debug-frame-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.debug-frame-tech pre {
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius);
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 7.5rem;
+  overflow: auto;
 }
 
 /* Wire & Position Vectors */

@@ -114,28 +114,13 @@ defmodule AlnaslWeb.Layouts do
 
         <div class="rail-foot">
           <button
-            :if={@simple?}
-            id="nav-show-everything"
+            id="mode-switch"
             type="button"
             class="rail-mode"
             role="switch"
-            aria-checked="false"
+            aria-checked={to_string(!@simple?)}
             phx-click="ui_mode"
-            phx-value-mode="full"
-          >
-            <span>{gettext("Advanced mode")}</span>
-            <span class="rail-mode-track" aria-hidden="true"></span>
-          </button>
-
-          <button
-            :if={!@simple?}
-            id="nav-standard-mode"
-            type="button"
-            class="rail-mode"
-            role="switch"
-            aria-checked="true"
-            phx-click="ui_mode"
-            phx-value-mode="simple"
+            phx-value-mode={other_mode(@simple?)}
           >
             <span>{gettext("Advanced mode")}</span>
             <span class="rail-mode-track" aria-hidden="true"></span>
@@ -538,11 +523,15 @@ defmodule AlnaslWeb.Layouts do
           </.link>
 
           <button
-            :if={Mode.simple?(@scope)}
             id="tab-show-everything"
             type="button"
             class="menu-item"
-            phx-click={close_menu("tab-more") |> JS.push("ui_mode", value: %{mode: "full"})}
+            role="switch"
+            aria-checked={to_string(!Mode.simple?(@scope))}
+            phx-click={
+              close_menu("tab-more")
+              |> JS.push("ui_mode", value: %{mode: other_mode(Mode.simple?(@scope))})
+            }
           >
             <.icon name="more" /> <span>{gettext("Advanced mode")}</span>
           </button>
@@ -891,39 +880,6 @@ defmodule AlnaslWeb.Layouts do
           </p>
         </div>
 
-        <div class="menu-section" id="mode-section">
-          <button
-            id="mode-switch"
-            type="button"
-            class="mode-switch"
-            role="switch"
-            aria-checked={to_string(!@simple?)}
-            phx-click={
-              close_menu("account") |> JS.push("ui_mode", value: %{mode: other_mode(@simple?)})
-            }
-          >
-            <span class="mode-switch-text">
-              <b>{gettext("Advanced mode")}</b>
-              <span class="hint">
-                <%= if @simple? do %>
-                  {gettext("Off: standard mode, essentials only.")}
-                <% else %>
-                  {gettext("On: diagnostics and extra tools shown.")}
-                <% end %>
-              </span>
-            </span>
-            <span class="mode-switch-knob" aria-hidden="true"></span>
-          </button>
-
-          <p class="hint">
-            <%= if @user do %>
-              {gettext("Kept with your account.")}
-            <% else %>
-              {gettext("Kept for every browser of this box.")}
-            <% end %>
-          </p>
-        </div>
-
         <div class="menu-section">
           <span class="menu-label"><.icon name="theme" /> {gettext("Colour theme")}</span>
           <.theme_picker id="theme-picker" packs?={!@simple?} />
@@ -1014,7 +970,7 @@ defmodule AlnaslWeb.Layouts do
         </p>
         <p class="hint">
           {gettext(
-            "Switch back to Standard mode whenever you like using the Advanced mode toggle in the sidebar or account menu."
+            "Switch back to Standard mode whenever you like using the Advanced mode toggle in the sidebar."
           )}
         </p>
 

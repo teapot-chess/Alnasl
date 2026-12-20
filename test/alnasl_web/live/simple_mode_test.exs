@@ -40,9 +40,9 @@ defmodule AlnaslWeb.SimpleModeTest do
         refute has_element?(view, "#tab-bar #tab-#{key}")
       end
 
-      assert has_element?(view, "#nav-show-everything")
-      assert has_element?(view, "#tab-show-everything")
-      assert has_element?(view, "#mode-switch[aria-checked=false]")
+      assert has_element?(view, "#rail #mode-switch[aria-checked=false]")
+      refute has_element?(view, "#account-menu #mode-switch")
+      assert has_element?(view, "#tab-show-everything[aria-checked=false]")
       # Theme packs are full mode's; the built-in themes are not.
       assert has_element?(view, "#theme-picker [data-theme-opt=paper]")
     end
@@ -93,8 +93,7 @@ defmodule AlnaslWeb.SimpleModeTest do
 
       refute has_element?(view, "#full-mode-notice")
       assert has_element?(view, "#nav-outbox")
-      assert has_element?(view, "#mode-switch[aria-checked=true]")
-      refute has_element?(view, "#nav-show-everything")
+      assert has_element?(view, "#rail #mode-switch[aria-checked=true]")
       assert Settings.get("ui_mode") == "full"
 
       # A new page, as another browser of the hall would open it.
@@ -124,8 +123,7 @@ defmodule AlnaslWeb.SimpleModeTest do
 
       assert has_element?(view, "#rail #nav-help")
       assert has_element?(view, "#tab-bar #tab-outbox")
-      refute has_element?(view, "#nav-show-everything")
-      assert has_element?(view, "#nav-standard-mode")
+      assert has_element?(view, "#rail #mode-switch[aria-checked=true]")
 
       for path <- @hidden_paths do
         {:ok, page, _html} = live(conn, path)
