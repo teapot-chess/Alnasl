@@ -26,11 +26,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Build and test
+  lint:
+    name: Checks
     if: github.event_name != 'schedule'
-    # Named, not `ubuntu-latest`: that label moves, and it should move here
-    # when somebody decides it does.
     runs-on: ubuntu-24.04
 
     steps:
@@ -50,9 +48,9 @@ jobs:
         with:
           path: |
             deps
-            _build
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.0-ex1.20-
+            _build/dev
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.0-ex1.20-
 
       # --check-locked: a constraint edited in mix.exs without the lock file
       # would otherwise be resolved here, silently, into a set of
@@ -80,9 +78,6 @@ jobs:
       - name: Check formatting
         run: mix format --check-formatted
 
-      - name: Run tests
-        run: mix test
-
       # The installer scripts run as root on somebody's box and cannot be
       # run here. They can at least be read by something stricter than sh.
       - name: Lint the Linux installer scripts
@@ -91,6 +86,47 @@ jobs:
             sh -n "$script"
           done
           shellcheck --shell=sh --severity=warning rel/linux/*.sh
+
+  test:
+    name: Build and test (${{ matrix.partition }}/4)
+    if: github.event_name != 'schedule'
+    # Named, not `ubuntu-latest`: that label moves, and it should move here
+    # when somebody decides it does.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [1, 2, 3, 4]
+    env:
+      MIX_ENV: test
+      MIX_TEST_PARTITION: ${{ matrix.partition }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: "1.20"
+          otp-version: "29.0"
+
+      - name: Restore dependencies and build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build/test
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.0-ex1.20-
+
+      - name: Install dependencies
+        run: mix deps.get --check-locked
+
+      - name: Compile
+        run: mix compile --warnings-as-errors
+
+      - name: Run tests
+        run: mix test --partitions 4
 
   e2e:
     # The browser tests (test/e2e, docs/e2e.md): the real endpoint and a real
@@ -200,8 +236,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: priv/plts
-          key: plt-${{ runner.name }}-${{ runner.environment }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: plt-${{ runner.name }}-${{ runner.environment }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+          key: plt-${{ runner.environment }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: plt-${{ runner.environment }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
 
       - name: Install dependencies
         run: mix deps.get --check-locked
