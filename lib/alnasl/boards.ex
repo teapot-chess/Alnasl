@@ -394,16 +394,20 @@ defmodule Alnasl.Boards do
   when a board already uses it), and whether the serial library is there at
   all.
   """
-  def discover do
-    used = Map.new(list(), &{&1.port, &1.name})
-    # A box without boards of its own does not go looking for ports either.
-    ports = if local?(), do: Transport.ports(), else: []
+  def discover(known \\ nil) do
+    if local?() do
+      boards = known || list()
+      used = Map.new(boards, &{&1.port, &1.name})
+      ports = Transport.ports()
 
-    %{
-      serial?: local?() and Transport.Uart.available?(),
-      ports: Enum.map(ports, &Map.put(&1, :used_by, used[&1.port])),
-      games: length(Pgn.all_bundled())
-    }
+      %{
+        serial?: Transport.Uart.available?(),
+        ports: Enum.map(ports, &Map.put(&1, :used_by, used[&1.port])),
+        games: Pgn.bundled_count()
+      }
+    else
+      %{serial?: false, ports: [], games: 0}
+    end
   end
 
   # --- linking -----------------------------------------------------------------
