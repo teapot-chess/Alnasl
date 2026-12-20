@@ -2452,7 +2452,68 @@ defmodule Alnasl.BoardServer do
   # are `AlnaslWeb.BoardLogWords`'; here are only the facts.
 
   defp dbg(state, cat, kind, data \\ %{}, tech \\ nil, level \\ :info),
-    do: BoardLog.add(state.board.id, cat, kind, data, tech, level)
+    do: BoardLog.add(state.board.id, cat, kind, data, tech, level, debug_snap(state))
+
+  defp debug_snap(state) do
+    tracker = state.session && state.session.tracker
+    t = now(state)
+
+    base = %{
+      raw: state.seen && Position.to_text(state.seen),
+      connected?: state.connected?,
+      warning: state.warning,
+      stats: state.stats,
+      board_clock: Clock.read(state.clock, t)
+    }
+
+    if tracker do
+      last = List.last(tracker.plies)
+      wrong = wrong_start(state)
+
+      Map.merge(base, %{
+        status: ui_status(state, tracker, wrong),
+        detail: detail(state, tracker),
+        fen: Tracker.fen(tracker),
+        certain: Position.to_text(tracker.pos.board),
+        start_fen: tracker.start_fen,
+        plies_count: length(tracker.plies),
+        last_move: last && {last.from, last.to},
+        dead: Tracker.dead(tracker),
+        confused:
+          for(
+            %{square: sq, piece: piece, read: read} <- Tracker.confused(tracker),
+            do: {sq, piece, read}
+          ),
+        unseen:
+          for(
+            %{square: sq, piece: piece} = entry <- Tracker.unseen(tracker),
+            entry[:start] != true,
+            do: if(entry[:ghost], do: {sq, piece, entry.ghost}, else: {sq, piece})
+          ),
+        missing: if(state.game, do: Games.missing(state.game), else: []),
+        clock: Clock.read(state.session.clock, t),
+        clock_check: Session.clock_check(state.session),
+        clock_alarm: state.session.clock_alarm
+      })
+    else
+      Map.merge(base, %{
+        status: if(state.connected?, do: :unlinked, else: :offline),
+        detail: nil,
+        fen: nil,
+        certain: nil,
+        start_fen: nil,
+        plies_count: 0,
+        last_move: nil,
+        dead: [],
+        confused: [],
+        unseen: [],
+        missing: [],
+        clock: nil,
+        clock_check: nil,
+        clock_alarm: nil
+      })
+    end
+  end
 
   # A reading: the squares that changed since the one before, and whether
   # it was used at all.

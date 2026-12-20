@@ -78,7 +78,11 @@ defmodule AlnaslWeb.GameLive do
           debug_outbox: [],
           debug_tracker: Tracker.defaults(),
           debug_log_count: 0,
-          debug_json: "{}"
+          debug_json: "{}",
+          debug_timeline_mode: :auto,
+          debug_event_id: nil,
+          debug_event_ids: [],
+          debug_selected_event: nil
         )
         |> stream(:debug_log, [])
         |> assign(page_title: gettext("Board %{n}", n: board))
@@ -364,11 +368,103 @@ defmodule AlnaslWeb.GameLive do
 
       {:noreply,
        socket
+       |> assign(debug_event_id: nil, debug_selected_event: nil, debug_event_ids: [])
        |> put_flash(:info, gettext("Board debug log buffer cleared."))
        |> debug_stream()
        |> assign_debug_telemetry()}
     else
       {:noreply, socket}
+    end
+  end
+
+  def handle_event("debug_timeline_mode", %{"mode" => mode}, socket) do
+    next =
+      case mode do
+        "events" -> :events
+        "plies" -> :plies
+        _other -> :auto
+      end
+
+    socket =
+      if next == :plies do
+        assign(socket, debug_timeline_mode: next, debug_event_id: nil, debug_selected_event: nil)
+      else
+        assign(socket, debug_timeline_mode: next)
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("debug_pick_event", %{"id" => id_str}, socket) do
+    with %{board: %{id: board_id}} <- socket.assigns,
+         {id, ""} <- Integer.parse(to_string(id_str)),
+         %{} = entry <- BoardLog.get(board_id, id) do
+      {:noreply,
+       assign(socket,
+         debug_timeline_mode: :events,
+         debug_event_id: id,
+         debug_selected_event: entry
+       )}
+    else
+      _other -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("debug_scrub", %{"pos" => pos_str}, socket) do
+    case Integer.parse(to_string(pos_str)) do
+      {pos, ""} -> {:noreply, scrub_debug_to(socket, pos)}
+      _bad -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("debug_step", %{"dir" => "live"}, socket) do
+    {:noreply, assign(socket, debug_event_id: nil, debug_selected_event: nil, at: nil)}
+  end
+
+  def handle_event("debug_step", %{"dir" => dir}, socket) when dir in ~w(first prev next) do
+    mode = effective_debug_mode(socket.assigns)
+
+    case mode do
+      :events ->
+        ids = socket.assigns.debug_event_ids
+        total = length(ids)
+
+        if total == 0 do
+          {:noreply, socket}
+        else
+          cur =
+            case socket.assigns.debug_event_id do
+              nil -> total
+              id -> (Enum.find_index(ids, &(&1 == id)) || total - 1) + 1
+            end
+
+          target =
+            case dir do
+              "first" -> 1
+              "prev" -> max(1, cur - 1)
+              "next" -> min(total, cur + 1)
+            end
+
+          {:noreply, scrub_debug_events(socket, ids, target, dir == "next")}
+        end
+
+      :plies ->
+        total = if socket.assigns.view, do: length(socket.assigns.view.snap.plies), else: 0
+        cur = socket.assigns.at || total
+
+        target =
+          case dir do
+            "first" -> 0
+            "prev" -> max(0, cur - 1)
+            "next" -> min(total, cur + 1)
+          end
+
+        {:noreply,
+         assign(socket,
+           at: if(target < total, do: target),
+           debug_event_id: nil,
+           debug_selected_event: nil
+         )}
     end
   end
 
@@ -1333,7 +1429,29 @@ defmodule AlnaslWeb.GameLive do
 
   # The board debug log (`Alnasl.BoardLog`): a line of the board shown here.
   def handle_info({:board_log, id, entry}, %{assigns: %{debug_board: id}} = socket) do
-    socket = assign(socket, debug_log_count: BoardLog.count(id))
+    ids =
+      (socket.assigns.debug_event_ids ++ [entry.id])
+      |> Enum.take(-BoardLog.keep())
+
+    {ev_id, sel} =
+      case socket.assigns.debug_event_id do
+        nil ->
+          {nil, nil}
+
+        pinned ->
+          case BoardLog.get(id, pinned) do
+            nil -> {nil, nil}
+            found -> {pinned, found}
+          end
+      end
+
+    socket =
+      assign(socket,
+        debug_log_count: BoardLog.count(id),
+        debug_event_ids: ids,
+        debug_event_id: ev_id,
+        debug_selected_event: sel
+      )
 
     if shown?(entry, socket.assigns),
       do: {:noreply, stream_insert(socket, :debug_log, entry, at: 0, limit: BoardLog.keep())},
@@ -1435,16 +1553,85 @@ defmodule AlnaslWeb.GameLive do
     end
   end
 
-  defp debug_stream(%{assigns: %{debug_board: nil}} = socket),
-    do: socket |> assign(debug_log_count: 0) |> stream(:debug_log, [], reset: true)
+  defp debug_stream(%{assigns: %{debug_board: nil}} = socket) do
+    socket
+    |> assign(
+      debug_log_count: 0,
+      debug_event_ids: [],
+      debug_event_id: nil,
+      debug_selected_event: nil
+    )
+    |> stream(:debug_log, [], reset: true)
+  end
 
   defp debug_stream(socket) do
     id = socket.assigns.debug_board
-    entries = id |> BoardLog.list() |> Enum.filter(&shown?(&1, socket.assigns))
+    all = BoardLog.list(id)
+    entries = Enum.filter(all, &shown?(&1, socket.assigns))
+    ids = all |> Enum.reverse() |> Enum.map(& &1.id)
+
+    {ev_id, sel} =
+      case socket.assigns.debug_event_id do
+        nil ->
+          {nil, nil}
+
+        pinned ->
+          case BoardLog.get(id, pinned) do
+            nil -> {nil, nil}
+            found -> {pinned, found}
+          end
+      end
 
     socket
-    |> assign(debug_log_count: BoardLog.count(id))
+    |> assign(
+      debug_log_count: BoardLog.count(id),
+      debug_event_ids: ids,
+      debug_event_id: ev_id,
+      debug_selected_event: sel
+    )
     |> stream(:debug_log, entries, reset: true)
+  end
+
+  defp effective_debug_mode(%{debug_timeline_mode: :plies}), do: :plies
+
+  defp effective_debug_mode(%{debug_timeline_mode: :events, debug_event_ids: [_ | _]}),
+    do: :events
+
+  defp effective_debug_mode(%{debug_timeline_mode: :auto, debug_event_ids: [_ | _]}), do: :events
+  defp effective_debug_mode(_assigns), do: :plies
+
+  defp scrub_debug_to(socket, pos) do
+    case effective_debug_mode(socket.assigns) do
+      :events ->
+        ids = socket.assigns.debug_event_ids
+        scrub_debug_events(socket, ids, pos, true)
+
+      :plies ->
+        total = if socket.assigns.view, do: length(socket.assigns.view.snap.plies), else: 0
+        clamped = pos |> max(0) |> min(total)
+
+        assign(socket,
+          at: if(clamped < total, do: clamped),
+          debug_event_id: nil,
+          debug_selected_event: nil
+        )
+    end
+  end
+
+  defp scrub_debug_events(socket, [], _pos, _snap_live?),
+    do: assign(socket, debug_event_id: nil, debug_selected_event: nil)
+
+  defp scrub_debug_events(socket, ids, pos, snap_live?) do
+    total = length(ids)
+    clamped = pos |> max(1) |> min(total)
+
+    if snap_live? and clamped == total do
+      assign(socket, debug_event_id: nil, debug_selected_event: nil)
+    else
+      target_id = Enum.at(ids, clamped - 1)
+      entry = socket.assigns.board && BoardLog.get(socket.assigns.board.id, target_id)
+      assign(socket, debug_event_id: entry && target_id, debug_selected_event: entry)
+    end
   end
 
   defp assign_debug_telemetry(
@@ -2729,6 +2916,10 @@ defmodule AlnaslWeb.GameLive do
               debug_search={@debug_search}
               debug_expand_tech={@debug_expand_tech}
               debug_json={@debug_json}
+              debug_timeline_mode={@debug_timeline_mode}
+              debug_event_id={@debug_event_id}
+              debug_event_ids={@debug_event_ids}
+              debug_selected_event={@debug_selected_event}
               streams={@streams}
             />
           </div>

@@ -58,9 +58,9 @@ defmodule Alnasl.BoardLog do
   Writes a line about board `board_id`. Never raises: a log that cannot be
   written is not a reason for a board to stop.
   """
-  def add(board_id, cat, kind, data \\ %{}, tech \\ nil, level \\ :info)
+  def add(board_id, cat, kind, data \\ %{}, tech \\ nil, level \\ :info, snap \\ nil)
 
-  def add(board_id, cat, kind, data, tech, level)
+  def add(board_id, cat, kind, data, tech, level, snap)
       when is_integer(board_id) and cat in @cats do
     id = System.unique_integer([:monotonic, :positive])
 
@@ -71,7 +71,8 @@ defmodule Alnasl.BoardLog do
       kind: to_string(kind),
       data: data,
       tech: tech,
-      level: level
+      level: level,
+      snap: snap
     }
 
     :ets.insert(@table, {{board_id, id}, entry})
@@ -83,7 +84,7 @@ defmodule Alnasl.BoardLog do
     ArgumentError -> nil
   end
 
-  def add(_board_id, _cat, _kind, _data, _tech, _level), do: nil
+  def add(_board_id, _cat, _kind, _data, _tech, _level, _snap), do: nil
 
   @doc """
   Copies a line of the arbiter's log that is about a board (`Alnasl.Log.add/4`).
@@ -156,6 +157,23 @@ defmodule Alnasl.BoardLog do
   rescue
     ArgumentError -> []
   end
+
+  @doc "The lines of a board, oldest first, at most `limit`."
+  def list_chronological(board_id, limit \\ @keep) when is_integer(board_id) do
+    board_id |> list(limit) |> Enum.reverse()
+  end
+
+  @doc "Fetches one entry by `board_id` and `id`, or `nil`."
+  def get(board_id, id) when is_integer(board_id) and is_integer(id) do
+    case :ets.lookup(@table, {board_id, id}) do
+      [{{^board_id, ^id}, entry}] -> entry
+      _none -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  def get(_board_id, _id), do: nil
 
   @doc "How many lines are currently buffered for `board_id`."
   def count(board_id) when is_integer(board_id) do

@@ -17,6 +17,11 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [0.36.2] - 2026-12-20
+
+- [Feature] **State time-travel scrubber in the Debug Workbench.** Every `BoardServer` debug log event now captures a lightweight runtime board snapshot (raw 64-square sensor frame, tracker state, FEN, diffs, sensor flags, and clocks). The Debug tab adds a timeline scrubber (`|◀`, `◀`, slider, `▶`, `Live ▶|`) that steps through either captured `BoardLog` events or game plies, updating the 8×8 matrix, wire vectors, and telemetry cards for the selected historical state; clicking any log line jumps straight to that state.
+- [Change] **Compact side-by-side 8×8 sensor matrix.** Replaced the oversized full-width 8×8 matrix with a compact square grid (~245 px) using outer rank/file axis labels alongside the frame details and copyable FEN/64-square vectors.
+
 ## [0.36.1] - 2026-12-20
 
 - [Fix] **Fast first open of the Boards page.** `Boards.discover/1` no longer parses and replays all 69 bundled simulator PGN games synchronously on the first visit to `/boards` (skipped completely on hosted servers where local boards are off, and counted without full chess replay via `Pgn.bundled_count/0` on local boxes). Also eliminated redundant `Tournaments.boards/2` and `Boards.list/0` calls in `BoardsLive.load/2`.
