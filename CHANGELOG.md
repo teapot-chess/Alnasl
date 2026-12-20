@@ -17,6 +17,10 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [0.35.1] - 2026-12-20
+
+- [Change] **Live workspace toolbar, unified cards, and refreshed Night/Paper palettes.** Moved the round selector and "Start round" into a single workspace toolbar beside the board filters and round status so the top header stays on one line. Attached the per-tile result/next-game drawer cleanly to the card frame, styled team match headings as framed header strips, tightened the left rail so its footer stays visible on shorter screens, replaced boxy segmented controls with compact sunken pill trays, and refreshed the Night and Paper themes with higher-contrast cool surfaces and a blue accent (WCAG 4.5:1 verified across all built-in themes).
+
 ## [0.35.0] - 2026-12-20
 
 - [Change] **Higher-density control-room UI and simplified navigation.** The sidebar is narrower with two groups (core workflow and, in Advanced mode, Diagnostics & Tools), an Advanced mode switch and compact Manual link in the rail footer, and a version tag under the brand. Connection badges are consolidated into a single status pill and popover in the top bar (keeping takeover status visible when paired), and notices fold after the top banner.
