@@ -17,7 +17,7 @@ defmodule AlnaslWeb.OutboxLive do
   def mount(_params, _session, socket) do
     if connected?(socket), do: Alnasl.Boards.subscribe()
 
-    {:ok, socket |> assign(page_title: gettext("Results"), refresh_due?: false) |> load()}
+    {:ok, socket |> assign(page_title: gettext("Delivery"), refresh_due?: false) |> load()}
   end
 
   defp load(socket) do
@@ -279,7 +279,7 @@ defmodule AlnaslWeb.OutboxLive do
       locale={@locale}
       scope={@current_scope}
       path={@current_path}
-      title={gettext("Results")}
+      title={gettext("Delivery")}
     >
       <:actions>
         <.button

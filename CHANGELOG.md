@@ -17,7 +17,15 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
-## [Unreleased]
+## [0.35.0] - 2026-12-20
+
+- [Change] **Higher-density control-room UI and simplified navigation.** The sidebar is narrower with two groups (core workflow and, in Advanced mode, Diagnostics & Tools), an Advanced mode switch and compact Manual link in the rail footer, and a version tag under the brand. Connection badges are consolidated into a single status pill and popover in the top bar (keeping takeover status visible when paired), and notices fold after the top banner.
+- [Change] **Refined Standard vs Advanced boundaries and horizontal Setup tabs.** Setup now uses horizontal tabs instead of a second sidebar, with Publishing and Phone & Access promoted into Standard mode and the Setup wizard moving to a "Re-run wizard" header action once complete. Live adds a compact `PGN` menu to download round or tournament PGNs or open `/pgn` directly in Standard mode. On a single-hall open box in Standard mode, Halls is omitted from the rail while remaining accessible by URL and in Advanced mode. The `/outbox` page is renamed from "Results" to "Delivery".
+- [Security] **Dependency security updates.** Updated `decimal` 3.2.1 (EEF-CVE-2026-137152), `hpax` 1.1.1 (EEF-CVE-2026-129527, -139970, -144493), `mint` 1.12.1 (EEF-CVE-2026-144982 and five others), `phoenix` 1.8.19, `phoenix_live_view` 1.2.18 (EEF-CVE-2026-147458, -144882), `plug` 1.20.6, `bandit` 1.16.0 and `websock` 0.5.4; Arkab updated to 0.7.10.
+- [Fix] **PGN `[%clk]` comments accept fractional seconds and `m:ss`.** Clocks written as `h:mm:ss.d`, `m:ss` or `m:ss.d` in attached PGNs are read alongside `h:mm:ss` instead of being dropped.
+- [Fix] **Malformed requests on the phone, takeover, bridge join and bridge socket endpoints no longer return 500 or crash the socket.** Out-of-range integers in JSON bodies and bridge sequence numbers, and non-string values where text is expected, are refused or ignored instead of raising.
+- [Fix] **Lichess API response and header handling hardened.** Unexpected JSON shapes in broadcast metadata no longer raise, whitespace around comma-separated token scopes is tolerated, and invalid, negative or oversized `Retry-After` values are bounded.
+- [Change] Vendored `publish-v1` contract updated to revision 9. Icon builder rewritten in Elixir (`rel/windows/build_icon.exs`) and `build_icon.py` removed. Release workflow triggers returned to manual dispatch only (`release.sh`).
 
 ## [0.34.0] - 2026-12-10
 

@@ -31,7 +31,7 @@ Alnasl.app/Contents/
 `rel/macos/build_app.sh` builds it on the runner and compiles the launcher
 there with `swiftc` (plain AppKit, one file, no Xcode project). The icon is
 `rel/macos/Alnasl-icon.png`, 1024 pixels with Apple's margin, drawn from
-`priv/logo/mark.svg` by `rel/windows/build_icon.py` like the Windows one.
+`priv/logo/mark.svg` by `rel/windows/build_icon.exs` like the Windows one.
 The two halves:
 
 - **`Launcher.swift`** is what you see. A normal **Dock icon**: the running

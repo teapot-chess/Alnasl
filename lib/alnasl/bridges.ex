@@ -110,7 +110,11 @@ defmodule Alnasl.Bridges do
 
           fields = %{
             name: String.slice(name, 0, 80),
-            software: identity["software"] |> to_string() |> String.slice(0, 80),
+            software:
+              if(is_binary(identity["software"]),
+                do: String.slice(identity["software"], 0, 80),
+                else: ""
+              ),
             key_hash: hash(key),
             revoked_at: nil,
             hall_id: join.hall_id || Halls.own_id()

@@ -99,8 +99,8 @@ defmodule AlnaslWeb.BridgeSocket do
 
   defp frame(%{"type" => "boards"} = frame, state) do
     live = %{
-      boards: List.wrap(frame["boards"]),
-      ports: List.wrap(frame["ports"]),
+      boards: if(is_list(frame["boards"]), do: frame["boards"], else: []),
+      ports: if(is_list(frame["ports"]), do: frame["ports"], else: []),
       recording?: frame["recording"] == true,
       connected_at: DateTime.utc_now(:second)
     }
@@ -115,8 +115,9 @@ defmodule AlnaslWeb.BridgeSocket do
     {:ok, state}
   end
 
-  defp frame(%{"type" => "reply", "id" => id} = reply, state) do
-    Bridges.notify({:reply, state.bridge.id, id, reply["ok"] == true, reply["error"]})
+  defp frame(%{"type" => "reply", "id" => id} = reply, state) when is_binary(id) do
+    error = if is_binary(reply["error"]), do: reply["error"], else: nil
+    Bridges.notify({:reply, state.bridge.id, id, reply["ok"] == true, error})
     {:ok, state}
   end
 
@@ -186,7 +187,9 @@ defmodule AlnaslWeb.BridgeSocket do
     end
   end
 
-  defp seq(%{"s" => s}) when is_integer(s), do: s
+  @max_int64 9_223_372_036_854_775_807
+
+  defp seq(%{"s" => s}) when is_integer(s) and s >= 0 and s <= @max_int64, do: s
   defp seq(_other), do: 0
 
   defp mark(state, seq) when seq > state.bridge.seen_seq do

@@ -17,12 +17,12 @@ defmodule AlnaslWeb.SimpleModeTest do
   # A new installation: no "ui_mode" written (`Alnasl.DataCase`).
   @moduletag :simple_mode
 
-  # The places simple mode keeps, and the ones that are full mode's.
-  @kept ~w(round boards halls setup help)
-  @hidden ~w(pgn outbox log recordings)
+  # The places standard mode keeps in the nav rail, and the ones that are full mode's.
+  @kept ~w(round boards setup)
+  @hidden ~w(outbox log recordings)
 
   # Full-mode pages, by address, as somebody might have bookmarked them.
-  @hidden_paths ["/pgn", "/outbox", "/log", "/recordings", "/boards/find", "/setup/advanced"]
+  @hidden_paths ["/outbox", "/log", "/recordings", "/boards/find", "/setup/advanced"]
 
   describe "a box without accounts" do
     test "starts in simple mode: the basic places, and the switch", %{conn: conn} do
@@ -31,6 +31,9 @@ defmodule AlnaslWeb.SimpleModeTest do
       {:ok, view, _html} = live(conn, ~p"/")
 
       for key <- @kept, do: assert(has_element?(view, "#nav #nav-#{key}"))
+      assert has_element?(view, "#rail #nav-help")
+      refute has_element?(view, "#nav #nav-halls")
+      refute has_element?(view, "#nav #nav-pgn")
 
       for key <- @hidden do
         refute has_element?(view, "#nav-#{key}")
@@ -55,7 +58,17 @@ defmodule AlnaslWeb.SimpleModeTest do
     end
 
     test "the basic pages are themselves", %{conn: conn} do
-      for path <- ["/", "/boards", "/boards/number", "/halls", "/setup/connections", "/help"] do
+      for path <- [
+            "/",
+            "/boards",
+            "/boards/number",
+            "/pgn",
+            "/halls",
+            "/setup/connections",
+            "/setup/results",
+            "/setup/access",
+            "/help"
+          ] do
         {:ok, view, _html} = live(conn, path)
         refute has_element?(view, "#full-mode-notice"), path
       end
@@ -65,10 +78,10 @@ defmodule AlnaslWeb.SimpleModeTest do
          %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/setup/connections")
 
-      for slug <- ~w(wizard tournaments connections),
+      for slug <- ~w(wizard tournaments connections results access),
           do: assert(has_element?(view, "#setup-nav-#{slug}"))
 
-      for slug <- ~w(results this-box access advanced),
+      for slug <- ~w(this-box advanced),
           do: refute(has_element?(view, "#setup-nav-#{slug}"))
     end
 
@@ -106,9 +119,13 @@ defmodule AlnaslWeb.SimpleModeTest do
       Settings.put("ui_mode", "full")
       {:ok, view, _html} = live(conn, ~p"/")
 
-      for key <- @kept ++ @hidden, do: assert(has_element?(view, "#nav-#{key}"))
+      for key <- @kept ++ ["halls", "pgn"] ++ @hidden,
+          do: assert(has_element?(view, "#nav-#{key}"))
+
+      assert has_element?(view, "#rail #nav-help")
       assert has_element?(view, "#tab-bar #tab-outbox")
       refute has_element?(view, "#nav-show-everything")
+      assert has_element?(view, "#nav-standard-mode")
 
       for path <- @hidden_paths do
         {:ok, page, _html} = live(conn, path)
@@ -134,11 +151,12 @@ defmodule AlnaslWeb.SimpleModeTest do
       refute has_element?(view, "#walk-mute")
     end
 
-    test "the tab bar follows the mode: Results only in full mode", %{conn: conn} do
+    test "the tab bar follows the mode: Delivery only in full mode", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/")
 
       assert has_element?(view, "#tab-bar > #tab-round")
       assert has_element?(view, "#tab-bar > #tab-boards")
+      assert has_element?(view, "#tab-bar > #tab-setup")
       refute has_element?(view, "#tab-bar #tab-outbox")
 
       render_click(view, "ui_mode", %{"mode" => "full"})
@@ -169,7 +187,7 @@ defmodule AlnaslWeb.SimpleModeTest do
     end
 
     test "each account keeps its own choice", %{conn: conn, owner: owner, viewer: viewer} do
-      {:ok, view, _html} = live(log_in(conn, owner), ~p"/pgn")
+      {:ok, view, _html} = live(log_in(conn, owner), ~p"/outbox")
       assert has_element?(view, "#full-mode-notice")
 
       view |> element("#full-mode-switch") |> render_click()
@@ -179,10 +197,10 @@ defmodule AlnaslWeb.SimpleModeTest do
       # The installation is left as it was, and so is everybody else.
       assert Mode.installation() == "simple"
 
-      {:ok, again, _html} = live(log_in(build_conn(), owner), ~p"/pgn")
+      {:ok, again, _html} = live(log_in(build_conn(), owner), ~p"/outbox")
       refute has_element?(again, "#full-mode-notice")
 
-      {:ok, theirs, _html} = live(log_in(build_conn(), viewer), ~p"/pgn")
+      {:ok, theirs, _html} = live(log_in(build_conn(), viewer), ~p"/outbox")
       assert has_element?(theirs, "#full-mode-notice")
     end
 
@@ -253,8 +271,15 @@ defmodule AlnaslWeb.SimpleModeTest do
         do: assert(Mode.full_only?(path), path)
 
     for path <-
-          ["/", "/boards", "/boards/number", "/round/2/board/3", "/halls/1/bridges"] ++
-            ["/setup", "/setup/wizard", "/setup/updates", "/help/fair-play"],
+          ["/", "/boards", "/boards/number", "/pgn", "/round/2/board/3", "/halls/1/bridges"] ++
+            [
+              "/setup",
+              "/setup/wizard",
+              "/setup/results",
+              "/setup/access",
+              "/setup/updates",
+              "/help/fair-play"
+            ],
         do: refute(Mode.full_only?(path), path)
   end
 end

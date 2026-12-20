@@ -34,11 +34,8 @@ defmodule AlnaslWeb.FrameTest do
       {:ok, view, _html} = live(conn, ~p"/")
 
       for {group, keys} <- [
-            {"play", ~w(round boards pgn)},
-            {"send", ~w(outbox)},
-            {"manage", ~w(halls setup)},
-            {"back", ~w(log recordings)},
-            {"help", ~w(help)}
+            {"play", ~w(round boards setup halls)},
+            {"tools", ~w(outbox pgn log recordings)}
           ],
           key <- keys do
         assert has_element?(view, "#nav-group-#{group} #nav-#{key}")
@@ -46,8 +43,14 @@ defmodule AlnaslWeb.FrameTest do
         assert has_element?(view, "#tab-bar #tab-#{key}")
       end
 
+      assert has_element?(view, "#rail #nav-help")
+      assert has_element?(view, "#tab-bar #tab-help")
       assert has_element?(view, "#nav-round[aria-current=page]", "Live")
-      assert has_element?(view, "#nav-outbox", "Results")
+      assert has_element?(view, "#nav-outbox", "Delivery")
+      assert has_element?(view, "#status-menu-button")
+      assert has_element?(view, "#pgn-menu #pgn-download-round")
+      assert has_element?(view, "#pgn-menu #pgn-download-tournament")
+      assert has_element?(view, "#pgn-menu #pgn-attach-link[href='/pgn']")
       assert has_element?(view, "#tab-more-menu #tab-setup")
       refute has_element?(view, "#tab-more-menu #tab-round")
     end
@@ -155,7 +158,7 @@ defmodule AlnaslWeb.FrameTest do
   end
 
   describe "notices" do
-    test "two in sight, the rest folded, and three tournaments named at most" do
+    test "one in sight, the rest folded, and three tournaments named at most" do
       asks =
         for n <- 1..5,
             do: %{tournament: %Tournament{id: n, name: "Event #{n}"}, from: nil, to: nil}
@@ -186,10 +189,11 @@ defmodule AlnaslWeb.FrameTest do
 
       doc = LazyHTML.from_fragment(html)
       shown = doc |> LazyHTML.query("#notices > div.banner[id]") |> LazyHTML.attribute("id")
-      assert shown == ["offline-banner", "ask-banner"]
+      assert shown == ["offline-banner"]
 
+      assert doc |> LazyHTML.query("#more-notices[hidden] #ask-banner") |> Enum.count() == 1
       assert doc |> LazyHTML.query("#more-notices[hidden] #update-banner") |> Enum.count() == 1
-      assert doc |> LazyHTML.query("#more-notices-button") |> LazyHTML.text() =~ "1 more notice"
+      assert doc |> LazyHTML.query("#more-notices-button") |> LazyHTML.text() =~ "2 more notices"
 
       ask = doc |> LazyHTML.query("#ask-banner") |> LazyHTML.text()
       assert ask =~ "Event 1, Event 2, Event 3 and 2 more"

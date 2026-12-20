@@ -275,7 +275,7 @@ defmodule AlnaslWeb.PhoneActions do
   end
 
   defp run("edit_move", board, _scope, %{"ply" => number, "san" => san})
-       when is_integer(number) and is_binary(san) do
+       when is_integer(number) and number in 1..10_000 and is_binary(san) do
     case Boards.edit(board.id, number, String.trim(san)) do
       {:ok, 0} ->
         ok(gettext("Move %{n} changed. The moves after it still fit.", n: number))
@@ -412,7 +412,7 @@ defmodule AlnaslWeb.PhoneActions do
   end
 
   defp run("draft", board, _scope, %{"do" => action, "draft" => draft})
-       when action in ["accept", "dismiss"] and is_integer(draft) do
+       when action in ["accept", "dismiss"] and is_integer(draft) and draft in 0..1_000_000_000 do
     reply =
       if action == "accept",
         do: Boards.accept_draft(board.id, draft),
@@ -443,7 +443,7 @@ defmodule AlnaslWeb.PhoneActions do
   # A guessed move: the line that is right, picked from the ones
   # `alternatives/3` offers (or the current one: "Keep it").
   defp run("choose", board, _scope, %{"ply" => ply, "moves" => line})
-       when is_integer(ply) and is_list(line) do
+       when is_integer(ply) and ply in 1..10_000 and is_list(line) do
     with true <- Enum.all?(line, &is_binary/1),
          {:ok, dropped} <- Boards.choose(board.id, ply, line) do
       moves = Enum.join(line, " ")
@@ -482,7 +482,8 @@ defmodule AlnaslWeb.PhoneActions do
 
   # "The game ended here". What was taken off comes back to the phone sealed,
   # so that it can ask for it to be put back, and for nothing else.
-  defp run("end_here", board, _scope, %{"keep" => keep}) when is_integer(keep) and keep >= 1 do
+  defp run("end_here", board, _scope, %{"keep" => keep})
+       when is_integer(keep) and keep in 1..10_000 do
     %{tournament_id: tid, round: round, board_no: no} = board
 
     case Boards.end_game_at(tid, round, no, keep) do
@@ -545,7 +546,8 @@ defmodule AlnaslWeb.PhoneActions do
   end
 
   # "Send this one instead": `game` is the number of the game that leaves.
-  defp run("send_this", board, _scope, %{"game" => number}) when is_integer(number) do
+  defp run("send_this", board, _scope, %{"game" => number})
+       when is_integer(number) and number in 1..1_000_000 do
     with %{} = game <- Games.fetch(board.tournament_id, board.round, board.board_no, number),
          :ok <- Boards.send_this(game) do
       ok(
@@ -663,9 +665,14 @@ defmodule AlnaslWeb.PhoneActions do
 
     result =
       cond do
-        from == nil -> Tournaments.assign_tables(t, nil, nil, here(scope))
-        is_integer(from) and is_integer(to) -> Seating.assign_range(t, from, to, here(scope))
-        true -> {:error, :range}
+        from == nil ->
+          Tournaments.assign_tables(t, nil, nil, here(scope))
+
+        is_integer(from) and is_integer(to) and from in 1..9999 and to in 1..9999 ->
+          Seating.assign_range(t, from, to, here(scope))
+
+        true ->
+          {:error, :range}
       end
 
     case result do
@@ -763,7 +770,7 @@ defmodule AlnaslWeb.PhoneActions do
   def hall(scope, "add_board", %{"port" => port} = params) when is_binary(port) do
     with :ok <- allowed(scope, BoardsLive, "add", %{}, %{}) do
       name =
-        case String.trim(to_string(params["name"] || "")) do
+        case if(is_binary(params["name"]), do: String.trim(params["name"]), else: "") do
           "" -> gettext("Board %{n}", n: length(Boards.list()) + 1)
           name -> String.slice(name, 0, 60)
         end
