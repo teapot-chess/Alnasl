@@ -272,4 +272,94 @@ defmodule Alnasl.OlympiadScaleTest do
       assert restored.relay_key == "orrk_secret_test_key_1234"
     end
   end
+
+  describe "Boards.link/3 pairing auto-sync and Poller force debounce" do
+    test "triggers Poller.poll_link/1 only when linking a board whose pairing is missing" do
+      link =
+        Repo.insert!(%Alnasl.Tournaments.Link{
+          root: "http://127.0.0.1:1/pairings",
+          secret: "tok",
+          state: "ok"
+        })
+
+      doc =
+        Jason.encode!(%{
+          "tournament" => %{"name" => "Linked Event"},
+          "players" => [],
+          "rounds" => [
+            %{"number" => 1, "boards" => [%{"board" => 1, "white" => "A", "black" => "B"}]}
+          ]
+        })
+
+      tournament =
+        Repo.insert!(%Alnasl.Tournaments.Tournament{
+          kind: "linked",
+          name: "Linked Event",
+          link_id: link.id,
+          remote_id: 1,
+          document: doc
+        })
+
+      {:ok, board} =
+        Boards.create(%{
+          name: "Hall Board",
+          driver: "simulator",
+          port: "sim-sync-#{System.unique_integer([:positive])}",
+          enabled: false,
+          tournament_id: tournament.id
+        })
+
+      # Register self() as Poller only if not already started in test env.
+      registered? =
+        if Process.whereis(Alnasl.OpenPairings.Poller) == nil do
+          Process.register(self(), Alnasl.OpenPairings.Poller)
+          true
+        else
+          false
+        end
+
+      on_exit(fn ->
+        if registered? and Process.whereis(Alnasl.OpenPairings.Poller) == self() do
+          Process.unregister(Alnasl.OpenPairings.Poller)
+        end
+      end)
+
+      if registered? do
+        # Board 1 already has a pairing in doc -> no force poll needed.
+        assert {:ok, board} = Boards.link(board, 1, 1)
+        refute_receive {:poll_link, _}
+
+        # Board 99 has no pairing cached yet -> triggers Poller.poll_link(link.id).
+        assert {:ok, _board} = Boards.link(board, 1, 99)
+        link_id = link.id
+        assert_receive {:poll_link, ^link_id}
+      end
+    end
+
+    test "Poller debounces repeated {:poll_link, id} requests within 5 seconds" do
+      now = System.monotonic_time(:millisecond)
+
+      state = %{
+        task: make_ref(),
+        due: %{42 => now + 60_000},
+        backoff: %{42 => 5_000},
+        told: %{},
+        forced_at: %{},
+        force_ids: MapSet.new()
+      }
+
+      {:noreply, state1} = Alnasl.OpenPairings.Poller.handle_info({:poll_link, 42}, state)
+      assert MapSet.member?(state1.force_ids, 42)
+      refute Map.has_key?(state1.due, 42)
+      refute Map.has_key?(state1.backoff, 42)
+      first_ts = state1.forced_at[42]
+      assert is_integer(first_ts)
+
+      # Second request within cooldown is ignored even if force_ids was already drained.
+      drained = %{state1 | force_ids: MapSet.new()}
+      {:noreply, state2} = Alnasl.OpenPairings.Poller.handle_info({:poll_link, 42}, drained)
+      refute MapSet.member?(state2.force_ids, 42)
+      assert state2.forced_at[42] == first_ts
+    end
+  end
 end

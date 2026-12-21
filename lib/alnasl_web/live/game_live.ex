@@ -2928,6 +2928,11 @@ defmodule AlnaslWeb.GameLive do
                     min="1"
                     max="9999"
                     label={gettext("Table number")}
+                    hint={
+                      gettext(
+                        "Hall table sticker — automatically follows this table's pairing each round."
+                      )
+                    }
                     placeholder={gettext("none")}
                   />
                   <.button id="board-table-save" small type="submit">
@@ -2948,6 +2953,11 @@ defmodule AlnaslWeb.GameLive do
                     min="1"
                     max="9999"
                     label={gettext("Linked board number (round %{r})", r: @round)}
+                    hint={
+                      gettext(
+                        "Override which round pairing this board records (normally matches its table)."
+                      )
+                    }
                   />
                   <.button id="board-link-save" small type="submit">
                     {gettext("Move to board")}

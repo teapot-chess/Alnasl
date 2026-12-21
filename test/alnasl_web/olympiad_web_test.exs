@@ -259,6 +259,34 @@ defmodule AlnaslWeb.OlympiadWebTest do
       {:ok, log_view, _html} = live(conn, ~p"/log")
       assert render(log_view) =~ "(local)"
     end
+
+    test "BoardsLive sorts by table number by default and toggles to arrival order", %{conn: conn} do
+      b_unnumbered = fake_dgt("FAKE-U", %{name: "Unnumbered"})
+      b_ten = fake_dgt("FAKE-10", %{name: "Table Ten", round: 1, board_no: 10, table_no: 10})
+      b_two = fake_dgt("FAKE-2", %{name: "Table Two", round: 1, board_no: 2, table_no: 2})
+
+      {:ok, view, html} = live(conn, ~p"/boards")
+      assert has_element?(view, "#boards-sort-table[aria-pressed='true']")
+      assert has_element?(view, "#boards-sort-arrival[aria-pressed='false']")
+      assert html =~ "Physical hall table sticker"
+
+      # Default order: Table 2, Table 10, then Unnumbered.
+      row_order = fn rendered ->
+        Regex.scan(~r/<tr id="board-(\d+)"/, rendered)
+        |> Enum.map(fn [_, id] -> String.to_integer(id) end)
+      end
+
+      assert row_order.(html) == [b_two.id, b_ten.id, b_unnumbered.id]
+
+      # Switch to arrival order: creation id order.
+      arrival_html = view |> element("#boards-sort-arrival") |> render_click()
+      assert has_element?(view, "#boards-sort-arrival[aria-pressed='true']")
+      assert row_order.(arrival_html) == [b_unnumbered.id, b_ten.id, b_two.id]
+
+      # Switch back to table order.
+      table_html = view |> element("#boards-sort-table") |> render_click()
+      assert row_order.(table_html) == [b_two.id, b_ten.id, b_unnumbered.id]
+    end
   end
 
   describe "BridgeSocket single-board isolation" do
