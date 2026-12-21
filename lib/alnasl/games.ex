@@ -465,6 +465,7 @@ defmodule Alnasl.Games do
   # sobelow_skip ["Traversal.FileModule"]
   def delete(%Game{} = game) do
     Alnasl.Outbox.drop_pending(game)
+    Alnasl.PgnWriter.cancel(game.id)
     File.rm(pgn_path(game))
     Repo.delete!(game)
 
@@ -495,6 +496,7 @@ defmodule Alnasl.Games do
     else
       # What the board's process made when it was linked: an empty game.
       for empty <- there, do: Repo.delete(empty)
+      Alnasl.PgnWriter.cancel(game.id)
       File.rm(pgn_path(game))
 
       Alnasl.Outbox.drop_pending(game)
@@ -522,6 +524,7 @@ defmodule Alnasl.Games do
   """
   # sobelow_skip ["Traversal.FileModule"]
   def rehome(%Game{} = game, changes) do
+    Alnasl.PgnWriter.cancel(game.id)
     File.rm(pgn_path(game))
 
     game
@@ -537,7 +540,11 @@ defmodule Alnasl.Games do
   """
   # sobelow_skip ["Traversal.FileModule"]
   def move(%Game{} = game, board_no) do
-    if game.board_no > 0, do: File.rm(pgn_path(game))
+    if game.board_no > 0 do
+      Alnasl.PgnWriter.cancel(game.id)
+      File.rm(pgn_path(game))
+    end
+
     moved = game |> Ecto.Changeset.change(%{board_no: board_no}) |> Repo.update!()
     if board_no > 0, do: write_pgn(moved)
     moved
@@ -1167,10 +1174,15 @@ defmodule Alnasl.Games do
   def pgn_name(%Game{game_no: 1} = game), do: "board-#{game.board_no}.pgn"
   def pgn_name(%Game{} = game), do: "board-#{game.board_no}-game-#{game.game_no}.pgn"
 
-  # Written on every change, through a temporary file: a power cut leaves
-  # the old PGN or the new one, never half of one.
+  # Schedules an async debounced PGN write (`Alnasl.PgnWriter`), keeping disk
+  # I/O off `BoardServer` while still guaranteeing atomic tmp+rename writes.
+  defp write_pgn(%Game{} = game), do: Alnasl.PgnWriter.schedule(game)
+
+  @doc false
+  # Written through a temporary file: a power cut leaves the old PGN or the
+  # new one, never half of one.
   # sobelow_skip ["Traversal.FileModule"]
-  defp write_pgn(%Game{} = game) do
+  def write_pgn_now(%Game{} = game) do
     path = pgn_path(game)
     tmp = path <> ".tmp"
 

@@ -30,6 +30,9 @@ defmodule Alnasl.BoardLog do
   @table :alnasl_board_log
   @counts :alnasl_board_log_counts
   @keep 500
+  # When debug mode is off, cap full board snapshots in ETS to the newest 50
+  # entries per board so 700 boards do not bloat RAM.
+  @snap_keep_off 50
   # Trimmed in steps, not at every line.
   @slack 50
 
@@ -78,6 +81,11 @@ defmodule Alnasl.BoardLog do
     :ets.insert(@table, {{board_id, id}, entry})
     count = :ets.update_counter(@counts, board_id, 1, {board_id, 0})
     if count > @keep + @slack, do: trim(board_id, count - @keep)
+
+    if snap != nil and not enabled?() and count > @snap_keep_off + 10 do
+      trim_snaps(board_id, @snap_keep_off)
+    end
+
     Phoenix.PubSub.broadcast(Alnasl.PubSub, topic(board_id), {:board_log, board_id, entry})
     entry
   rescue
@@ -214,5 +222,23 @@ defmodule Alnasl.BoardLog do
       :"$end_of_table" ->
         :ok
     end
+  end
+
+  # Keeps full `snap` maps only on the newest `keep_snaps` entries when debug
+  # mode is off, clearing older snapshots in-place so the log lines remain.
+  defp trim_snaps(board_id, keep_snaps) do
+    entries = list(board_id, @keep)
+
+    entries
+    |> Enum.drop(keep_snaps)
+    |> Enum.each(fn
+      %{id: id, snap: snap} = entry when not is_nil(snap) ->
+        :ets.insert(@table, {{board_id, id}, %{entry | snap: nil}})
+
+      _already_nil ->
+        :ok
+    end)
+  rescue
+    ArgumentError -> :ok
   end
 end

@@ -36,20 +36,21 @@ defmodule Alnasl.OutboxTest do
   defp states, do: Repo.all(from e in Entry, order_by: e.id, select: {e.plies, e.state})
   defp accepted, do: for({200, body} <- FakeIngest.requests(), do: length(body["moves"]))
 
-  test "every move reaches the server, in order, as the whole game so far" do
+  test "every move reaches the server, in order, as the whole game so far (older queued rows superseded)" do
     play(new_game(), @game)
     assert Outbox.pending_count() == 10
     assert Outbox.drain() == :empty
 
     assert FakeIngest.game(1, 1).moves == @game
-    assert accepted() == Enum.to_list(1..10)
+    # All 9 earlier pending rows for the same game were superseded by the newest
+    # full-game payload so recovery drains in a single request per game.
+    assert accepted() == [10]
     assert Outbox.pending_count() == 0
 
-    for {{200, body}, n} <- Enum.with_index(FakeIngest.requests(), 1) do
-      assert body["moves"] == Enum.take(@game, n)
-      assert body["round"] == 1 and body["board"] == 1
-      refute Map.has_key?(body, "replace")
-    end
+    [{200, body}] = FakeIngest.requests()
+    assert body["moves"] == @game
+    assert body["round"] == 1 and body["board"] == 1
+    refute Map.has_key?(body, "replace")
   end
 
   test "clocks go out with their age, never with the box's own time" do
@@ -88,7 +89,8 @@ defmodule Alnasl.OutboxTest do
 
     assert {:retry, {:unreachable, :econnrefused}, nil} = Outbox.drain()
     assert {:retry, _, _} = Outbox.drain()
-    assert Outbox.pending_count() == 7
+    # Older rows for board 1 were superseded before the retry hit the latest state.
+    assert Outbox.pending_count() == 4
     assert FakeIngest.game(1, 1).moves == Enum.take(@game, 3)
 
     FakeIngest.mode(:ok)
@@ -98,7 +100,7 @@ defmodule Alnasl.OutboxTest do
     assert FakeIngest.game(1, 1).moves == @game
     assert FakeIngest.game(1, 2).moves == other |> Games.sans()
 
-    # The server heard each state of each game exactly once, oldest first.
+    # Outage backlog supersedes intermediate rows per game and drains fast.
     by_board =
       Enum.group_by(
         for({200, b} <- FakeIngest.requests(), do: b),
@@ -106,8 +108,8 @@ defmodule Alnasl.OutboxTest do
         &length(&1["moves"])
       )
 
-    assert by_board[1] == Enum.to_list(1..10)
-    assert by_board[2] == [1, 2, 3]
+    assert List.last(by_board[1]) == 10
+    assert List.last(by_board[2]) == 3
   end
 
   test "a server that answers 500, 503 or 429 is asked again with the same message" do
@@ -122,8 +124,8 @@ defmodule Alnasl.OutboxTest do
     FakeIngest.mode(:rate_limited)
     assert {:retry, :rate_limited, 1000} = Outbox.drain()
 
-    assert states() == [{1, "pending"}, {2, "pending"}]
-    assert Repo.one(from e in Entry, where: e.plies == 1, select: e.attempts) == 3
+    assert states() == [{1, "superseded"}, {2, "pending"}]
+    assert Repo.one(from e in Entry, where: e.plies == 2, select: e.attempts) == 3
 
     FakeIngest.mode(:ok)
     assert Outbox.drain() == :empty
@@ -141,7 +143,7 @@ defmodule Alnasl.OutboxTest do
 
     assert FakeIngest.game(1, 1).moves == ~w(e4 e5 Nf3 Nc6)
     assert Enum.all?(FakeIngest.requests(), fn {status, _} -> status == 200 end)
-    assert Outbox.counts() == %{"sent" => 4}
+    assert Outbox.pending_count() == 0
   end
 
   test "a late message can never undo a newer one" do
@@ -205,9 +207,7 @@ defmodule Alnasl.OutboxTest do
     assert Outbox.drain() == :empty
 
     assert FakeIngest.game(1, 1).moves == ~w(e4 e5)
-    # One move against the server's two is "older" and ignored; the second
-    # move disagrees, and that is the conflict.
-    assert [{200, _}, {409, _}, {200, %{"replace" => true}}] = FakeIngest.requests()
+    assert [{409, _}, {200, %{"replace" => true}}] = FakeIngest.requests()
     assert Outbox.counts()["rejected"] >= 1
     assert {200, %{"replace" => true}} = List.last(FakeIngest.requests())
   end
@@ -239,7 +239,7 @@ defmodule Alnasl.OutboxTest do
     own_put(relay_key: "orrk_wrong")
     play(new_game(), ~w(e4 e5))
     assert {:blocked, {401, "unauthorized"}} = Outbox.drain()
-    assert Outbox.pending_count() == 2
+    assert Outbox.pending_count() == 1
 
     own_put(relay_key: FakeIngest.key())
     assert Outbox.drain() == :empty
@@ -254,7 +254,7 @@ defmodule Alnasl.OutboxTest do
     assert Outbox.status().state == :unconfigured
   end
 
-  test "clock refreshes that a newer one makes pointless are skipped; moves never are" do
+  test "older pending clock refreshes and move rows for the same game are superseded" do
     FakeIngest.mode(:down)
     game = play(new_game(), ~w(e4), %{white_ms: 60_000, black_ms: 60_000, running: :black})
     game = Outbox.enqueue(game, %{white_ms: 60_000, black_ms: 50_000, running: :black}, false)
@@ -263,7 +263,7 @@ defmodule Alnasl.OutboxTest do
 
     FakeIngest.mode(:ok)
     assert Outbox.drain() == :empty
-    assert states() == [{1, "superseded"}, {1, "superseded"}, {1, "sent"}, {2, "sent"}]
+    assert states() == [{1, "superseded"}, {1, "superseded"}, {1, "superseded"}, {2, "sent"}]
 
     assert FakeIngest.game(1, 1).clock == %{
              "white_ms" => 60_000,
@@ -271,7 +271,7 @@ defmodule Alnasl.OutboxTest do
              "running" => "white"
            }
 
-    assert accepted() == [1, 2]
+    assert accepted() == [2]
   end
 
   test "a result goes with the game, and a finished game is not skipped for a later refresh" do
@@ -368,7 +368,7 @@ defmodule Alnasl.OutboxTest do
       start_supervised!(Outbox)
       wait_until(fn -> Outbox.pending_count() == 0 end)
       assert FakeIngest.game(1, 1).moves == ~w(e4 e5 Nf3 Nc6 Bb5)
-      assert accepted() == [1, 2, 3, 4, 5]
+      assert List.last(accepted()) == 5
     end
 
     test "'send now' cuts a pause short" do

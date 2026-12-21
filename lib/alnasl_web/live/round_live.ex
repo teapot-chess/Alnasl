@@ -88,8 +88,14 @@ defmodule AlnaslWeb.RoundLive do
        view: nil,
        pieces: "game",
        filter: "all",
+       board_from: nil,
+       board_to: nil,
+       board_search: "",
        wall?: false,
        wall_filter: "all",
+       wall_from: nil,
+       wall_to: nil,
+       wall_search: "",
        wall_mode: "raw",
        wall_names?: true,
        wall_cols: "auto",
@@ -257,7 +263,62 @@ defmodule AlnaslWeb.RoundLive do
   defp in_filter?(tile, "playing"),
     do: tile.needs == [] and tile.state not in [:finished, :unlinked]
 
-  defp visible(tiles, filter), do: Enum.filter(tiles, &in_filter?(&1, filter))
+  defp in_sector?(tile, from, to, q) do
+    from_ok = is_nil(from) or tile.no >= from
+    to_ok = is_nil(to) or tile.no <= to
+    q_ok = query_match?(tile, q)
+    from_ok and to_ok and q_ok
+  end
+
+  defp query_match?(_tile, q) when q in [nil, ""], do: true
+
+  defp query_match?(tile, q) do
+    needle = String.downcase(q)
+
+    [
+      Integer.to_string(tile.no),
+      tile[:label],
+      tile[:white],
+      tile[:black],
+      tile[:white_team],
+      tile[:black_team],
+      tile[:board_name]
+    ]
+    |> Enum.any?(fn
+      val when is_binary(val) -> String.contains?(String.downcase(val), needle)
+      _other -> false
+    end)
+  end
+
+  defp visible(tiles, filter, from, to, q) do
+    Enum.filter(tiles, &(in_filter?(&1, filter) and in_sector?(&1, from, to, q)))
+  end
+
+  # Suggestions that can be bulk-confirmed safely: decisive board suggestions
+  # on games that are not yet finished and have no conflicting board/pairing alarms.
+  defp uncontested_suggestions(sections, filter, from, to, q) do
+    for section <- sections,
+        tile <- visible(section.tiles, filter, from, to, q),
+        tile.suggestion in ["1-0", "0-1", "1/2-1/2"],
+        not tile.finished?,
+        is_nil(tile.pairing_flag),
+        tile.state not in [:out_of_sync, :wrong_start, :clock_alarm] do
+      {section.tid, section.round, tile.no, tile.suggestion}
+    end
+  end
+
+  defp parse_board_bound(nil), do: nil
+  defp parse_board_bound(""), do: nil
+
+  defp parse_board_bound(val) when is_binary(val) do
+    case Integer.parse(String.trim(val)) do
+      {n, ""} when n > 0 -> n
+      _other -> nil
+    end
+  end
+
+  defp parse_board_bound(n) when is_integer(n) and n > 0, do: n
+  defp parse_board_bound(_other), do: nil
 
   # A board of this hall seated for it, or a game on a board this hall
   # plays. Only a tournament with games at all is asked which boards.
@@ -463,70 +524,98 @@ defmodule AlnaslWeb.RoundLive do
 
   # --- one board changed ------------------------------------------------------
 
-  # A board moved: its tile is made again, and its section's counts, and
-  # nothing else. A board that changed place (another tournament, round or
-  # board number), or one that is new here, redraws the page.
+  # Boards moved: collect every dirty board's snapshot and rebuild their tiles,
+  # then recompute `Tables.checks/4` (`put_tiles/3`) and `put_sections/2` ONCE
+  # for the whole 300 ms batch instead of once per board.
+  defp refresh_tiles(socket, []), do: {:ok, socket}
+
   defp refresh_tiles(socket, ids) do
-    Enum.reduce_while(ids, {:ok, socket}, fn id, {:ok, socket} ->
-      case refresh_tile(socket, id) do
-        {:ok, socket} -> {:cont, {:ok, socket}}
-        :full -> {:halt, :full}
-      end
-    end)
-  end
+    old_snaps = socket.assigns.snaps
+    hall_id = socket.assigns.hall_id
 
-  defp refresh_tile(socket, id) do
-    old = socket.assigns.snaps[id]
-    snap = Boards.page_snapshot(id)
-    here? = snap != nil and Halls.of(snap) == socket.assigns.hall_id
+    fetched =
+      Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+        old = old_snaps[id]
+        snap = Boards.page_snapshot(id)
+        here? = snap != nil and Halls.of(snap) == hall_id
 
-    cond do
-      not here? and old == nil -> {:ok, socket}
-      not here? or old == nil -> :full
-      place(old) != place(snap) -> :full
-      true -> {:ok, put_tile(socket, snap)}
+        cond do
+          not here? and old == nil -> {:cont, {:ok, acc}}
+          not here? or old == nil -> {:halt, :full}
+          place(old) != place(snap) -> {:halt, :full}
+          true -> {:cont, {:ok, [snap | acc]}}
+        end
+      end)
+
+    case fetched do
+      :full ->
+        :full
+
+      {:ok, []} ->
+        {:ok, socket}
+
+      {:ok, updated_snaps} ->
+        snaps =
+          Enum.reduce(updated_snaps, old_snaps, fn snap, acc -> Map.put(acc, snap.id, snap) end)
+
+        snap_values = Map.values(snaps)
+        unlinked = snap_values |> Enum.sort_by(& &1.id) |> loose()
+
+        {sections, touched} =
+          Enum.reduce(
+            updated_snaps,
+            {socket.assigns.sections, MapSet.new()},
+            fn snap, {sections, touched} ->
+              index = Enum.find_index(sections, &(&1.tid == snap[:tournament_id]))
+              section = index && Enum.at(sections, index)
+
+              if section && section.round == snap.round && snap.board_no != nil do
+                %{tid: tid, round: round} = section
+                no = snap.board_no
+                history = Games.history(tid, round, no)
+
+                tile =
+                  tile(
+                    tid,
+                    round,
+                    no,
+                    snap,
+                    List.last(history),
+                    section.pairings[no] || %{},
+                    history,
+                    section.site
+                  )
+
+                tiles =
+                  section.tiles
+                  |> Enum.reject(&(&1.no == no))
+                  |> Kernel.++([tile])
+                  |> Enum.sort_by(& &1.no)
+
+                {List.replace_at(sections, index, %{section | tiles: tiles}),
+                 MapSet.put(touched, index)}
+              else
+                {sections, touched}
+              end
+            end
+          )
+
+        sections =
+          Enum.reduce(touched, sections, fn index, sections ->
+            section = Enum.at(sections, index)
+            List.replace_at(sections, index, put_tiles(section, section.tiles, snap_values))
+          end)
+
+        socket =
+          socket
+          |> assign(snaps: snaps, loose: unlinked)
+          |> put_sections(sections)
+
+        {:ok, socket}
     end
   end
 
   defp place(snap), do: {snap[:tournament_id], snap.round, snap.board_no}
-
-  defp put_tile(socket, snap) do
-    snaps = Map.put(socket.assigns.snaps, snap.id, snap)
-    # A board with no game changes too: pieces, clock, the cable.
-    unlinked = snaps |> Map.values() |> Enum.sort_by(& &1.id) |> loose()
-    socket = assign(socket, snaps: snaps, loose: unlinked)
-    index = Enum.find_index(socket.assigns.sections, &(&1.tid == snap[:tournament_id]))
-    section = index && Enum.at(socket.assigns.sections, index)
-
-    if section && section.round == snap.round && snap.board_no != nil do
-      %{tid: tid, round: round} = section
-      no = snap.board_no
-      history = Games.history(tid, round, no)
-
-      tile =
-        tile(
-          tid,
-          round,
-          no,
-          snap,
-          List.last(history),
-          section.pairings[no] || %{},
-          history,
-          section.site
-        )
-
-      tiles =
-        section.tiles
-        |> Enum.reject(&(&1.no == no))
-        |> Kernel.++([tile])
-        |> Enum.sort_by(& &1.no)
-
-      section = put_tiles(section, tiles, Map.values(snaps))
-      put_sections(socket, List.replace_at(socket.assigns.sections, index, section))
-    else
-      socket
-    end
-  end
 
   defp tile(tid, round, no, snap, game, pairing, history, site) do
     {fen, last} =
@@ -555,7 +644,7 @@ defmodule AlnaslWeb.RoundLive do
       unseen: (snap && snap[:unseen]) || [],
       # The board's memory has another version of the game: the game page says.
       draft?: (snap && snap[:draft]) != nil,
-      suggestion: snap && snap[:suggestion],
+      suggestion: (snap && snap[:suggestion]) || (game && game.suggestion),
       result: (game && game.result) || (snap && snap[:result])
     }
 
@@ -914,6 +1003,44 @@ defmodule AlnaslWeb.RoundLive do
 
   def handle_event("filter", _params, socket), do: {:noreply, socket}
 
+  def handle_event("sector_filter", %{"sector" => params}, socket) do
+    {:noreply,
+     assign(socket,
+       board_from: parse_board_bound(params["from"]),
+       board_to: parse_board_bound(params["to"]),
+       board_search: String.trim(params["q"] || "")
+     )}
+  end
+
+  def handle_event("clear_sector_filter", _params, socket) do
+    {:noreply, assign(socket, board_from: nil, board_to: nil, board_search: "")}
+  end
+
+  def handle_event("bulk_confirm_suggestions", _params, socket) do
+    %{sections: sections, filter: filter, board_from: from, board_to: to, board_search: q} =
+      socket.assigns
+
+    items = uncontested_suggestions(sections, filter, from, to, q)
+
+    confirmed =
+      Enum.count(items, fn {tid, round, no, result} ->
+        Boards.set_game_result(tid, round, no, result) == :ok
+      end)
+
+    message =
+      if confirmed == 0 do
+        gettext("No uncontested suggested results to confirm in this view.")
+      else
+        ngettext(
+          "Confirmed %{count} suggested result.",
+          "Confirmed %{count} suggested results.",
+          confirmed
+        )
+      end
+
+    {:noreply, socket |> put_flash(:info, message) |> load()}
+  end
+
   # The pop-up with only the boards.
   def handle_event("open_wall", _params, socket) do
     debug? = socket.assigns[:may_arbiter] == true and BoardLog.enabled?()
@@ -926,6 +1053,19 @@ defmodule AlnaslWeb.RoundLive do
   def handle_event("wall_filter", %{"filter" => filter}, socket)
       when filter in ~w(all problems playing finished),
       do: {:noreply, assign(socket, wall_filter: filter)}
+
+  def handle_event("wall_sector_filter", %{"wall_sector" => params}, socket) do
+    {:noreply,
+     assign(socket,
+       wall_from: parse_board_bound(params["from"]),
+       wall_to: parse_board_bound(params["to"]),
+       wall_search: String.trim(params["q"] || "")
+     )}
+  end
+
+  def handle_event("clear_wall_sector_filter", _params, socket) do
+    {:noreply, assign(socket, wall_from: nil, wall_to: nil, wall_search: "")}
+  end
 
   def handle_event("wall_mode", %{"mode" => mode}, socket) when mode in ~w(raw game),
     do: {:noreply, assign(socket, wall_mode: mode)}
@@ -1301,6 +1441,9 @@ defmodule AlnaslWeb.RoundLive do
         sections={@sections}
         loose={@loose}
         filter={@wall_filter}
+        board_from={@wall_from}
+        board_to={@wall_to}
+        board_search={@wall_search}
         mode={@wall_mode}
         names?={@wall_names?}
         cols={@wall_cols}
@@ -1324,6 +1467,81 @@ defmodule AlnaslWeb.RoundLive do
       >
         {gettext("No board needs you.")}
       </p>
+
+      <%!-- Sector / table-range filter, player search, and bulk suggestion confirm --%>
+      <% bulk_suggestions =
+        uncontested_suggestions(@sections, @filter, @board_from, @board_to, @board_search) %>
+      <div
+        :if={@tile_count > 0}
+        id="round-sector-bar"
+        class="row wrap spread mb-3"
+      >
+        <form id="round-sector-form" phx-change="sector_filter" class="row wrap">
+          <label for="round-board-from" class="note">{gettext("From board")}</label>
+          <input
+            id="round-board-from"
+            type="number"
+            min="1"
+            max="9999"
+            name="sector[from]"
+            value={@board_from}
+            placeholder="1"
+            class="input num-m"
+          />
+          <label for="round-board-to" class="note">{gettext("To board")}</label>
+          <input
+            id="round-board-to"
+            type="number"
+            min="1"
+            max="9999"
+            name="sector[to]"
+            value={@board_to}
+            placeholder="999"
+            class="input num-m"
+          />
+          <label for="round-board-search" class="sr-only">{gettext("Search player or board")}</label>
+          <input
+            id="round-board-search"
+            type="search"
+            name="sector[q]"
+            value={@board_search}
+            placeholder={gettext("Search player or board")}
+            phx-debounce="200"
+            class="input"
+          />
+          <.button
+            :if={@board_from != nil or @board_to != nil or @board_search != ""}
+            id="round-sector-clear"
+            small
+            type="button"
+            variant="ghost"
+            phx-click="clear_sector_filter"
+          >
+            {gettext("Clear")}
+          </.button>
+        </form>
+
+        <.button
+          :if={@may_arbiter and bulk_suggestions != []}
+          id="bulk-confirm-suggestions"
+          small
+          variant="primary"
+          phx-click="bulk_confirm_suggestions"
+          data-confirm={
+            ngettext(
+              "Confirm %{count} uncontested suggested result in this view?",
+              "Confirm %{count} uncontested suggested results in this view?",
+              length(bulk_suggestions)
+            )
+          }
+        >
+          {ngettext(
+            "Confirm %{count} suggested result",
+            "Confirm %{count} suggested results",
+            length(bulk_suggestions)
+          )}
+        </.button>
+      </div>
 
       <%!-- With one tournament the filters stand right above its boards,
       under what it has to say; with several, above all of them. --%>
@@ -1622,7 +1840,10 @@ defmodule AlnaslWeb.RoundLive do
         </div>
 
         <div
-          :if={visible(section.tiles, @filter) != [] and shown_view(@view, @tile_count) == "list"}
+          :if={
+            visible(section.tiles, @filter, @board_from, @board_to, @board_search) != [] and
+              shown_view(@view, @tile_count) == "list"
+          }
           id={sid("board-list-wrap", section.tid)}
           class="table-wrap"
         >
@@ -1643,7 +1864,7 @@ defmodule AlnaslWeb.RoundLive do
 
             <tbody>
               <.live_component
-                :for={tile <- visible(section.tiles, @filter)}
+                :for={tile <- visible(section.tiles, @filter, @board_from, @board_to, @board_search)}
                 module={AlnaslWeb.RoundTile}
                 id={"row-c-#{tile.dom}"}
                 row?={true}
@@ -1656,7 +1877,8 @@ defmodule AlnaslWeb.RoundLive do
 
         <div
           :if={
-            visible(section.tiles, @filter) != [] and section.matches == nil and
+            visible(section.tiles, @filter, @board_from, @board_to, @board_search) != [] and
+              section.matches == nil and
               shown_view(@view, @tile_count) == "boards"
           }
           id={sid("tiles", section.tid)}
@@ -1667,7 +1889,7 @@ defmodule AlnaslWeb.RoundLive do
           ]}
         >
           <.live_component
-            :for={tile <- visible(section.tiles, @filter)}
+            :for={tile <- visible(section.tiles, @filter, @board_from, @board_to, @board_search)}
             module={AlnaslWeb.RoundTile}
             id={"tile-c-#{tile.dom}"}
             tile={tile}
@@ -1686,7 +1908,7 @@ defmodule AlnaslWeb.RoundLive do
         >
           <section
             :for={group <- section.matches}
-            :if={visible(group.tiles, @filter) != []}
+            :if={visible(group.tiles, @filter, @board_from, @board_to, @board_search) != []}
             id={sid("match", section.tid) <> "-#{group.key}"}
             class="match-group"
             aria-label={match_title(group.match)}
@@ -1721,7 +1943,7 @@ defmodule AlnaslWeb.RoundLive do
 
             <div class={["tiles", length(group.tiles) <= 4 && "few"]}>
               <.live_component
-                :for={tile <- visible(group.tiles, @filter)}
+                :for={tile <- visible(group.tiles, @filter, @board_from, @board_to, @board_search)}
                 module={AlnaslWeb.RoundTile}
                 id={"tile-c-#{tile.dom}"}
                 tile={tile}

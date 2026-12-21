@@ -102,47 +102,50 @@ defmodule Alnasl.Bridges do
   def redeem(code, %{"v" => v, "bridge" => uid, "name" => name} = identity, now)
       when is_binary(code) and is_binary(uid) and uid != "" and is_binary(name) do
     if Arkab.Protocol.accepts?(v) do
-      Repo.transaction(fn ->
-        with %Join{} = join <- Repo.get_by(Join, code: String.upcase(code)),
-             nil <- join.used_at,
-             :gt <- DateTime.compare(join.expires_at, now) do
-          key = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
+      Repo.transaction(
+        fn ->
+          with %Join{} = join <- Repo.get_by(Join, code: String.upcase(code)),
+               nil <- join.used_at,
+               :gt <- DateTime.compare(join.expires_at, now) do
+            key = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
 
-          fields = %{
-            name: String.slice(name, 0, 80),
-            software:
-              if(is_binary(identity["software"]),
-                do: String.slice(identity["software"], 0, 80),
-                else: ""
-              ),
-            key_hash: hash(key),
-            revoked_at: nil,
-            hall_id: join.hall_id || Halls.own_id()
-          }
+            fields = %{
+              name: String.slice(name, 0, 80),
+              software:
+                if(is_binary(identity["software"]),
+                  do: String.slice(identity["software"], 0, 80),
+                  else: ""
+                ),
+              key_hash: hash(key),
+              revoked_at: nil,
+              hall_id: join.hall_id || Halls.own_id()
+            }
 
-          bridge =
-            case Repo.get_by(Bridge, uid: uid) do
-              nil ->
-                Repo.insert!(struct(Bridge, Map.put(fields, :uid, uid)))
+            bridge =
+              case Repo.get_by(Bridge, uid: uid) do
+                nil ->
+                  Repo.insert!(struct(Bridge, Map.put(fields, :uid, uid)))
 
-              %Bridge{revoked_at: nil, hall_id: hall_id} when hall_id != fields.hall_id ->
-                Repo.rollback(:elsewhere)
+                %Bridge{revoked_at: nil, hall_id: hall_id} when hall_id != fields.hall_id ->
+                  Repo.rollback(:elsewhere)
 
-              old ->
-                fields = Map.put(fields, :left_boards, left_boards(old, fields.hall_id, now))
-                bridge = old |> Ecto.Changeset.change(fields) |> Repo.update!()
-                # Joined again from another hall after it was removed: its
-                # boards (if any are left from before) go with it.
-                if old.hall_id != bridge.hall_id, do: move_rows(bridge)
-                bridge
-            end
+                old ->
+                  fields = Map.put(fields, :left_boards, left_boards(old, fields.hall_id, now))
+                  bridge = old |> Ecto.Changeset.change(fields) |> Repo.update!()
+                  # Joined again from another hall after it was removed: its
+                  # boards (if any are left from before) go with it.
+                  if old.hall_id != bridge.hall_id, do: move_rows(bridge)
+                  bridge
+              end
 
-          join |> Ecto.Changeset.change(used_at: now, bridge_id: bridge.id) |> Repo.update!()
-          %{key: key, bridge: bridge}
-        else
-          _used_or_expired -> Repo.rollback(:used_or_expired)
-        end
-      end)
+            join |> Ecto.Changeset.change(used_at: now, bridge_id: bridge.id) |> Repo.update!()
+            %{key: key, bridge: bridge}
+          else
+            _used_or_expired -> Repo.rollback(:used_or_expired)
+          end
+        end,
+        mode: :immediate
+      )
       |> tap(fn
         {:ok, %{bridge: bridge}} ->
           Log.add(:info, "bridge.joined", %{name: bridge.name}, %{})

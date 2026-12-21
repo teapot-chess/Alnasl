@@ -23,6 +23,12 @@ defmodule AlnaslWeb.E2ECase do
     end
   end
 
+  setup do
+    Alnasl.Cache.clear_all()
+    on_exit(fn -> Alnasl.Cache.clear_all() end)
+    :ok
+  end
+
   setup_all do
     if Application.get_env(:phoenix_test, :base_url) do
       :ok

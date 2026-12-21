@@ -174,17 +174,9 @@ defmodule AlnaslWeb.BridgeSocket do
 
     fresh = Enum.filter(decoded, &(&1.seq > seen))
 
-    case apply_events(state, Enum.chunk_by(fresh, & &1.id), seen) do
-      {:ok, _done} ->
-        state = mark(state, highest)
-        reply(Protocol.ack(highest), state)
-
-      {:stopped, done, reason} ->
-        Logger.warning("bridge #{state.bridge.name}: stopped at #{done}: #{inspect(reason)}")
-        state = mark(state, done)
-        send(self(), {:stop, reason})
-        reply(Protocol.ack(done), state)
-    end
+    {:ok, _done} = apply_events(state, Enum.chunk_by(fresh, & &1.id), seen)
+    state = mark(state, highest)
+    reply(Protocol.ack(highest), state)
   end
 
   @max_int64 9_223_372_036_854_775_807
@@ -201,22 +193,33 @@ defmodule AlnaslWeb.BridgeSocket do
 
   defp apply_events(_state, [], done), do: {:ok, done}
 
-  defp apply_events(state, [[%{id: name} | _] = events | rest], done) do
+  defp apply_events(state, [[%{id: name} | _] = events | rest], _done) do
+    last_seq = List.last(events).seq
+
     case board(state, name) do
       :off ->
-        apply_events(state, rest, List.last(events).seq)
+        apply_events(state, rest, last_seq)
 
       {:ok, pid} ->
         try do
           owner = Remote.deliver(pid, events)
           :ok = BoardServer.sync(owner)
-          apply_events(state, rest, List.last(events).seq)
+          apply_events(state, rest, last_seq)
         catch
-          :exit, reason -> {:stopped, done, {:board_went, reason}}
+          :exit, reason ->
+            Logger.warning(
+              "bridge #{state.bridge.name}: board #{name} sync failed (#{inspect(reason)}); isolating board and continuing"
+            )
+
+            apply_events(state, rest, last_seq)
         end
 
       {:error, reason} ->
-        {:stopped, done, reason}
+        Logger.warning(
+          "bridge #{state.bridge.name}: board #{name} unavailable (#{inspect(reason)}); isolating board and continuing"
+        )
+
+        apply_events(state, rest, last_seq)
     end
   end
 

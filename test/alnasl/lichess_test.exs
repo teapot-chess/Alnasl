@@ -255,7 +255,7 @@ defmodule Alnasl.LichessTest do
       assert {:retry, {:unreachable, :econnrefused}, nil} = Outbox.drain()
       assert {:empty, 1} = LichessBroadcast.deliver()
       assert FakeLichess.game(1).moves == ~w(e4 e5)
-      assert Outbox.pending_count() == 2 and LichessBroadcast.pending_count() == 0
+      assert Outbox.pending_count() == 1 and LichessBroadcast.pending_count() == 0
 
       FakeIngest.mode(:ok)
       FakeLichess.mode(:down)

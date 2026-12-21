@@ -870,6 +870,18 @@ defmodule AlnaslWeb.SetupLive do
     {:noreply, load(socket)}
   end
 
+  def handle_event("set_broadcast_delay", %{"id" => id, "seconds" => seconds}, socket) do
+    save_broadcast_delay(socket, id, seconds)
+  end
+
+  def handle_event(
+        "save_broadcast_delay",
+        %{"delay" => %{"id" => id, "seconds" => seconds}},
+        socket
+      ) do
+    save_broadcast_delay(socket, id, seconds)
+  end
+
   # --- the wizard ----------------------------------------------------------------
 
   # Only what this browser shows: the questions as they are being answered.
@@ -1263,6 +1275,35 @@ defmodule AlnaslWeb.SetupLive do
     case Integer.parse(to_string(text)) do
       {n, _} -> n |> max(low) |> min(high)
       :error -> default
+    end
+  end
+
+  defp save_broadcast_delay(socket, id, seconds) do
+    with {tid, ""} <- Integer.parse(to_string(id)),
+         %{} = tournament <- Tournaments.get(tid),
+         {secs, ""} when secs >= 0 and secs <= 86_400 <-
+           Integer.parse(String.trim(to_string(seconds))) do
+      Tournaments.update!(tournament, %{broadcast_delay_seconds: secs})
+
+      Log.add(:info, "tournament.broadcast_delay", %{
+        seconds: secs,
+        tournament: Tournaments.title(tournament) || ""
+      })
+
+      message =
+        if secs == 0,
+          do: gettext("Broadcast delay switched off (live)."),
+          else: gettext("Broadcast delay set to %{n} seconds.", n: secs)
+
+      {:noreply, socket |> put_flash(:info, message) |> load()}
+    else
+      _bad ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Broadcast delay must be a number between 0 and 86400 seconds.")
+         )}
     end
   end
 
@@ -1995,6 +2036,10 @@ defmodule AlnaslWeb.SetupLive do
       </p>
     </details>
 
+    <div :if={@may_arbiter} class="stack mt-3">
+      <.broadcast_delay_control tournament={t} prefix={"t-#{t.id}"} />
+    </div>
+
     <div class="row">
       <.button
         :if={@may_arbiter and t.kind == "linked"}
@@ -2036,6 +2081,65 @@ defmodule AlnaslWeb.SetupLive do
           )
         }
       >{gettext("Remove")}</.button>
+    </div>
+    """
+  end
+
+  attr :tournament, :map, required: true
+  attr :prefix, :string, required: true
+
+  defp broadcast_delay_control(assigns) do
+    current = assigns.tournament.broadcast_delay_seconds || 0
+    assigns = assign(assigns, :current, current)
+
+    ~H"""
+    <div id={"broadcast-delay-#{@prefix}"} class="stack">
+      <div class="row wrap">
+        <span class="note">{gettext("Broadcast delay")}:</span>
+        <div class="seg" role="group" aria-label={gettext("Broadcast delay presets")}>
+          <button
+            :for={
+              {secs, label} <- [
+                {0, gettext("0 (Live)")},
+                {300, gettext("5 min (300s)")},
+                {900, gettext("15 min (900s)")},
+                {1800, gettext("30 min (1800s)")}
+              ]
+            }
+            id={"delay-preset-#{@prefix}-#{secs}"}
+            type="button"
+            phx-click="set_broadcast_delay"
+            phx-value-id={@tournament.id}
+            phx-value-seconds={secs}
+            aria-pressed={to_string(@current == secs)}
+          >
+            {label}
+          </button>
+        </div>
+      </div>
+
+      <form
+        id={"broadcast-delay-form-#{@prefix}"}
+        phx-submit="save_broadcast_delay"
+        class="row"
+      >
+        <input type="hidden" name="delay[id]" value={@tournament.id} />
+        <label for={"broadcast-delay-seconds-#{@prefix}"} class="note">
+          {gettext("Custom delay (seconds)")}
+        </label>
+        <input
+          id={"broadcast-delay-seconds-#{@prefix}"}
+          type="number"
+          min="0"
+          max="86400"
+          name="delay[seconds]"
+          value={@current}
+          class="input num-m"
+        />
+        <.button id={"broadcast-delay-save-#{@prefix}"} small type="submit">
+          {gettext("Save")}
+        </.button>
+      </form>
     </div>
     """
   end
@@ -2656,6 +2760,18 @@ defmodule AlnaslWeb.SetupLive do
                   <span>{sentence}</span>
                 </li>
               </ul>
+            </.panel>
+
+            <.panel :if={@own_hall?} id="setup-broadcast-delay" title={gettext("Broadcast delay")}>
+              <p class="note">
+                {gettext(
+                  "Withhold moves, clocks and results from public feeds (results site, Lichess broadcast, public PGN and live.pgn) for anti-cheating delay. Arbiters and OpenPairings stay live."
+                )}
+              </p>
+              <.broadcast_delay_control :if={@may_arbiter} tournament={@own} prefix="own" />
+              <p class="note mono mt-2">
+                {gettext("Delayed PGN feed:")} /broadcast/{@own.id}/round/{@own.round}/live.pgn
+              </p>
             </.panel>
 
             <.panel :if={@own_hall?} id="setup-lichess" title={gettext("Lichess broadcast")}>

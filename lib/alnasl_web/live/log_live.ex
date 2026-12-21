@@ -82,7 +82,8 @@ defmodule AlnaslWeb.LogLive do
   defp mine?(_event, :all), do: true
   defp mine?(event, ids), do: MapSet.member?(ids, event.board_id)
 
-  defp found?(event, q), do: Pager.match?([Words.log(event), where(event), event.kind], q)
+  defp found?(event, q),
+    do: Pager.match?([Words.log(event), where(event), event.kind, event.actor || ""], q)
 
   defp board_no(%{"board" => text}) do
     case Integer.parse(text) do
@@ -239,6 +240,7 @@ defmodule AlnaslWeb.LogLive do
               <span :if={event.level == "warn"} class="sr-only">{gettext("Attention:")}</span> {Words.log(
                 event
               )}
+              <span :if={event.actor} class="actor note">({event.actor})</span>
             </span>
           </li>
         </ul>

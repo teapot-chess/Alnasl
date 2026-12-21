@@ -137,13 +137,14 @@ defmodule Alnasl.Takeover.Restore do
 
   @fields Map.new(
             ~w(name label state version document round remote_round auto_start keep_matches
-               server_url slug)a,
+               server_url slug broadcast_delay_seconds)a,
             &{Atom.to_string(&1), &1}
           )
 
   # The other box's tournament ids to this box's.
   defp tournaments(state) do
     own = state["own_tournament"]
+    include_secrets? = Alnasl.Takeover.Snapshot.include_secrets?()
 
     for t <- Map.get(state, "tournaments", []), is_map(t), into: %{} do
       local = if t["id"] == own, do: Tournaments.default(), else: match(t)
@@ -152,12 +153,19 @@ defmodule Alnasl.Takeover.Restore do
         for {field, atom} <- @fields, Map.has_key?(t, field), into: %{} do
           {atom, t[field]}
         end
+        |> then(fn map ->
+          if include_secrets? and is_binary(t["relay_key"]) and t["relay_key"] != "",
+            do: Map.put(map, :relay_key, t["relay_key"]),
+            else: map
+        end)
         |> Map.put(:document_at, at(t["document_at"]))
         |> Map.update(:server_url, "", &(&1 || ""))
         |> Map.update(:slug, "", &(&1 || ""))
         |> Map.update(:round, local.round, &(&1 || local.round))
+        |> Map.update(:broadcast_delay_seconds, 0, &(&1 || 0))
 
       updated = local |> Ecto.Changeset.change(changes) |> Repo.update!()
+      Tournaments.clear_cache(updated.id)
       {t["id"], updated.id}
     end
   end

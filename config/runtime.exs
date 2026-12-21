@@ -105,6 +105,10 @@ if System.get_env("ALNASL_TAKEOVER_CLOUD") in ~w(1 true yes) do
   config :alnasl, takeover_cloud: true
 end
 
+if System.get_env("ALNASL_TAKEOVER_INCLUDE_SECRETS") in ~w(1 true yes) do
+  config :alnasl, takeover_include_secrets: true
+end
+
 # The replica (`Alnasl.Takeover.Replica`, docs/takeover.md "The replica"):
 # Litestream copies the active box's database about once a second to
 # ALNASL_TAKEOVER_REPLICA (s3://bucket/prefix, sftp://..., file:///...),

@@ -99,6 +99,8 @@ defmodule Alnasl.BoardServer do
   # Polls missed in a row before the board counts as not heard.
   @deaf_after 3
   @topic "boards"
+  @reconnect_min_ms 2_000
+  @reconnect_max_ms 30_000
 
   def start_link(%Board{} = board) do
     GenServer.start_link(__MODULE__, board, name: via(board.id))
@@ -135,6 +137,21 @@ defmodule Alnasl.BoardServer do
   end
 
   def subscribe, do: Phoenix.PubSub.subscribe(Alnasl.PubSub, @topic)
+  def unsubscribe, do: Phoenix.PubSub.unsubscribe(Alnasl.PubSub, @topic)
+
+  def topic(id), do: "board:#{id}"
+  def subscribe(id), do: Phoenix.PubSub.subscribe(Alnasl.PubSub, topic(id))
+  def unsubscribe(id), do: Phoenix.PubSub.unsubscribe(Alnasl.PubSub, topic(id))
+
+  @doc """
+  Exponential backoff with jitter (`2_000..30_000` ms) for driver reconnects.
+  """
+  def reconnect_delay_ms(attempt) when is_integer(attempt) and attempt >= 0 do
+    base = min(@reconnect_min_ms * Integer.pow(2, min(attempt, 5)), @reconnect_max_ms)
+    span = max(div(base, 5), 1)
+    jitter = :rand.uniform(span) - div(span, 2)
+    base |> Kernel.+(jitter) |> max(@reconnect_min_ms) |> min(@reconnect_max_ms)
+  end
 
   @doc """
   Returns once everything sent to the board before this call has been
@@ -216,6 +233,7 @@ defmodule Alnasl.BoardServer do
       # Who is playing, from a bridge's LiveChess board (`{:game, facts}`),
       # and what `Alnasl.LiveChessMatch` made of it: `%{facts, match}`.
       livechess: nil,
+      reconnect_attempt: 0,
       dirty?: false
     }
 
@@ -249,14 +267,18 @@ defmodule Alnasl.BoardServer do
 
       {:error, reason} ->
         Log.add(:error, "board.driver_failed", %{reason: inspect(reason)}, ref(state))
-        Process.send_after(self(), :restart_driver, 3_000)
-        %{state | driver: nil}
+        schedule_driver_restart(state)
     end
   rescue
     error ->
       Log.add(:error, "board.driver_failed", %{reason: Exception.message(error)}, ref(state))
-      Process.send_after(self(), :restart_driver, 3_000)
-      %{state | driver: nil}
+      schedule_driver_restart(state)
+  end
+
+  defp schedule_driver_restart(state) do
+    delay = reconnect_delay_ms(state.reconnect_attempt)
+    Process.send_after(self(), :restart_driver, delay)
+    %{state | driver: nil, reconnect_attempt: state.reconnect_attempt + 1}
   end
 
   # The game this board is linked to, and a session caught up with it.
@@ -447,7 +469,9 @@ defmodule Alnasl.BoardServer do
 
     if state.dirty? do
       state = note_attention(state)
-      Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, {:board, state.board.id})
+      msg = {:board, state.board.id}
+      Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, msg)
+      Phoenix.PubSub.broadcast(Alnasl.PubSub, topic(state.board.id), msg)
       {:noreply, %{state | dirty?: false}}
     else
       {:noreply, state}
@@ -466,8 +490,8 @@ defmodule Alnasl.BoardServer do
       Log.add(:error, "board.driver_failed", %{reason: inspect(reason, limit: 5)}, ref(state))
     end
 
-    Process.send_after(self(), :restart_driver, 3_000)
-    {:noreply, dirty(%{state | driver: nil, connected?: false})}
+    state = schedule_driver_restart(%{state | connected?: false})
+    {:noreply, dirty(state)}
   end
 
   # Setup changed the tracker's settings ("Bullet / fast play", or a number
@@ -548,7 +572,12 @@ defmodule Alnasl.BoardServer do
         do: state,
         else: %{wait_for_memory(state) | memory_heard: nil}
 
-    dirty(%{state | connected?: true, last_seen: DateTime.utc_now(:second)})
+    dirty(%{
+      state
+      | connected?: true,
+        reconnect_attempt: 0,
+        last_seen: DateTime.utc_now(:second)
+    })
   end
 
   defp driver_event(state, :disconnected, _t) do
@@ -1909,6 +1938,10 @@ defmodule Alnasl.BoardServer do
   # --- calls -------------------------------------------------------------------
 
   @impl true
+  def handle_call({:as, actor, message}, from, state) do
+    Log.with_actor(actor, fn -> handle_call(message, from, state) end)
+  end
+
   def handle_call(:snapshot, _from, state), do: {:reply, snapshot(state), state}
 
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
@@ -2451,8 +2484,20 @@ defmodule Alnasl.BoardServer do
   # something odd: what it read, what was made of it, and why. The words
   # are `AlnaslWeb.BoardLogWords`'; here are only the facts.
 
-  defp dbg(state, cat, kind, data \\ %{}, tech \\ nil, level \\ :info),
-    do: BoardLog.add(state.board.id, cat, kind, data, tech, level, debug_snap(state))
+  # When debug mode is on, every line gets a full snapshot for the Debug
+  # Workbench scrubber. When debug mode is off, high-frequency raw `:position`
+  # updates skip snapshot allocation and `BoardLog` caps stored snapshots at 50
+  # entries per board so 700 boards do not bloat ETS RAM.
+  defp dbg(state, cat, kind, data \\ %{}, tech \\ nil, level \\ :info) do
+    snap =
+      if BoardLog.enabled?() or cat in [:move, :result, :clock, :connection] do
+        debug_snap(state)
+      else
+        nil
+      end
+
+    BoardLog.add(state.board.id, cat, kind, data, tech, level, snap)
+  end
 
   defp debug_snap(state) do
     tracker = state.session && state.session.tracker

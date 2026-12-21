@@ -716,7 +716,7 @@ defmodule AlnaslWeb.PagesTest do
            board.other_serial board.replaced piece.unseen piece.missing move.not_there repair.missing_ack repair.play_without piece.accounted square.dead game.new game.switched move.rewritten move.out_of_turn move.illegal
            link.added link.removed link.ok link.unreachable link.unauthorized link.unsupported link.connect_failed
            tournament.added tournament.back tournament.gone tournament.tables tournament.hall_removed table.tournament
-           tournament.elsewhere tournament.code_replaced tournament.merged tournament.merge_failed
+           tournament.elsewhere tournament.code_replaced tournament.merged tournament.merge_failed tournament.broadcast_delay
            round.started pairing.changed pairing.gone pairing.board_moved pairing.adopted
            pairing.set_aside destination.forced update.requested loop.read loop.joined
            seating.joined seating.undone table.game_carried table.game_fresh table.game_left

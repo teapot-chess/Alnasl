@@ -13,6 +13,7 @@ defmodule Alnasl.Application do
     end
 
     tidy_release_tmp()
+    Alnasl.Ops.Health.record_boot_clock()
 
     children =
       children(
@@ -54,6 +55,9 @@ defmodule Alnasl.Application do
       # Always: the box is an appliance, not a deployment with a migration step.
       {Ecto.Migrator,
        repos: Application.fetch_env!(:alnasl, :ecto_repos), skip: skip_migrations?()},
+      Alnasl.Cache,
+      Alnasl.PgnWriter,
+      Alnasl.Housekeeper,
       {Phoenix.PubSub, name: Alnasl.PubSub},
       {Registry, keys: :unique, name: Alnasl.BoardRegistry},
       # The bridges' links, and the boards that arrive over them.
@@ -86,7 +90,7 @@ defmodule Alnasl.Application do
       ) ++
       [
         {DynamicSupervisor,
-         name: Alnasl.BoardSupervisor, strategy: :one_for_one, max_restarts: 100, max_seconds: 60},
+         name: Alnasl.BoardSupervisor, strategy: :one_for_one, max_restarts: 1000, max_seconds: 60},
         Alnasl.Finder,
         Alnasl.LauncherDetails
       ] ++
