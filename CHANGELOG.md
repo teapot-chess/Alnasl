@@ -17,6 +17,12 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [0.37.1] - 2026-12-21
+
+- [Change] **Sort Boards by table/board number by default.** `/boards` now orders boards by table number (falling back to linked board number, with unnumbered boards at the bottom) instead of arrival order, with a `By table` / `Arrival order` toggle in the toolbar.
+- [Feature] **Automatic OpenPairings sync when linking an uncached pairing.** Assigning a table number or linking a board to a round/board whose pairing is not yet cached triggers a debounced non-blocking refresh from OpenPairings so player names populate automatically.
+- [Change] **Clearer Table vs Round pairing hints.** Added helper descriptions on `/boards` and the Board settings tab distinguishing the physical hall table sticker from a one-round pairing override.
+
 ## [0.37.0] - 2026-12-20
 
 - [Feature] **FIDE anti-cheating broadcast delay engine.** Added `broadcast_delay_seconds` per tournament (with `0 (Live)`, `5 min (300s)`, `15 min (900s)`, `30 min (1800s)`, and custom presets in Setup > Tournaments and Setup > Publishing) and `Alnasl.BroadcastDelay` filtering moves, results, and live clocks against `now - delay`. Enforced across `Alnasl.Outbox` / OpenResults, `Alnasl.Destination.LichessBroadcast` (with automatic maturity follow-up scheduling), public/viewer and `?delayed=1` PGN downloads in `FileController`, and new public HTTP-pollable `GET /broadcast/round/:round/live.pgn` and `GET /broadcast/:tournament_id/round/:round/live.pgn` endpoints. `OpenPairings` reporting and arbiter UIs remain real-time.

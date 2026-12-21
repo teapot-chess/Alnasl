@@ -451,8 +451,32 @@ defmodule Alnasl.Boards do
       board_no: board_no
     })
 
-    update(board, %{round: round, board_no: board_no})
+    case update(board, %{round: round, board_no: board_no}) do
+      {:ok, linked} = ok ->
+        maybe_refresh_pairings(linked, round, board_no)
+        ok
+
+      error ->
+        error
+    end
   end
+
+  defp maybe_refresh_pairings(%Board{tournament_id: tid}, round, board_no)
+       when is_integer(tid) do
+    if Alnasl.Tournaments.board(tid, round, board_no) == nil do
+      with %{} = tournament <- Alnasl.Tournaments.get(tid),
+           %{} = link <- Alnasl.Tournaments.link_of(tournament),
+           true <- Alnasl.OpenPairings.polled?(link) do
+        Alnasl.OpenPairings.Poller.poll_link(link.id)
+      end
+    end
+
+    :ok
+  rescue
+    _error -> :ok
+  end
+
+  defp maybe_refresh_pairings(_board, _round, _board_no), do: :ok
 
   def unlink(%Board{} = board) do
     Log.add(:info, "board.unlinked", %{name: board.name}, %{

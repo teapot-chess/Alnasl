@@ -28,6 +28,7 @@ defmodule Alnasl.OpenPairings.Poller do
 
   @tick 1_000
   @max_backoff 60_000
+  @force_cooldown_ms 5_000
 
   def start_link(_opts \\ []), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
@@ -36,6 +37,18 @@ defmodule Alnasl.OpenPairings.Poller do
     if pid = Process.whereis(__MODULE__), do: send(pid, :poll_now)
     :ok
   end
+
+  @doc """
+  Ask one link right now (without `ETag`), debounced to at most once every
+  #{div(@force_cooldown_ms, 1000)} seconds per link. Used when a board is linked
+  to a round/board whose pairing is not cached locally yet.
+  """
+  def poll_link(link_id) when is_integer(link_id) do
+    if pid = Process.whereis(__MODULE__), do: send(pid, {:poll_link, link_id})
+    :ok
+  end
+
+  def poll_link(_other), do: :ok
 
   @impl true
   def init(_arg) do
@@ -65,7 +78,8 @@ defmodule Alnasl.OpenPairings.Poller do
     Process.send_after(self(), :tick, 200)
     # `due`: link id => monotonic ms; `backoff`: link id => ms; `told`: link
     # id => what the pairing program was last told about the box.
-    {:ok, %{task: nil, due: %{}, backoff: %{}, told: %{}}}
+    {:ok,
+     %{task: nil, due: %{}, backoff: %{}, told: %{}, forced_at: %{}, force_ids: MapSet.new()}}
   end
 
   @impl true
@@ -75,6 +89,25 @@ defmodule Alnasl.OpenPairings.Poller do
   end
 
   def handle_info(:poll_now, state), do: {:noreply, run(%{state | due: %{}, backoff: %{}})}
+
+  def handle_info({:poll_link, link_id}, state) do
+    now = System.monotonic_time(:millisecond)
+    last = Map.get(state.forced_at, link_id)
+
+    if last != nil and now - last < @force_cooldown_ms do
+      {:noreply, state}
+    else
+      state = %{
+        state
+        | due: Map.delete(state.due, link_id),
+          backoff: Map.delete(state.backoff, link_id),
+          forced_at: Map.put(state.forced_at, link_id, now),
+          force_ids: MapSet.put(state.force_ids, link_id)
+      }
+
+      {:noreply, run(state)}
+    end
+  end
 
   def handle_info({ref, results}, %{task: ref} = state) do
     Process.demonitor(ref, [:flush])
@@ -144,21 +177,23 @@ defmodule Alnasl.OpenPairings.Poller do
 
       links ->
         told = state.told
+        force_ids = state.force_ids
+        ran_ids = MapSet.new(links, & &1.id)
 
         task =
           Task.Supervisor.async_nolink(Alnasl.TaskSupervisor, fn ->
-            Enum.map(links, &ask(&1, told[&1.id]))
+            Enum.map(links, &ask(&1, told[&1.id], MapSet.member?(force_ids, &1.id)))
           end)
 
-        %{state | task: task.ref}
+        %{state | task: task.ref, force_ids: MapSet.difference(force_ids, ran_ids)}
     end
   end
 
   # `{link id, result, pace in ms, what the pairing program was told | nil}`.
-  defp ask(link, told) do
+  defp ask(link, told, force?) do
     result =
       try do
-        OpenPairings.poll(link)
+        OpenPairings.poll(link, force: force?)
       rescue
         error -> {:error, {:crash, Exception.message(error)}}
       end

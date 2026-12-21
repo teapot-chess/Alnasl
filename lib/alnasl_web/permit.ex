@@ -104,7 +104,8 @@ defmodule AlnaslWeb.Permit do
       "round" => :viewer,
       "rescan" => :viewer,
       "sector_filter" => :viewer,
-      "clear_sector_filter" => :viewer
+      "clear_sector_filter" => :viewer,
+      "sort_boards" => :viewer
     },
     LogLive => %{"filter" => :viewer, "clear_filter" => :viewer},
     RecordingsLive => %{"refresh" => :viewer, "close_report" => :viewer},

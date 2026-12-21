@@ -67,6 +67,7 @@ defmodule AlnaslWeb.BoardsLive do
        move_request: nil,
        # The row of the table "Change" opened it at.
        changing: nil,
+       sort_by: :table,
        board_from: nil,
        board_to: nil,
        board_search: "",
@@ -861,6 +862,12 @@ defmodule AlnaslWeb.BoardsLive do
     {:noreply, assign(socket, board_from: nil, board_to: nil, board_search: "")}
   end
 
+  def handle_event("sort_boards", %{"sort" => "table"}, socket),
+    do: {:noreply, assign(socket, sort_by: :table)}
+
+  def handle_event("sort_boards", %{"sort" => "arrival"}, socket),
+    do: {:noreply, assign(socket, sort_by: :arrival)}
+
   def handle_event("bulk_pause", _params, socket), do: bulk_set_paused(socket, true)
   def handle_event("bulk_resume", _params, socket), do: bulk_set_paused(socket, false)
 
@@ -912,12 +919,23 @@ defmodule AlnaslWeb.BoardsLive do
     {:noreply, socket |> put_flash(:info, message) |> load()}
   end
 
-  defp visible_snapshots(snapshots, from, to, q) do
-    Enum.filter(snapshots, fn s ->
+  defp visible_snapshots(snapshots, from, to, q, sort_by \\ :table) do
+    snapshots
+    |> Enum.filter(fn s ->
       num = s[:board_no] || s[:table_no]
       from_ok = is_nil(from) or (is_integer(num) and num >= from)
       to_ok = is_nil(to) or (is_integer(num) and num <= to)
       from_ok and to_ok and snap_query_match?(s, q)
+    end)
+    |> sort_snapshots(sort_by)
+  end
+
+  defp sort_snapshots(snapshots, :arrival), do: Enum.sort_by(snapshots, & &1.id)
+
+  defp sort_snapshots(snapshots, :table) do
+    Enum.sort_by(snapshots, fn s ->
+      num = s[:table_no] || s[:board_no]
+      {if(is_integer(num), do: 0, else: 1), num || 0, s.id}
     end)
   end
 
@@ -1676,6 +1694,32 @@ defmodule AlnaslWeb.BoardsLive do
       >
         <:actions>
           <div :if={@snapshots != []} id="boards-sector-controls" class="row wrap">
+            <div
+              id="boards-sort"
+              class="seg"
+              role="group"
+              aria-label={gettext("Board list order")}
+            >
+              <button
+                id="boards-sort-table"
+                type="button"
+                phx-click="sort_boards"
+                phx-value-sort="table"
+                aria-pressed={to_string(@sort_by == :table)}
+              >
+                {gettext("By table")}
+              </button>
+              <button
+                id="boards-sort-arrival"
+                type="button"
+                phx-click="sort_boards"
+                phx-value-sort="arrival"
+                aria-pressed={to_string(@sort_by == :arrival)}
+              >
+                {gettext("Arrival order")}
+              </button>
+            </div>
+
             <form id="boards-sector-form" phx-change="sector_filter" class="row tight wrap">
               <label for="boards-from" class="sr-only">{gettext("From board")}</label>
               <input
@@ -1828,9 +1872,20 @@ defmodule AlnaslWeb.BoardsLive do
 
                 <th>{gettext("Start position")}</th>
 
-                <th>{gettext("Table")}</th>
+                <th title={
+                  gettext("Physical hall table sticker — follows this table's pairing each round.")
+                }>
+                  {gettext("Table")}
+                </th>
 
-                <th>{gettext("Board of round %{n}", n: @round)}</th>
+                <th title={
+                  gettext(
+                    "Pairing number this board feeds in round %{n} (normally matches its table).",
+                    n: @round
+                  )
+                }>
+                  {gettext("Board of round %{n}", n: @round)}
+                </th>
 
                 <th><span class="sr-only">{gettext("Actions")}</span></th>
               </tr>
@@ -1838,7 +1893,16 @@ defmodule AlnaslWeb.BoardsLive do
 
             <tbody>
               <tr
-                :for={s <- visible_snapshots(@snapshots, @board_from, @board_to, @board_search)}
+                :for={
+                  s <-
+                    visible_snapshots(
+                      @snapshots,
+                      @board_from,
+                      @board_to,
+                      @board_search,
+                      @sort_by
+                    )
+                }
                 id={"board-#{s.id}"}
                 class={[
                   @lit && @lit.id == s.id && "found",
