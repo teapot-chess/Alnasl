@@ -174,17 +174,9 @@ defmodule AlnaslWeb.BridgeSocket do
 
     fresh = Enum.filter(decoded, &(&1.seq > seen))
 
-    case apply_events(state, Enum.chunk_by(fresh, & &1.id), seen) do
-      {:ok, _done} ->
-        state = mark(state, highest)
-        reply(Protocol.ack(highest), state)
-
-      {:stopped, done, reason} ->
-        Logger.warning("bridge #{state.bridge.name}: stopped at #{done}: #{inspect(reason)}")
-        state = mark(state, done)
-        send(self(), {:stop, reason})
-        reply(Protocol.ack(done), state)
-    end
+    {:ok, _done} = apply_events(state, Enum.chunk_by(fresh, & &1.id), seen)
+    state = mark(state, highest)
+    reply(Protocol.ack(highest), state)
   end
 
   @max_int64 9_223_372_036_854_775_807

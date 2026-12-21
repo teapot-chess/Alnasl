@@ -586,7 +586,6 @@ defmodule Alnasl.Outbox do
     {outcome, detail} =
       case result do
         {:sent, %Entry{error: note}} -> {:sent, note}
-        {:sent_partial, %Entry{error: note}, _wait} -> {:sent, note}
         {:rejected, %Entry{error: code}} -> {:rejected, code}
         {:retry, reason, _wait} -> {:retry, inspect(reason)}
         {:blocked, reason} -> {:blocked, inspect(reason)}
