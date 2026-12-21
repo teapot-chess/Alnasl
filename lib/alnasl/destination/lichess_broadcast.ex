@@ -58,7 +58,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
 
   import Ecto.Query
 
-  alias Alnasl.{Games, Repo, Tournaments}
+  alias Alnasl.{BroadcastDelay, Games, Repo, Tournaments}
   alias Alnasl.Destination.{Cursor, LichessApi}
   alias Alnasl.Games.Game
   alias Alnasl.Tournaments.Tournament
@@ -141,13 +141,16 @@ defmodule Alnasl.Destination.LichessBroadcast do
   # --- sending -----------------------------------------------------------------
 
   @impl true
-  def deliver do
+  def deliver, do: deliver(System.os_time(:millisecond))
+
+  @doc false
+  def deliver(now_ms) when is_integer(now_ms) do
     case Enum.filter(Tournaments.list(), &Tournaments.lichess_configured?/1) do
       [] ->
         {:unconfigured, 0}
 
       configured ->
-        results = Enum.map(configured, &{&1, deliver_tournament(&1)})
+        results = Enum.map(configured, &{&1, deliver_tournament(&1, now_ms)})
         sent = results |> Enum.map(fn {_t, {_result, sent}} -> sent end) |> Enum.sum()
 
         {_rank, tournament, result} =
@@ -155,13 +158,31 @@ defmodule Alnasl.Destination.LichessBroadcast do
           |> Enum.map(fn {tournament, {result, _sent}} -> {rank(result), tournament, result} end)
           |> Enum.max_by(&elem(&1, 0))
 
-        {if(length(configured) > 1, do: named(result, tournament), else: result), sent}
+        final =
+          case result do
+            {:delay, _} ->
+              min_wait =
+                results
+                |> Enum.flat_map(fn
+                  {_t, {{:delay, wait}, _s}} -> [wait]
+                  _other -> []
+                end)
+                |> Enum.min()
+
+              {:delay, min_wait}
+
+            other ->
+              if(length(configured) > 1, do: named(other, tournament), else: other)
+          end
+
+        {final, sent}
     end
   end
 
-  defp rank({:blocked, _reason}), do: 4
-  defp rank({:retry, _reason, _wait}), do: 3
-  defp rank(:more), do: 2
+  defp rank({:blocked, _reason}), do: 5
+  defp rank({:retry, _reason, _wait}), do: 4
+  defp rank(:more), do: 3
+  defp rank({:delay, _wait}), do: 2
   defp rank(_empty), do: 1
 
   defp named({:blocked, reason}, tournament),
@@ -172,24 +193,35 @@ defmodule Alnasl.Destination.LichessBroadcast do
 
   defp named(result, _tournament), do: result
 
-  defp deliver_tournament(%Tournament{} = tournament) do
+  defp deliver_tournament(%Tournament{} = tournament, now_ms) do
     games = tournament |> waiting_query() |> limit(@batch) |> Repo.all()
     cursors = cursors(games)
+    delay = BroadcastDelay.delay_seconds(tournament)
+
+    prepared =
+      Enum.map(games, fn game ->
+        filtered = BroadcastDelay.filter_state(game, delay, now_ms)
+        {game, pgn(filtered.game), filtered.next_mature_ms}
+      end)
+
+    min_wait =
+      prepared
+      |> Enum.map(&elem(&1, 2))
+      |> Enum.reject(&is_nil/1)
+      |> Enum.min(fn -> nil end)
 
     # A game whose PGN is what Lichess already has is done without a word.
     {same, changed} =
-      games
-      |> Enum.map(&{&1, pgn(&1)})
-      |> Enum.split_with(fn {game, pgn} ->
+      Enum.split_with(prepared, fn {game, pgn, _wait} ->
         cursor = cursors[game.id]
         cursor != nil and cursor.error == nil and cursor.digest == digest(pgn)
       end)
 
-    for {game, pgn} <- same, do: ack(cursors[game.id], game, pgn, nil, false)
+    for {game, pgn, wait} <- same, do: ack(cursors[game.id], game, pgn, nil, false, wait == nil)
 
     case changed do
       [] ->
-        {if(more?(tournament), do: :more, else: :empty), 0}
+        {next_state(tournament, min_wait), 0}
 
       changed ->
         body = Enum.map_join(changed, "\n", &elem(&1, 1))
@@ -203,24 +235,27 @@ defmodule Alnasl.Destination.LichessBroadcast do
           {:ok, answers} ->
             changed
             |> Enum.with_index()
-            |> Enum.each(fn {{game, pgn}, index} ->
+            |> Enum.each(fn {{game, pgn, wait}, index} ->
               error =
                 case Enum.at(answers, index) do
                   {:error, message} -> String.slice(message, 0, 500)
                   _taken -> nil
                 end
 
-              ack(cursors[game.id], game, pgn, error, true)
+              ack(cursors[game.id], game, pgn, error, true, wait == nil)
             end)
 
             Phoenix.PubSub.broadcast(Alnasl.PubSub, "outbox", :outbox_changed)
-            {if(more?(tournament), do: :more, else: :empty), length(changed)}
+            {next_state(tournament, min_wait), length(changed)}
 
           other ->
             {other, 0}
         end
     end
   end
+
+  defp next_state(_tournament, wait) when is_integer(wait) and wait > 0, do: {:delay, wait}
+  defp next_state(tournament, nil), do: if(more?(tournament), do: :more, else: :empty)
 
   defp more?(tournament), do: Repo.exists?(waiting_query(tournament))
 
@@ -237,9 +272,17 @@ defmodule Alnasl.Destination.LichessBroadcast do
 
   # The count that is acknowledged is the one read before the PGN was made:
   # a move that arrived while the request was out leaves the game waiting.
-  defp ack(cursor, game, pgn, error, sent?) do
+  # When `mature?` is false (moves/result still withheld behind broadcast delay),
+  # keep `acked_seq` behind `game.seq` so the game stays waiting for the next
+  # maturity check, while saving `digest` to avoid pushing identical PGNs.
+  defp ack(cursor, game, pgn, error, sent?, mature?) do
+    acked_seq =
+      if mature?,
+        do: game.seq,
+        else: min((cursor && cursor.acked_seq) || 0, max(game.seq - 1, 0))
+
     changes = %{
-      acked_seq: game.seq,
+      acked_seq: acked_seq,
       error: error,
       digest: if(error, do: nil, else: digest(pgn))
     }

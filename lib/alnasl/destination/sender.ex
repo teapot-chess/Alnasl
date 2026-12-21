@@ -62,6 +62,7 @@ defmodule Alnasl.Destination.Sender do
        last_error: nil,
        backoff: 1_000,
        timer: nil,
+       timer_kind: nil,
        next_try_at: nil,
        task: nil,
        again?: false
@@ -84,7 +85,13 @@ defmodule Alnasl.Destination.Sender do
     if key in s.keys, do: handle_info(:send_now, s), else: {:noreply, s}
   end
 
-  # A wake-up while a retry is scheduled changes nothing: the pause stands.
+  # A wake-up while a backoff/blocked retry is scheduled changes nothing: the pause stands.
+  # A wake-up while only a broadcast-delay timer is waiting cancels that timer and runs,
+  # so zero-delay tournaments or newly mature games are never held behind another game's delay.
+  def handle_info(:deliver, %{timer: timer, timer_kind: :delay} = s) when timer != nil do
+    handle_info(:deliver, cancel(s))
+  end
+
   def handle_info(:deliver, %{timer: timer} = s) when timer != nil, do: {:noreply, s}
 
   # A wake-up while a batch is out: look again when it is back.
@@ -93,16 +100,20 @@ defmodule Alnasl.Destination.Sender do
 
   def handle_info(:deliver, s) do
     case s.destination.coalesce_ms() do
-      0 -> {:noreply, start_batch(s)}
+      0 ->
+        {:noreply, start_batch(s)}
+
       # Gather: whatever else changes before the timer fires goes with it.
-      wait -> {:noreply, %{s | timer: Process.send_after(self(), :retry, wait)}}
+      wait ->
+        {:noreply, %{s | timer: Process.send_after(self(), :retry, wait), timer_kind: :coalesce}}
     end
   end
 
   def handle_info(:retry, %{task: nil} = s),
-    do: {:noreply, start_batch(%{s | timer: nil, next_try_at: nil})}
+    do: {:noreply, start_batch(%{s | timer: nil, timer_kind: nil, next_try_at: nil})}
 
-  def handle_info(:retry, s), do: {:noreply, %{s | timer: nil, next_try_at: nil, again?: true}}
+  def handle_info(:retry, s),
+    do: {:noreply, %{s | timer: nil, timer_kind: nil, next_try_at: nil, again?: true}}
 
   def handle_info({ref, {result, sent}}, %{task: ref} = s) do
     Process.demonitor(ref, [:flush])
@@ -136,7 +147,7 @@ defmodule Alnasl.Destination.Sender do
 
   defp cancel(%{timer: timer} = s) do
     Process.cancel_timer(timer)
-    %{s | timer: nil, next_try_at: nil}
+    %{s | timer: nil, timer_kind: nil, next_try_at: nil}
   end
 
   defp start_batch(%{destination: destination} = s) do
@@ -170,6 +181,9 @@ defmodule Alnasl.Destination.Sender do
 
       :unconfigured ->
         change(s, :idle, nil)
+
+      {:delay, wait} when is_integer(wait) and wait > 0 ->
+        schedule_delay(s, wait)
 
       {:retry, reason, wait} ->
         wait = wait || s.backoff
@@ -223,8 +237,14 @@ defmodule Alnasl.Destination.Sender do
     broadcast(%{
       s
       | timer: timer,
+        timer_kind: :backoff,
         next_try_at: DateTime.add(DateTime.utc_now(), wait, :millisecond)
     })
+  end
+
+  defp schedule_delay(s, wait) do
+    timer = Process.send_after(self(), :retry, wait)
+    %{s | timer: timer, timer_kind: :delay, next_try_at: nil}
   end
 
   defp broadcast(s) do

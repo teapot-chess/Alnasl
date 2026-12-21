@@ -58,14 +58,13 @@ defmodule AlnaslWeb.GameLive do
          {board, ""} <- Integer.parse(board),
          %{} = tournament <- Scope.tournament(params, socket.assigns.current_scope) do
       if connected?(socket) do
-        Boards.subscribe()
         Process.send_after(self(), :next_needing, @next_ms)
       end
 
       socket =
         socket
         |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
-        |> assign(tid: tournament.id, tournament: tournament)
+        |> assign(tid: tournament.id, tournament: tournament, subscribed_board: nil)
         |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
         |> assign(
           debug_on?: debug_on?(socket),
@@ -170,8 +169,27 @@ defmodule AlnaslWeb.GameLive do
     # is another game, and whatever was being asked about the old is void.
     fresh? = socket.assigns[:game] != nil and game != nil and socket.assigns.game.id != game.id
 
+    hall_id = Alnasl.Accounts.Scope.hall_id(socket.assigns.current_scope) || Halls.own_id()
+
+    spare_boards =
+      if board do
+        Boards.list()
+        |> Enum.filter(&(&1.id != board.id and Halls.of(&1) == hall_id))
+        |> Enum.sort_by(&{&1.board_no != nil, &1.table_no != nil, &1.id})
+      else
+        []
+      end
+
     socket
-    |> assign(board: board, game: game, view: view, refresh_due?: false, pairing: pairing)
+    |> assign(
+      board: board,
+      spare_boards: spare_boards,
+      game: game,
+      view: view,
+      refresh_due?: false,
+      pairing: pairing
+    )
+    |> follow_board(board)
     |> assign(
       new_kind: game && Games.next_kind(game),
       paired?: pairing != %{},
@@ -545,6 +563,33 @@ defmodule AlnaslWeb.GameLive do
     with_board(socket, fn board ->
       Boards.unlink(board)
       {:info, gettext("Board unlinked from this game.")}
+    end)
+  end
+
+  def handle_event("board_replace", %{"replace" => %{"spare_id" => spare_id}}, socket) do
+    with_board(socket, fn board ->
+      case Integer.parse(String.trim(to_string(spare_id || ""))) do
+        {id, ""} ->
+          actor = Scope.actor(socket.assigns.current_scope)
+
+          case Boards.replace_board(board.id, id, actor) do
+            {:ok, %{spare: spare}} ->
+              {:info,
+               gettext("Replaced \"%{broken}\" with spare board \"%{spare}\".",
+                 broken: board.name,
+                 spare: spare.name
+               )}
+
+            {:error, :same_board} ->
+              {:error, gettext("Choose a different board as the spare.")}
+
+            {:error, _reason} ->
+              {:error, gettext("That spare board could not be used.")}
+          end
+
+        _bad ->
+          {:error, gettext("Choose a spare board first.")}
+      end
     end)
   end
 
@@ -1712,6 +1757,32 @@ defmodule AlnaslWeb.GameLive do
   end
 
   defp debug_cats, do: @debug_cats
+
+  # Per-board PubSub subscription: when linked to a physical board, subscribe
+  # ONLY to `"board:<id>"` so 700 other boards' 4 Hz ticks never wake this view.
+  # While unlinked (`board == nil`), fall back to `"boards"` so linking a board
+  # to this game is noticed immediately.
+  defp follow_board(socket, board) do
+    want = if board, do: board.id, else: :all
+    have = socket.assigns[:subscribed_board]
+
+    if want == have or not connected?(socket) do
+      assign(socket, subscribed_board: want)
+    else
+      case have do
+        :all -> Boards.unsubscribe()
+        id when is_integer(id) -> Boards.unsubscribe(id)
+        nil -> :ok
+      end
+
+      case want do
+        :all -> Boards.subscribe()
+        id when is_integer(id) -> Boards.subscribe(id)
+      end
+
+      assign(socket, subscribed_board: want)
+    end
+  end
 
   # Whether a board's news is this page's: its own board, or any board while
   # it has none. A board moved off this game says so under its own id.
@@ -2892,6 +2963,41 @@ defmodule AlnaslWeb.GameLive do
                     {gettext("Unlink")}
                   </.button>
                 </.form>
+
+                <form
+                  :if={@spare_boards != []}
+                  id="board-replace-form"
+                  phx-submit="board_replace"
+                  class="board-inline-form"
+                >
+                  <div class="field">
+                    <label for="board-replace-select">
+                      {gettext("Replace with spare board")}
+                    </label>
+                    <select id="board-replace-select" name="replace[spare_id]" class="input">
+                      <option value="">{gettext("choose spare board...")}</option>
+                      <option :for={spare <- @spare_boards} value={spare.id}>
+                        {spare.name}{if spare.board_no,
+                          do: " (" <> gettext("board %{n}", n: spare.board_no) <> ")",
+                          else: ""}
+                      </option>
+                    </select>
+                  </div>
+                  <.button
+                    id="board-replace-submit"
+                    small
+                    type="submit"
+                    variant="primary"
+                    data-confirm={
+                      gettext(
+                        "Transfer this game, table number and settings to the chosen spare board and disable \"%{name}\"?",
+                        name: @board.name
+                      )
+                    }
+                  >
+                    {gettext("Replace board")}
+                  </.button>
+                </form>
               </div>
             </.panel>
           </div>

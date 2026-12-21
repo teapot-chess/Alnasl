@@ -67,6 +67,10 @@ defmodule AlnaslWeb.BoardsLive do
        move_request: nil,
        # The row of the table "Change" opened it at.
        changing: nil,
+       board_from: nil,
+       board_to: nil,
+       board_search: "",
+       found: nil,
        swap_form: to_form(%{"a" => "", "b" => ""}, as: :swap)
      )
      |> assign(
@@ -74,7 +78,7 @@ defmodule AlnaslWeb.BoardsLive do
          add_form(if(socket.assigns[:simple?], do: %{"driver" => "dgt_serial"}, else: %{})),
        order_form: to_form(%{"first" => "1"}, as: :order)
      )
-     |> load(snapshots)}
+     |> load(snapshots, discover?: true)}
   end
 
   # The tournament the hall's boards play in: the one with the most boards on
@@ -104,7 +108,7 @@ defmodule AlnaslWeb.BoardsLive do
     to_form(Map.merge(defaults, params), as: :board)
   end
 
-  defp load(socket, all \\ nil) do
+  defp load(socket, all \\ nil, opts \\ []) do
     %{tid: tid, round: round} = socket.assigns
     all = all || Boards.page_snapshots()
     scope = socket.assigns.current_scope
@@ -127,12 +131,23 @@ defmodule AlnaslWeb.BoardsLive do
 
     round_boards = Tournaments.boards(tid, round)
 
+    # Enumerating OS serial ports (`Boards.discover/1`) is expensive and must
+    # NOT run on every 400 ms PubSub tick — only on mount or explicit rescan.
+    found =
+      if Keyword.get(opts, :discover?, false) or is_nil(socket.assigns[:found]) do
+        Boards.discover(all)
+      else
+        used = Map.new(all, &{&1.port, &1.name})
+        ports = Enum.map(socket.assigns.found.ports, &Map.put(&1, :used_by, used[&1.port]))
+        %{socket.assigns.found | ports: ports}
+      end
+
     assign(socket,
       snapshots: snapshots,
       checks: checks,
       ready?: Tables.ready?(checks),
       wizard?: Finder.state().wizard != nil,
-      found: Boards.discover(all),
+      found: found,
       pairings: Map.new(round_boards, &{&1.board, &1}),
       numbers: Enum.map(round_boards, & &1.board),
       rounds: Enum.uniq(Tournaments.rounds(tid) ++ [round]) |> Enum.sort(),
@@ -831,7 +846,113 @@ defmodule AlnaslWeb.BoardsLive do
      |> load()}
   end
 
-  def handle_event("rescan", _params, socket), do: {:noreply, load(socket)}
+  def handle_event("rescan", _params, socket), do: {:noreply, load(socket, nil, discover?: true)}
+
+  def handle_event("sector_filter", %{"sector" => params}, socket) do
+    {:noreply,
+     assign(socket,
+       board_from: parse_board_bound(params["from"]),
+       board_to: parse_board_bound(params["to"]),
+       board_search: String.trim(params["q"] || "")
+     )}
+  end
+
+  def handle_event("clear_sector_filter", _params, socket) do
+    {:noreply, assign(socket, board_from: nil, board_to: nil, board_search: "")}
+  end
+
+  def handle_event("bulk_pause", _params, socket), do: bulk_set_paused(socket, true)
+  def handle_event("bulk_resume", _params, socket), do: bulk_set_paused(socket, false)
+
+  defp bulk_set_paused(socket, paused?) do
+    visible =
+      visible_snapshots(
+        socket.assigns.snapshots,
+        socket.assigns.board_from,
+        socket.assigns.board_to,
+        socket.assigns.board_search
+      )
+
+    count =
+      visible
+      |> Enum.filter(&(&1.board_no != nil and &1.round != nil))
+      |> Enum.count(fn snap ->
+        case Boards.pause(snap.id, paused?) do
+          :ok ->
+            true
+
+          _not_running ->
+            case Alnasl.Games.current(snap.tournament_id, snap.round, snap.board_no) do
+              %Alnasl.Games.Game{} = game ->
+                game = Alnasl.Games.pause(game, paused?)
+                unless paused?, do: Alnasl.Outbox.enqueue(game, nil, true)
+                true
+
+              nil ->
+                false
+            end
+        end
+      end)
+
+    message =
+      if paused? do
+        ngettext(
+          "Paused sending for %{count} board.",
+          "Paused sending for %{count} boards.",
+          count
+        )
+      else
+        ngettext(
+          "Resumed sending for %{count} board.",
+          "Resumed sending for %{count} boards.",
+          count
+        )
+      end
+
+    {:noreply, socket |> put_flash(:info, message) |> load()}
+  end
+
+  defp visible_snapshots(snapshots, from, to, q) do
+    Enum.filter(snapshots, fn s ->
+      num = s[:board_no] || s[:table_no]
+      from_ok = is_nil(from) or (is_integer(num) and num >= from)
+      to_ok = is_nil(to) or (is_integer(num) and num <= to)
+      from_ok and to_ok and snap_query_match?(s, q)
+    end)
+  end
+
+  defp snap_query_match?(_s, q) when q in [nil, ""], do: true
+
+  defp snap_query_match?(s, q) do
+    needle = String.downcase(q)
+
+    [
+      s[:name],
+      s[:serial],
+      s[:port],
+      s[:white],
+      s[:black],
+      s[:board_no] && Integer.to_string(s.board_no),
+      s[:table_no] && Integer.to_string(s.table_no)
+    ]
+    |> Enum.any?(fn
+      val when is_binary(val) -> String.contains?(String.downcase(val), needle)
+      _other -> false
+    end)
+  end
+
+  defp parse_board_bound(nil), do: nil
+  defp parse_board_bound(""), do: nil
+
+  defp parse_board_bound(val) when is_binary(val) do
+    case Integer.parse(String.trim(val)) do
+      {n, ""} when n > 0 -> n
+      _other -> nil
+    end
+  end
+
+  defp parse_board_bound(n) when is_integer(n) and n > 0, do: n
+  defp parse_board_bound(_other), do: nil
 
   # The board an event names, or a word that it is gone: another tab, or
   # another arbiter, may have removed it since this page was drawn.
@@ -1553,6 +1674,75 @@ defmodule AlnaslWeb.BoardsLive do
         title={gettext("Connected and known boards")}
         flush
       >
+        <:actions>
+          <div :if={@snapshots != []} id="boards-sector-controls" class="row wrap">
+            <form id="boards-sector-form" phx-change="sector_filter" class="row tight wrap">
+              <label for="boards-from" class="sr-only">{gettext("From board")}</label>
+              <input
+                id="boards-from"
+                type="number"
+                min="1"
+                max="9999"
+                name="sector[from]"
+                value={@board_from}
+                placeholder={gettext("From")}
+                class="input num-m"
+              />
+              <label for="boards-to" class="sr-only">{gettext("To board")}</label>
+              <input
+                id="boards-to"
+                type="number"
+                min="1"
+                max="9999"
+                name="sector[to]"
+                value={@board_to}
+                placeholder={gettext("To")}
+                class="input num-m"
+              />
+              <label for="boards-search" class="sr-only">{gettext("Search boards")}</label>
+              <input
+                id="boards-search"
+                type="search"
+                name="sector[q]"
+                value={@board_search}
+                placeholder={gettext("Search board or player")}
+                phx-debounce="200"
+                class="input"
+              />
+              <.button
+                :if={@board_from != nil or @board_to != nil or @board_search != ""}
+                id="boards-sector-clear"
+                small
+                type="button"
+                variant="ghost"
+                phx-click="clear_sector_filter"
+              >
+                {gettext("Clear")}
+              </.button>
+            </form>
+
+            <%= if @may_arbiter and Enum.any?(@snapshots, &(&1.board_no != nil)) do %>
+              <.button
+                id="bulk-pause-sending"
+                small
+                variant="ghost"
+                phx-click="bulk_pause"
+                data-confirm={gettext("Pause sending for all visible linked boards?")}
+              >
+                {gettext("Pause sending")}
+              </.button>
+              <.button
+                id="bulk-resume-sending"
+                small
+                variant="ghost"
+                phx-click="bulk_resume"
+                data-confirm={gettext("Resume sending for all visible linked boards?")}
+              >
+                {gettext("Resume sending")}
+              </.button>
+            <% end %>
+          </div>
+        </:actions>
         <div
           :if={@snapshots == [] and @server?}
           id="boards-empty"
@@ -1648,7 +1838,7 @@ defmodule AlnaslWeb.BoardsLive do
 
             <tbody>
               <tr
-                :for={s <- @snapshots}
+                :for={s <- visible_snapshots(@snapshots, @board_from, @board_to, @board_search)}
                 id={"board-#{s.id}"}
                 class={[
                   @lit && @lit.id == s.id && "found",

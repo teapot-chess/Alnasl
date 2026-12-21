@@ -60,7 +60,7 @@ defmodule Alnasl.Outbox do
 
   import Ecto.Query
 
-  alias Alnasl.{Games, Log, Repo, Tournaments}
+  alias Alnasl.{BroadcastDelay, Games, Log, Repo, Tournaments}
   alias Alnasl.Tournaments.Tournament
   alias Alnasl.Games.Game
   alias Alnasl.Outbox.Entry
@@ -90,24 +90,27 @@ defmodule Alnasl.Outbox do
     row? = wanted?(game.tournament_id)
 
     {:ok, game} =
-      Repo.transaction(fn ->
-        game = game |> Ecto.Changeset.change(%{seq: game.seq + 1}) |> Repo.update!()
+      Repo.transaction(
+        fn ->
+          game = game |> Ecto.Changeset.change(%{seq: game.seq + 1}) |> Repo.update!()
 
-        if row?,
-          do:
-            Repo.insert!(%Entry{
-              game_id: game.id,
-              tournament_id: game.tournament_id,
-              round: game.round,
-              board_no: game.board_no,
-              seq: game.seq,
-              plies: length(body["moves"]),
-              replace: replace?,
-              body: Jason.encode!(body)
-            })
+          if row?,
+            do:
+              Repo.insert!(%Entry{
+                game_id: game.id,
+                tournament_id: game.tournament_id,
+                round: game.round,
+                board_no: game.board_no,
+                seq: game.seq,
+                plies: length(body["moves"]),
+                replace: replace?,
+                body: Jason.encode!(body)
+              })
 
-        game
-      end)
+          game
+        end,
+        mode: :immediate
+      )
 
     Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, :outbox_changed)
     kick()
@@ -323,6 +326,30 @@ defmodule Alnasl.Outbox do
     |> elem(0)
   end
 
+  @doc "Removes sent and superseded rows older than `hours` (default 48h)."
+  def prune_hours(hours \\ 48) when is_integer(hours) and hours >= 0 do
+    cutoff = DateTime.add(DateTime.utc_now(:second), -hours * 3600 + 1)
+
+    Entry
+    |> where([e], e.state in ["sent", "superseded"] and e.inserted_at < ^cutoff)
+    |> Repo.delete_all()
+    |> elem(0)
+  end
+
+  @doc "Age in seconds of the oldest pending outbox row, or `0` when none are pending."
+  def oldest_pending_seconds(now \\ DateTime.utc_now(:second)) do
+    case Repo.one(
+           from e in Entry,
+             where: e.state == "pending",
+             order_by: [asc: e.inserted_at, asc: e.id],
+             limit: 1,
+             select: e.inserted_at
+         ) do
+      %DateTime{} = inserted_at -> max(DateTime.diff(now, inserted_at, :second), 0)
+      nil -> 0
+    end
+  end
+
   @doc "Has any tournament a results page to send to?"
   def configured?, do: Enum.any?(Tournaments.list(), &Tournaments.openresults_configured?/1)
 
@@ -442,7 +469,7 @@ defmodule Alnasl.Outbox do
   - `{:blocked, reason}` - the key or the tournament is refused;
   - `:unconfigured` - the tournament has no results page to send to.
   """
-  def step(%Tournament{} = tournament) do
+  def step(%Tournament{} = tournament, now_ms \\ System.os_time(:millisecond)) do
     if Tournaments.openresults_configured?(tournament) do
       query =
         from e in Entry,
@@ -455,12 +482,24 @@ defmodule Alnasl.Outbox do
           :empty
 
         entry ->
-          if superseded?(entry),
-            do: {:superseded, mark(entry, "superseded")},
-            else: post(entry, tournament)
+          deliver_entry(entry, tournament, now_ms)
       end
     else
       :unconfigured
+    end
+  end
+
+  defp deliver_entry(%Entry{} = entry, %Tournament{} = tournament, now_ms) do
+    if superseded?(entry) do
+      {:superseded, mark(entry, "superseded")}
+    else
+      delay = BroadcastDelay.delay_seconds(tournament)
+
+      if delay > 0 do
+        post_delayed(entry, tournament, delay, now_ms)
+      else
+        post(entry, tournament)
+      end
     end
   end
 
@@ -469,13 +508,17 @@ defmodule Alnasl.Outbox do
       Repo.one(
         from e in Entry,
           where: e.game_id == ^entry.game_id and e.state == "pending" and e.id > ^entry.id,
-          order_by: e.id,
+          order_by: [desc: e.id],
           limit: 1
       )
 
-    # The newer row must say at least as much: same plies, and if this one
-    # was a correction, the newer one must be too.
-    next != nil and next.plies == entry.plies and (next.replace or not entry.replace) and
+    # Every OpenResults row carries the whole game so far: a newer pending row
+    # for the same game supersedes an older one when it has at least as many
+    # plies (or replaces the game outright), preserves any correction flag,
+    # and does not regress a finished state back to live.
+    next != nil and
+      (next.replace or next.plies >= entry.plies) and
+      (next.replace or not entry.replace) and
       finished?(next) >= finished?(entry)
   end
 
@@ -484,15 +527,66 @@ defmodule Alnasl.Outbox do
   # Each try is a line in the board's debug log (`Alnasl.BoardLog`), with
   # what the server answered.
   defp post(%Entry{} = entry, %Tournament{} = tournament) do
-    result = send_entry(entry, tournament)
+    result = send_entry(entry, tournament, on_the_wire(entry.body), true)
     debug_sent(entry, result)
     result
+  end
+
+  # Delayed broadcast delivery: filters moves/result/clock against
+  # `now_ms - delay * 1000`. Keeps the row pending until all plies and any
+  # result have matured, while streaming mature prefixes as they cross the cutoff.
+  defp post_delayed(%Entry{} = entry, %Tournament{} = tournament, delay, now_ms) do
+    case entry.game_id && Repo.get(Game, entry.game_id) do
+      %Game{} = game ->
+        state = BroadcastDelay.filter_state(game, delay, now_ms)
+        body = BroadcastDelay.delayed_body(game, entry.replace, delay, now_ms)
+        digest = BroadcastDelay.body_digest(body)
+
+        cond do
+          state.next_mature_ms == nil ->
+            result = send_entry(entry, tournament, Jason.encode!(body), true)
+            if match?({:sent, _}, result), do: BroadcastDelay.put_sent_digest(game.id, digest)
+            debug_sent(entry, result)
+            result
+
+          BroadcastDelay.last_sent_digest(game.id) == digest ->
+            {:delay, state.next_mature_ms}
+
+          body["moves"] == [] and entry.plies > 0 ->
+            {:delay, state.next_mature_ms}
+
+          true ->
+            result = send_entry(entry, tournament, Jason.encode!(body), false)
+            debug_sent(entry, result)
+
+            case result do
+              {:sent, updated} ->
+                BroadcastDelay.put_sent_digest(game.id, digest)
+                {:sent_partial, updated, state.next_mature_ms}
+
+              other ->
+                other
+            end
+        end
+
+      nil ->
+        # Fallback if the game row was deleted: hold until entry.inserted_at + delay.
+        inserted_ms = DateTime.to_unix(entry.inserted_at, :millisecond)
+        wait_ms = inserted_ms + delay * 1_000 - now_ms
+
+        if wait_ms > 0 do
+          {:delay, wait_ms}
+        else
+          post(entry, tournament)
+        end
+    end
   end
 
   defp debug_sent(entry, result) do
     {outcome, detail} =
       case result do
         {:sent, %Entry{error: note}} -> {:sent, note}
+        {:sent_partial, %Entry{error: note}, _wait} -> {:sent, note}
         {:rejected, %Entry{error: code}} -> {:rejected, code}
         {:retry, reason, _wait} -> {:retry, inspect(reason)}
         {:blocked, reason} -> {:blocked, inspect(reason)}
@@ -511,7 +605,7 @@ defmodule Alnasl.Outbox do
     )
   end
 
-  defp send_entry(%Entry{} = entry, %Tournament{} = tournament) do
+  defp send_entry(%Entry{} = entry, %Tournament{} = tournament, wire_body, mark_sent?) do
     url = tournament.server_url <> "/api/tournaments/" <> URI.encode(tournament.slug) <> "/live"
 
     request =
@@ -521,7 +615,7 @@ defmodule Alnasl.Outbox do
           {"authorization", "Bearer " <> tournament.relay_key},
           {"content-type", "application/json"}
         ],
-        body: on_the_wire(entry.body),
+        body: wire_body,
         retry: false,
         # No `connect_options` here: with them Req starts a connection pool
         # of its own for every request, and a queue of a hundred moves takes
@@ -537,9 +631,14 @@ defmodule Alnasl.Outbox do
     case Req.post(request) do
       {:ok, %{status: 200, body: body}} ->
         note = if is_map(body) and body["applied"] == false, do: body["reason"]
-        entry = mark(entry, "sent", note)
-        if note == "older_than_stored", do: server_ahead(entry)
-        {:sent, entry}
+
+        if mark_sent? do
+          entry = mark(entry, "sent", note)
+          if note == "older_than_stored", do: server_ahead(entry)
+          {:sent, entry}
+        else
+          {:sent, entry}
+        end
 
       # A 409 is three different answers, and only one of them is about the
       # moves. Treating them all as a conflict used to resend a game with
@@ -685,20 +784,22 @@ defmodule Alnasl.Outbox do
   end
 
   @doc "Delivers until the queue is empty or the server stops taking. For tests and `Send now`."
-  def drain(limit \\ 10_000), do: limit |> drain_counting() |> elem(0)
+  def drain(limit \\ 10_000, now_ms \\ System.os_time(:millisecond)),
+    do: limit |> drain_counting(now_ms) |> elem(0)
 
   @doc "One batch for the sender: `{last result, how many rows were sent}`."
-  def deliver_batch(limit), do: drain_counting(limit)
+  def deliver_batch(limit, now_ms \\ System.os_time(:millisecond)),
+    do: drain_counting(limit, now_ms)
 
   # Every tournament that has something waiting, each in its own order. What
   # comes back is the worst of how they went: one tournament's refused key
   # is said, and the others' rows have gone out all the same.
-  defp drain_counting(limit) do
+  defp drain_counting(limit, now_ms) do
     waiting = pending_by_tournament()
 
     results =
       for tournament <- Tournaments.list(), is_map_key(waiting, tournament.id) do
-        {tournament, drain_tournament(tournament, limit)}
+        {tournament, drain_tournament(tournament, limit, now_ms)}
       end
 
     sent = results |> Enum.map(fn {_t, {_result, sent}} -> sent end) |> Enum.sum()
@@ -710,27 +811,114 @@ defmodule Alnasl.Outbox do
       |> Enum.max_by(&elem(&1, 0), fn ->
         {0, nil, if(configured?(), do: :empty, else: :unconfigured)}
       end)
-      |> then(fn {_rank, tournament, result} ->
-        if several?, do: named(result, tournament), else: result
+      |> then(fn
+        {2, _tournament, {:delay, _}} ->
+          min_wait =
+            results
+            |> Enum.flat_map(fn
+              {_t, {{:delay, wait}, _s}} -> [wait]
+              _other -> []
+            end)
+            |> Enum.min()
+
+          {:delay, min_wait}
+
+        {_rank, tournament, result} ->
+          if several?, do: named(result, tournament), else: result
       end)
 
     {result, sent}
   end
 
-  defp drain_tournament(tournament, limit) do
-    Enum.reduce_while(1..limit, {:empty, 0}, fn _i, {_last, sent} ->
-      case step(tournament) do
-        {:sent, _entry} = done -> {:cont, {done, sent + 1}}
-        {other, _entry} = done when other in [:rejected, :superseded] -> {:cont, {done, sent}}
-        other -> {:halt, {other, sent}}
-      end
-    end)
+  defp drain_tournament(tournament, limit, now_ms) do
+    if BroadcastDelay.delay_seconds(tournament) > 0 do
+      drain_delayed_tournament(tournament, limit, now_ms)
+    else
+      drain_live_tournament(tournament, limit, now_ms)
+    end
   end
+
+  defp drain_live_tournament(tournament, limit, now_ms) do
+    do_drain_live(tournament, limit, now_ms, :empty, 0)
+  end
+
+  defp do_drain_live(_tournament, 0, _now_ms, last, sent), do: {last, sent}
+
+  defp do_drain_live(tournament, remaining, now_ms, _last, sent) do
+    case step(tournament, now_ms) do
+      {:sent, _entry} = done ->
+        do_drain_live(tournament, remaining - 1, now_ms, done, sent + 1)
+
+      {:rejected, _entry} = done ->
+        do_drain_live(tournament, remaining - 1, now_ms, done, sent)
+
+      {:superseded, _entry} = done ->
+        # Superseded rows do no HTTP I/O; do not burn the HTTP batch budget.
+        do_drain_live(tournament, remaining, now_ms, done, sent)
+
+      other ->
+        {other, sent}
+    end
+  end
+
+  # For a delayed tournament, inspect pending entries per game so one immature
+  # game never head-of-line-blocks another game whose moves have already matured.
+  defp drain_delayed_tournament(%Tournament{} = tournament, limit, now_ms) do
+    if not Tournaments.openresults_configured?(tournament) do
+      {:unconfigured, 0}
+    else
+      entries =
+        Repo.all(
+          from e in Entry,
+            where: e.state == "pending" and e.tournament_id == ^tournament.id,
+            order_by: e.id
+        )
+
+      {result, sent, min_wait} =
+        Enum.reduce_while(entries, {:empty, 0, nil}, fn entry, {_last, sent, min_wait} ->
+          if sent >= limit do
+            {:halt, {:more, sent, min_wait}}
+          else
+            case deliver_entry(entry, tournament, now_ms) do
+              {:superseded, _e} ->
+                {:cont, {:empty, sent, min_wait}}
+
+              {:sent, _e} ->
+                {:cont, {:empty, sent + 1, min_wait}}
+
+              {:sent_partial, _e, wait_ms} ->
+                {:cont, {:empty, sent + 1, min_wait(min_wait, wait_ms)}}
+
+              {:delay, wait_ms} ->
+                {:cont, {:empty, sent, min_wait(min_wait, wait_ms)}}
+
+              {:rejected, _e} ->
+                {:cont, {:empty, sent, min_wait}}
+
+              other ->
+                {:halt, {other, sent, min_wait}}
+            end
+          end
+        end)
+
+      final =
+        case {result, min_wait} do
+          {:empty, wait} when is_integer(wait) -> {:delay, wait}
+          {other, _wait} -> other
+        end
+
+      {final, sent}
+    end
+  end
+
+  defp min_wait(nil, wait), do: wait
+  defp min_wait(a, b), do: min(a, b)
 
   defp rank({:blocked, _reason}), do: 5
   defp rank({:retry, _reason, _wait}), do: 4
-  defp rank(:unconfigured), do: 1
-  defp rank(:empty), do: 2
+  defp rank({:delay, _wait}), do: 2
+  defp rank(:empty), do: 1
+  defp rank(:unconfigured), do: 0
   # The batch limit was reached with rows still waiting.
   defp rank(_more), do: 3
 

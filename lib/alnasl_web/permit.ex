@@ -69,9 +69,13 @@ defmodule AlnaslWeb.Permit do
       "set_view" => :viewer,
       "set_pieces" => :viewer,
       "filter" => :viewer,
+      "sector_filter" => :viewer,
+      "clear_sector_filter" => :viewer,
       "open_wall" => :viewer,
       "close_wall" => :viewer,
       "wall_filter" => :viewer,
+      "wall_sector_filter" => :viewer,
+      "clear_wall_sector_filter" => :viewer,
       "wall_mode" => :viewer,
       "wall_names" => :viewer,
       "wall_cols" => :viewer,
@@ -98,7 +102,9 @@ defmodule AlnaslWeb.Permit do
       "show_me" => :viewer,
       "stop_seeking" => :viewer,
       "round" => :viewer,
-      "rescan" => :viewer
+      "rescan" => :viewer,
+      "sector_filter" => :viewer,
+      "clear_sector_filter" => :viewer
     },
     LogLive => %{"filter" => :viewer, "clear_filter" => :viewer},
     RecordingsLive => %{"refresh" => :viewer, "close_report" => :viewer},
@@ -223,6 +229,7 @@ defmodule AlnaslWeb.Permit do
         AlnaslWeb.UpdatePin.check(event, params, socket)
 
       allowed?(scope, socket.view, event, params, socket.assigns) ->
+        Process.put(:alnasl_log_actor, AlnaslWeb.Scope.actor(scope))
         {:cont, socket}
 
       box_only?(socket.view, event) and match?(%Scope{open?: true}, scope) ->
@@ -283,7 +290,8 @@ defmodule AlnaslWeb.Permit do
   @here_events %{
     SetupLive =>
       ~w(assign_tables add_code add_bridge bridge_command rename_bridge remove_bridge save_wizard wizard_mark hp_stop),
-    BoardsLive => ~w(link_in_order clear_remaps swap unlink_all)
+    BoardsLive => ~w(link_in_order clear_remaps swap unlink_all bulk_pause bulk_resume),
+    RoundLive => ~w(bulk_confirm_suggestions)
   }
   @here_everywhere ~w(seat_tables)
 
@@ -291,7 +299,8 @@ defmodule AlnaslWeb.Permit do
   # (`tournaments.hall_id`, the own hall for a row from before halls) says,
   # not the best role in any hall it borrowed tables in.
   @home_events %{
-    SetupLive => ~w(remove_tournament save_lichess clear_lichess auto_start),
+    SetupLive =>
+      ~w(remove_tournament save_lichess clear_lichess auto_start set_broadcast_delay save_broadcast_delay),
     RoundLive => ~w(next_round follow make_current no_clock)
   }
 
@@ -493,6 +502,10 @@ defmodule AlnaslWeb.Permit do
 
   # Two boards changing places.
   defp ref(BoardsLive, "swap", key, value) when key in ["a", "b"],
+    do: with(id when is_integer(id) <- int(value), do: Boards.get(id))
+
+  # Replacing a broken board with a spare board on GameLive.
+  defp ref(GameLive, "board_replace", "spare_id", value),
     do: with(id when is_integer(id) <- int(value), do: Boards.get(id))
 
   defp ref(RecordingsLive, _event, "board", value),

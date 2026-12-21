@@ -20,10 +20,33 @@ defmodule Alnasl.Log do
   def subscribe, do: Phoenix.PubSub.subscribe(Alnasl.PubSub, @topic)
 
   @doc """
-  Writes a line. `ref` says what it is about: `%{board_id, round, board_no}`,
-  any of them. A failure to write the log is never a reason to stop.
+  Runs `fun` with `actor` bound in the current process for arbiter audit
+  attribution (`add/5` and forwarded `BoardServer` calls).
   """
-  def add(level, kind, data \\ %{}, ref \\ %{}) when level in [:info, :warn, :error] do
+  def with_actor(actor, fun) when is_function(fun, 0) do
+    prev = Process.get(:alnasl_log_actor)
+    if is_binary(actor) and actor != "", do: Process.put(:alnasl_log_actor, actor)
+
+    try do
+      fun.()
+    after
+      if prev, do: Process.put(:alnasl_log_actor, prev), else: Process.delete(:alnasl_log_actor)
+    end
+  end
+
+  @doc "Returns the current process's bound audit actor, if any."
+  def current_actor, do: Process.get(:alnasl_log_actor)
+
+  @doc """
+  Writes a line. `ref` says what it is about: `%{board_id, round, board_no}`,
+  any of them. `actor` is the arbiter's email or `"local"` (defaults to
+  `ref[:actor]` or the current process's bound actor). A failure to write the
+  log is never a reason to stop.
+  """
+  def add(level, kind, data \\ %{}, ref \\ %{}, actor \\ nil)
+      when level in [:info, :warn, :error] do
+    resolved_actor = actor || ref[:actor] || Process.get(:alnasl_log_actor)
+
     event = %Event{
       at: DateTime.utc_now(),
       level: Atom.to_string(level),
@@ -31,7 +54,8 @@ defmodule Alnasl.Log do
       board_id: ref[:board_id],
       round: ref[:round],
       board_no: ref[:board_no],
-      data: Jason.encode!(data)
+      data: Jason.encode!(data),
+      actor: resolved_actor
     }
 
     try do
@@ -95,5 +119,15 @@ defmodule Alnasl.Log do
       nil -> 0
       id -> Repo.delete_all(from e in Event, where: e.id <= ^id) |> elem(0)
     end
+  end
+
+  @doc "Removes log lines older than `days` (default 14 days)."
+  def prune_days(days \\ 14) when is_integer(days) and days >= 0 do
+    cutoff = DateTime.add(DateTime.utc_now(), -days * 86_400, :second)
+
+    Event
+    |> where([e], e.at < ^cutoff)
+    |> Repo.delete_all()
+    |> elem(0)
   end
 end

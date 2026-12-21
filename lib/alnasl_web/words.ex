@@ -764,6 +764,19 @@ defmodule AlnaslWeb.Words do
   defp log("board.moved", d),
     do: gettext("The game moved from \"%{from}\" to \"%{to}\".", from: d["from"], to: d["to"])
 
+  defp log("tournament.broadcast_delay", %{"seconds" => 0} = d),
+    do:
+      gettext("Broadcast delay switched off (live) for %{tournament}.",
+        tournament: d["tournament"] || ""
+      )
+
+  defp log("tournament.broadcast_delay", d),
+    do:
+      gettext("Broadcast delay set to %{n} seconds for %{tournament}.",
+        n: d["seconds"],
+        tournament: d["tournament"] || ""
+      )
+
   defp log("board.flipped", %{"flipped" => true, "auto" => true}),
     do: gettext("The board is plugged in turned round; it is read the other way up.")
 
@@ -1338,6 +1351,13 @@ defmodule AlnaslWeb.Words do
         "The board on this cable says it is serial %{seen}, not %{serial}. Left alone: a game is under way.",
         seen: d["seen"],
         serial: d["serial"]
+      )
+
+  defp log("board.replaced", %{"from" => from, "to" => to}),
+    do:
+      gettext("Board \"%{from}\" was replaced with spare board \"%{to}\".",
+        from: from,
+        to: to
       )
 
   defp log("board.replaced", d),

@@ -34,12 +34,13 @@ config :alnasl, autostart: true
 # make a row of: Arkab's bus driver tells `Alnasl.Loops`.
 config :arkab, loop_stranger: {Alnasl.Loops, :stranger}
 
-# SQLite, in WAL mode, and with every commit forced to the disk before it
-# counts: "written first" has to survive the plug being pulled. The box
-# writes a few rows a move; it can afford the fsync.
+# SQLite in WAL mode with NORMAL sync (safe in WAL, avoids per-commit fsync
+# stalls at multi-hundred-board scale), in-memory temp store and a 64 MB page cache.
 config :alnasl, Alnasl.Repo,
   journal_mode: :wal,
-  synchronous: :full,
+  synchronous: :normal,
+  temp_store: :memory,
+  cache_size: -64_000,
   busy_timeout: 10_000,
   log: false
 

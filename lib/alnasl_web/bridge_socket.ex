@@ -201,22 +201,33 @@ defmodule AlnaslWeb.BridgeSocket do
 
   defp apply_events(_state, [], done), do: {:ok, done}
 
-  defp apply_events(state, [[%{id: name} | _] = events | rest], done) do
+  defp apply_events(state, [[%{id: name} | _] = events | rest], _done) do
+    last_seq = List.last(events).seq
+
     case board(state, name) do
       :off ->
-        apply_events(state, rest, List.last(events).seq)
+        apply_events(state, rest, last_seq)
 
       {:ok, pid} ->
         try do
           owner = Remote.deliver(pid, events)
           :ok = BoardServer.sync(owner)
-          apply_events(state, rest, List.last(events).seq)
+          apply_events(state, rest, last_seq)
         catch
-          :exit, reason -> {:stopped, done, {:board_went, reason}}
+          :exit, reason ->
+            Logger.warning(
+              "bridge #{state.bridge.name}: board #{name} sync failed (#{inspect(reason)}); isolating board and continuing"
+            )
+
+            apply_events(state, rest, last_seq)
         end
 
       {:error, reason} ->
-        {:stopped, done, reason}
+        Logger.warning(
+          "bridge #{state.bridge.name}: board #{name} unavailable (#{inspect(reason)}); isolating board and continuing"
+        )
+
+        apply_events(state, rest, last_seq)
     end
   end
 

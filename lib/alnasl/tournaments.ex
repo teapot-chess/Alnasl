@@ -35,7 +35,7 @@ defmodule Alnasl.Tournaments do
 
   import Ecto.Query, only: [from: 2, order_by: 3, select: 3, distinct: 2, where: 3]
 
-  alias Alnasl.{Placements, Repo}
+  alias Alnasl.{Cache, Placements, Repo}
   alias Alnasl.Tournaments.{Link, Tournament}
 
   @topic "tournaments"
@@ -110,6 +110,7 @@ defmodule Alnasl.Tournaments do
 
   def update(%Tournament{} = tournament, attrs) do
     with {:ok, updated} <- tournament |> Tournament.changeset(Map.new(attrs)) |> Repo.update() do
+      clear_cache(updated.id)
       notify(updated.id)
       Alnasl.Destination.settings_changed()
       {:ok, updated}
@@ -138,6 +139,7 @@ defmodule Alnasl.Tournaments do
     Repo.delete_all(from g in Alnasl.Games.Game, where: g.tournament_id == ^tournament.id)
     Placements.delete_all(tournament.id)
     Repo.delete!(tournament)
+    clear_cache(tournament.id)
     notify(tournament.id)
     :ok
   end
@@ -314,18 +316,59 @@ defmodule Alnasl.Tournaments do
 
   # --- the pairings ------------------------------------------------------------
 
+  @doc "Clears all cached decoded tournament documents (used for test isolation)."
+  def clear_cache, do: Cache.clear(Cache.tournament_docs_table())
+
+  @doc "Invalidates the cached decoded document for tournament `id`."
+  def clear_cache(id) when is_integer(id) do
+    if :ets.whereis(Cache.tournament_docs_table()) != :undefined do
+      :ets.delete(Cache.tournament_docs_table(), id)
+    end
+
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
   @doc "What the box holds of a tournament's pairings, decoded; `nil` when nothing."
   def document(%Tournament{document: nil}), do: nil
 
-  def document(%Tournament{document: json}) do
+  def document(%Tournament{id: id, document: json}) when is_integer(id) and is_binary(json) do
+    if doc_cache_active?() do
+      hash = :erlang.phash2(json)
+      table = Cache.tournament_docs_table()
+
+      case :ets.lookup(table, id) do
+        [{^id, ^hash, decoded}] ->
+          decoded
+
+        _miss ->
+          decoded = decode_document(json)
+          :ets.insert(table, {id, hash, decoded})
+          decoded
+      end
+    else
+      decode_document(json)
+    end
+  rescue
+    ArgumentError -> decode_document(json)
+  end
+
+  def document(%Tournament{document: json}) when is_binary(json), do: decode_document(json)
+
+  def document(id) when is_integer(id), do: id |> get() |> then(&(&1 && document(&1)))
+  def document(nil), do: nil
+
+  defp decode_document(json) do
     case Jason.decode(json) do
       {:ok, %{} = document} -> document
       _broken -> nil
     end
   end
 
-  def document(id) when is_integer(id), do: id |> get() |> then(&(&1 && document(&1)))
-  def document(nil), do: nil
+  defp doc_cache_active? do
+    Repo.get_dynamic_repo() == Repo and :ets.whereis(Cache.tournament_docs_table()) != :undefined
+  end
 
   @doc "Name, site and rate of play, for PGN headers and the page title."
   def info(id) do

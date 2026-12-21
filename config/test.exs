@@ -137,3 +137,8 @@ config :alnasl, :error_reports, false
 # A board's memory is waited for before a gap is guessed; the tests that
 # want the wait set it themselves.
 config :alnasl, :history_hold_ms, 0
+
+# Tests checking PGN files directly after saves get synchronous writes by
+# default; PgnWriter tests exercise the async debounced path explicitly.
+config :alnasl, :pgn_writer_sync, true
+config :alnasl, :housekeeper_interval_ms, :disabled

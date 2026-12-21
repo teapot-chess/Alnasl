@@ -37,9 +37,12 @@ defmodule Alnasl.DataCase do
   """
   def setup_sandbox(tags) do
     pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Alnasl.Repo, shared: not tags[:async])
+    Alnasl.Cache.clear_all()
 
     on_exit(fn ->
       drain_finder()
+      Alnasl.PgnWriter.flush()
+      Alnasl.Cache.clear_all()
       Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
     end)
 
@@ -50,6 +53,7 @@ defmodule Alnasl.DataCase do
     # pages: nothing is listening yet.
     unless tags[:simple_mode] do
       Alnasl.Repo.insert!(%Alnasl.Settings.Setting{key: "ui_mode", value: ~s("full")})
+      Alnasl.Settings.clear_cache()
     end
 
     :ok
