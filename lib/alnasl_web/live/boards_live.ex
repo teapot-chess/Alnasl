@@ -68,6 +68,7 @@ defmodule AlnaslWeb.BoardsLive do
        # The row of the table "Change" opened it at.
        changing: nil,
        sort_by: :table,
+       row_order: nil,
        board_from: nil,
        board_to: nil,
        board_search: "",
@@ -113,10 +114,12 @@ defmodule AlnaslWeb.BoardsLive do
     %{tid: tid, round: round} = socket.assigns
     all = all || Boards.page_snapshots()
     scope = socket.assigns.current_scope
-    # In the order the boards were added, whatever their numbers: a row that
-    # moved the moment it got its number put the arbiter's next tap on the
-    # wrong board. It is also the order "Number in order" counts in.
+    # Keep existing rows pinned in their current order while the page is open so
+    # numbering a board or a remote link change never shifts a row under the
+    # arbiter's hand (or blurs an open select). Initial mount and explicit clicks
+    # on "By table" / "Arrival order" recompute `row_order`.
     snapshots = scope |> Alnasl.Halls.here(all) |> Enum.sort_by(& &1.id)
+    row_order = sync_row_order(socket.assigns[:row_order], snapshots, socket.assigns.sort_by)
     checks = Tables.checks(tid, round, all)
     everyone = Tournaments.list()
     tournaments = Alnasl.Halls.playing(scope, everyone) |> Enum.reject(& &1.gone)
@@ -145,6 +148,7 @@ defmodule AlnaslWeb.BoardsLive do
 
     assign(socket,
       snapshots: snapshots,
+      row_order: row_order,
       checks: checks,
       ready?: Tables.ready?(checks),
       wizard?: Finder.state().wizard != nil,
@@ -862,11 +866,21 @@ defmodule AlnaslWeb.BoardsLive do
     {:noreply, assign(socket, board_from: nil, board_to: nil, board_search: "")}
   end
 
-  def handle_event("sort_boards", %{"sort" => "table"}, socket),
-    do: {:noreply, assign(socket, sort_by: :table)}
+  def handle_event("sort_boards", %{"sort" => "table"}, socket) do
+    {:noreply,
+     assign(socket,
+       sort_by: :table,
+       row_order: compute_row_order(socket.assigns.snapshots, :table)
+     )}
+  end
 
-  def handle_event("sort_boards", %{"sort" => "arrival"}, socket),
-    do: {:noreply, assign(socket, sort_by: :arrival)}
+  def handle_event("sort_boards", %{"sort" => "arrival"}, socket) do
+    {:noreply,
+     assign(socket,
+       sort_by: :arrival,
+       row_order: compute_row_order(socket.assigns.snapshots, :arrival)
+     )}
+  end
 
   def handle_event("bulk_pause", _params, socket), do: bulk_set_paused(socket, true)
   def handle_event("bulk_resume", _params, socket), do: bulk_set_paused(socket, false)
@@ -877,7 +891,8 @@ defmodule AlnaslWeb.BoardsLive do
         socket.assigns.snapshots,
         socket.assigns.board_from,
         socket.assigns.board_to,
-        socket.assigns.board_search
+        socket.assigns.board_search,
+        socket.assigns.row_order
       )
 
     count =
@@ -919,7 +934,9 @@ defmodule AlnaslWeb.BoardsLive do
     {:noreply, socket |> put_flash(:info, message) |> load()}
   end
 
-  defp visible_snapshots(snapshots, from, to, q, sort_by \\ :table) do
+  defp visible_snapshots(snapshots, from, to, q, row_order) do
+    pos = (row_order || []) |> Enum.with_index() |> Map.new()
+
     snapshots
     |> Enum.filter(fn s ->
       num = s[:board_no] || s[:table_no]
@@ -927,16 +944,35 @@ defmodule AlnaslWeb.BoardsLive do
       to_ok = is_nil(to) or (is_integer(num) and num <= to)
       from_ok and to_ok and snap_query_match?(s, q)
     end)
-    |> sort_snapshots(sort_by)
+    |> Enum.sort_by(fn s -> {Map.get(pos, s.id, 1_000_000_000), s.id} end)
   end
 
-  defp sort_snapshots(snapshots, :arrival), do: Enum.sort_by(snapshots, & &1.id)
+  defp sync_row_order(nil, snapshots, sort_by), do: compute_row_order(snapshots, sort_by)
 
-  defp sort_snapshots(snapshots, :table) do
-    Enum.sort_by(snapshots, fn s ->
+  defp sync_row_order(existing, snapshots, _sort_by) do
+    present = MapSet.new(snapshots, & &1.id)
+    kept = Enum.filter(existing, &MapSet.member?(present, &1))
+    kept_set = MapSet.new(kept)
+
+    added =
+      snapshots
+      |> Enum.reject(&MapSet.member?(kept_set, &1.id))
+      |> Enum.sort_by(& &1.id)
+      |> Enum.map(& &1.id)
+
+    kept ++ added
+  end
+
+  defp compute_row_order(snapshots, :arrival),
+    do: snapshots |> Enum.sort_by(& &1.id) |> Enum.map(& &1.id)
+
+  defp compute_row_order(snapshots, :table) do
+    snapshots
+    |> Enum.sort_by(fn s ->
       num = s[:table_no] || s[:board_no]
       {if(is_integer(num), do: 0, else: 1), num || 0, s.id}
     end)
+    |> Enum.map(& &1.id)
   end
 
   defp snap_query_match?(_s, q) when q in [nil, ""], do: true
@@ -1900,7 +1936,7 @@ defmodule AlnaslWeb.BoardsLive do
                       @board_from,
                       @board_to,
                       @board_search,
-                      @sort_by
+                      @row_order
                     )
                 }
                 id={"board-#{s.id}"}
