@@ -427,6 +427,14 @@ defmodule Alnasl.Boards do
 
   # --- linking -----------------------------------------------------------------
 
+  @doc "The board other than `board` that plays that board number of that round, or `nil`."
+  def occupant(%Board{id: id}, tournament_id, round, board_no) do
+    Enum.find(list(), fn other ->
+      other.id != id and other.tournament_id == tournament_id and
+        other.round == round and other.board_no == board_no
+    end)
+  end
+
   @doc """
   Links a board to board `board_no` of `round` of its tournament. A board
   that had that game lets go of it.
@@ -639,7 +647,20 @@ defmodule Alnasl.Boards do
 
   # --- the repair tools --------------------------------------------------------
 
-  def undo(id), do: call(id, {:repair, :undo, nil})
+  @doc """
+  Takes the last move back. `plies` is how many moves the game had when that
+  was decided: with another number by now - somebody else took it back
+  already, or a move was played - nothing is done, `{:error, :moved_on}`.
+  """
+  def undo(id, plies \\ nil), do: call(id, {:repair, :undo, plies})
+
+  @doc """
+  Takes plies `from` to `to` back, which have to be the last of the game:
+  `:ok`, or `{:error, :moved_on}` and nothing done when they are not (any more).
+  """
+  def take_back(id, from, to) when is_integer(from) and is_integer(to) and from <= to,
+    do: call(id, {:repair, :take_back, {from, to}})
+
   def append(id, sans), do: call(id, {:repair, :append, sans})
   def edit(id, number, san), do: call(id, {:repair, :edit, {number, san}})
   def set_fen(id, fen), do: call(id, {:repair, :set_fen, fen})
@@ -979,7 +1000,8 @@ defmodule Alnasl.Boards do
   @doc """
   Attaches a game from a PGN to board `board_no` of `round` - a game that was
   played but not captured. It replaces what the box and the server hold for
-  that board. A connected board linked to it lets go.
+  that board. A connected board linked to it lets go. A result that came from
+  the pairing program stays: compare the stored game's with the PGN's.
   """
   def attach_pgn(round, board_no, %{moves: _} = pgn_game),
     do: attach_pgn(Tournaments.default_id(), round, board_no, pgn_game)
@@ -1015,10 +1037,12 @@ defmodule Alnasl.Boards do
       |> Games.pause(false)
       |> Games.attach(moves, result, pgn_game[:start_fen], pgn_game[:clocks] || [])
 
-    Log.add(:info, "pgn.attached", %{moves: length(moves), result: result, by: "arbiter"}, %{
-      round: round,
-      board_no: board_no
-    })
+    Log.add(
+      :info,
+      "pgn.attached",
+      %{moves: length(moves), result: game.result, by: "arbiter"},
+      %{round: round, board_no: board_no}
+    )
 
     {:ok, Outbox.enqueue(game, nil, true)}
   end

@@ -11,7 +11,8 @@ defmodule Alnasl.Takeover.Snapshot do
     results to the pairing program (docs/takeover.md).
   * `placements` - which tables of the hall play which tournament.
   * `boards` - the hall's own boards (not a bridge's), by serial: the table
-    number, the tournament, round and board each one is linked to, flipped.
+    number, the tournament, round and board each one is linked to, flipped,
+    and which way round its clock stands.
   * `games` - every game of each tournament's current round, and every game
     still live: the moves with their clocks, the players, the result.
   * `settings` - the few that change how the boards are read.
@@ -35,10 +36,16 @@ defmodule Alnasl.Takeover.Snapshot do
                         broadcast_delay_seconds gone)a
   @secret_tournament_fields ~w(relay_key)a
   @board_fields ~w(id name driver port address options flipped enabled tournament_id round
-                   board_no table_no serial firmware)a
+                   board_no table_no serial firmware clock_turned)a
   @game_fields ~w(tournament_id round board_no game_no white black start_fen plies status
                   result suggestion paused source clock seq remote_game remote_white
-                  remote_black pairing_flag local finished_at)a
+                  remote_black pairing_flag local finished_at start_chosen missing
+                  official)a
+
+  @doc false
+  # For the test that holds these lists against the tables: a field added to
+  # a table is in here, or that test says why it is not.
+  def fields, do: %{tournaments: @tournament_fields, boards: @board_fields, games: @game_fields}
 
   def version, do: @version
   def settings, do: @settings

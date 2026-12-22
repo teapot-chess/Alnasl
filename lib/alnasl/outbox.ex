@@ -61,6 +61,7 @@ defmodule Alnasl.Outbox do
   import Ecto.Query
 
   alias Alnasl.{BroadcastDelay, Games, Log, Repo, Tournaments}
+  alias Alnasl.Destination.Delivery
   alias Alnasl.Tournaments.Tournament
   alias Alnasl.Games.Game
   alias Alnasl.Outbox.Entry
@@ -402,17 +403,15 @@ defmodule Alnasl.Outbox do
     end
   end
 
-  # The sender says one thing for all tournaments; with several, the reason
-  # names whose it is, and it is only said of that one.
-  defp refusal(%{state: state, last_error: {:tournament, name, reason}}, tournament)
-       when state in [:blocked, :offline],
-       do: if(name == Tournaments.title(tournament), do: {state, reason})
-
-  defp refusal(%{state: state, last_error: reason}, _tournament)
-       when state in [:blocked, :offline] and reason != nil,
-       do: {state, reason}
-
-  defp refusal(_sender, _tournament), do: nil
+  # What stops this tournament, if anything does: the sender keeps that apart
+  # for each (`:all` is trouble with the results server as a whole).
+  defp refusal(%{pauses: pauses}, tournament) do
+    case pauses[tournament.id] || pauses[:all] do
+      %{state: state, reason: {:tournament, _name, reason}} -> {state, reason}
+      %{state: state, reason: reason} -> {state, reason}
+      nil -> nil
+    end
+  end
 
   @doc "How many pending rows can go nowhere: their tournament is gone or has no results page."
   def stuck_count(ids \\ nil) do
@@ -784,49 +783,34 @@ defmodule Alnasl.Outbox do
 
   @doc "Delivers until the queue is empty or the server stops taking. For tests and `Send now`."
   def drain(limit \\ 10_000, now_ms \\ System.os_time(:millisecond)),
-    do: limit |> drain_counting(now_ms) |> elem(0)
+    do: limit |> deliver_batch(now_ms) |> elem(0)
 
-  @doc "One batch for the sender: `{last result, how many rows were sent}`."
-  def deliver_batch(limit, now_ms \\ System.os_time(:millisecond)),
-    do: drain_counting(limit, now_ms)
+  @doc """
+  One batch, as one answer: `{result, how many rows were sent}`. The result
+  is the worst of how the tournaments went: one tournament's refused key is
+  said, and the others' rows have gone out all the same.
+  """
+  def deliver_batch(limit, now_ms \\ System.os_time(:millisecond)) do
+    limit
+    |> deliver_each(MapSet.new(), now_ms)
+    |> Delivery.worst(if(configured?(), do: :empty, else: :unconfigured))
+  end
 
-  # Every tournament that has something waiting, each in its own order. What
-  # comes back is the worst of how they went: one tournament's refused key
-  # is said, and the others' rows have gone out all the same.
-  defp drain_counting(limit, now_ms) do
+  @doc """
+  One batch for the sender: an answer for every tournament that has
+  something waiting, each in its own order (`Alnasl.Destination.Delivery`).
+  The tournaments in `skip` are left alone.
+  """
+  def deliver_each(limit, skip, now_ms \\ System.os_time(:millisecond)) do
     waiting = pending_by_tournament()
+    tournaments = Tournaments.list()
 
-    results =
-      for tournament <- Tournaments.list(), is_map_key(waiting, tournament.id) do
-        {tournament, drain_tournament(tournament, limit, now_ms)}
-      end
-
-    sent = results |> Enum.map(fn {_t, {_result, sent}} -> sent end) |> Enum.sum()
-    several? = length(results) > 1
-
-    result =
-      results
-      |> Enum.map(fn {tournament, {result, _sent}} -> {rank(result), tournament, result} end)
-      |> Enum.max_by(&elem(&1, 0), fn ->
-        {0, nil, if(configured?(), do: :empty, else: :unconfigured)}
-      end)
-      |> then(fn
-        {2, _tournament, {:delay, _}} ->
-          min_wait =
-            results
-            |> Enum.flat_map(fn
-              {_t, {{:delay, wait}, _s}} -> [wait]
-              _other -> []
-            end)
-            |> Enum.min()
-
-          {:delay, min_wait}
-
-        {_rank, tournament, result} ->
-          if several?, do: named(result, tournament), else: result
-      end)
-
-    {result, sent}
+    tournaments
+    |> Enum.filter(&(is_map_key(waiting, &1.id) and &1.id not in skip))
+    |> Delivery.each(
+      Enum.count(tournaments, &Tournaments.openresults_configured?/1) > 1,
+      &drain_tournament(&1, limit, now_ms)
+    )
   end
 
   defp drain_tournament(tournament, limit, now_ms) do
@@ -912,23 +896,6 @@ defmodule Alnasl.Outbox do
 
   defp min_wait(nil, wait), do: wait
   defp min_wait(a, b), do: min(a, b)
-
-  defp rank({:blocked, _reason}), do: 5
-  defp rank({:retry, _reason, _wait}), do: 4
-  defp rank({:delay, _wait}), do: 2
-  defp rank(:empty), do: 1
-  defp rank(:unconfigured), do: 0
-  # The batch limit was reached with rows still waiting.
-  defp rank(_more), do: 3
-
-  # With several tournaments, a refusal says whose it is.
-  defp named({:blocked, reason}, tournament),
-    do: {:blocked, {:tournament, Tournaments.title(tournament), reason}}
-
-  defp named({:retry, reason, wait}, tournament),
-    do: {:retry, {:tournament, Tournaments.title(tournament), reason}, wait}
-
-  defp named(result, _tournament), do: result
 
   # --- the sender --------------------------------------------------------------
 

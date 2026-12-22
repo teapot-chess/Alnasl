@@ -45,7 +45,9 @@ defmodule Alnasl.Destination.LichessBroadcast do
   (the round in play when the card was saved). Games of other rounds, and
   of tournaments without a Lichess round, are not for this destination and
   do not count as waiting. A push carries the games of one tournament: a
-  tournament whose token is refused holds up nobody else's.
+  tournament whose token is refused holds up nobody else's. Each tournament
+  has its own switch (`lichess_off`), on Setup; the destination's switch, on
+  Delivery, is over all of them.
 
   ## What is left out
 
@@ -59,7 +61,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
   import Ecto.Query
 
   alias Alnasl.{BroadcastDelay, Games, Repo, Tournaments}
-  alias Alnasl.Destination.{Cursor, LichessApi}
+  alias Alnasl.Destination.{Cursor, Delivery, LichessApi}
   alias Alnasl.Games.Game
   alias Alnasl.Tournaments.Tournament
 
@@ -90,7 +92,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
   defp tournaments do
     Enum.filter(
       Tournaments.list(),
-      &(&1.kind == "local" or &1.lichess_round_id not in [nil, ""])
+      &((&1.kind == "local" or &1.lichess_round_id not in [nil, ""]) and not &1.lichess_off)
     )
   end
 
@@ -120,9 +122,14 @@ defmodule Alnasl.Destination.LichessBroadcast do
   @doc "The games waiting for Lichess, lowest board first."
   def waiting, do: Enum.flat_map(tournaments(), &Repo.all(waiting_query(&1)))
 
-  @doc "What Lichess said about the games it refused: `[{game, message}]`."
-  def refused do
-    Enum.flat_map(tournaments(), fn tournament ->
+  @doc """
+  What Lichess said about the games it refused: `[{game, message}]`, of those
+  tournaments only (`Alnasl.Halls.tournament_ids/1`) or, with `nil`, of all.
+  """
+  def refused(tournament_ids \\ nil) do
+    here = Enum.filter(tournaments(), &(tournament_ids == nil or &1.id in tournament_ids))
+
+    Enum.flat_map(here, fn tournament ->
       round = Tournaments.lichess_round(tournament)
 
       Repo.all(
@@ -145,56 +152,40 @@ defmodule Alnasl.Destination.LichessBroadcast do
 
   @doc false
   def deliver(now_ms) when is_integer(now_ms) do
-    case Enum.filter(Tournaments.list(), &Tournaments.lichess_configured?/1) do
-      [] ->
-        {:unconfigured, 0}
-
-      configured ->
-        results = Enum.map(configured, &{&1, deliver_tournament(&1, now_ms)})
-        sent = results |> Enum.map(fn {_t, {_result, sent}} -> sent end) |> Enum.sum()
-
-        {_rank, tournament, result} =
-          results
-          |> Enum.map(fn {tournament, {result, _sent}} -> {rank(result), tournament, result} end)
-          |> Enum.max_by(&elem(&1, 0))
-
-        final =
-          case result do
-            {:delay, _} ->
-              min_wait =
-                results
-                |> Enum.flat_map(fn
-                  {_t, {{:delay, wait}, _s}} -> [wait]
-                  _other -> []
-                end)
-                |> Enum.min()
-
-              {:delay, min_wait}
-
-            other ->
-              if(length(configured) > 1, do: named(other, tournament), else: other)
-          end
-
-        {final, sent}
-    end
+    MapSet.new()
+    |> deliver_each(now_ms)
+    |> Delivery.worst(if(configured?(), do: :empty, else: :unconfigured))
   end
 
-  defp rank({:blocked, _reason}), do: 5
-  defp rank({:retry, _reason, _wait}), do: 4
-  defp rank(:more), do: 3
-  defp rank({:delay, _wait}), do: 2
-  defp rank(_empty), do: 1
+  @impl true
+  def deliver_each(skip), do: deliver_each(skip, System.os_time(:millisecond))
 
-  defp named({:blocked, reason}, tournament),
-    do: {:blocked, {:tournament, Tournaments.title(tournament), reason}}
+  defp deliver_each(skip, now_ms) do
+    configured = Enum.filter(Tournaments.list(), &Tournaments.lichess_on?/1)
 
-  defp named({:retry, reason, wait}, tournament),
-    do: {:retry, {:tournament, Tournaments.title(tournament), reason}, wait}
+    # "Too many requests" is about this box, not about one tournament: the
+    # rest of the round is left for later too.
+    Enum.reduce_while(configured, [], fn tournament, answers ->
+      if tournament.id in skip do
+        {:cont, answers}
+      else
+        [{id, result, sent}] =
+          Delivery.each([tournament], length(configured) > 1, &deliver_tournament(&1, now_ms))
 
-  defp named(result, _tournament), do: result
+        if limited?(result),
+          do: {:halt, [{:all, result, sent} | answers]},
+          else: {:cont, [{id, result, sent} | answers]}
+      end
+    end)
+    |> Enum.reverse()
+  end
+
+  defp limited?({:retry, {:tournament, _name, :rate_limited}, _wait}), do: true
+  defp limited?({:retry, :rate_limited, _wait}), do: true
+  defp limited?(_result), do: false
 
   defp deliver_tournament(%Tournament{} = tournament, now_ms) do
-    games = tournament |> waiting_query() |> limit(@batch) |> Repo.all()
+    games = tournament |> waiting_query() |> Repo.all()
     cursors = cursors(games)
     delay = BroadcastDelay.delay_seconds(tournament)
 
@@ -210,21 +201,27 @@ defmodule Alnasl.Destination.LichessBroadcast do
       |> Enum.reject(&is_nil/1)
       |> Enum.min(fn -> nil end)
 
-    # A game whose PGN is what Lichess already has is done without a word.
+    # A game whose PGN is what Lichess already has is done without a word;
+    # so is one it refused, while the broadcast delay holds the rest back.
     {same, changed} =
-      Enum.split_with(prepared, fn {game, pgn, _wait} ->
+      Enum.split_with(prepared, fn {game, pgn, wait} ->
         cursor = cursors[game.id]
-        cursor != nil and cursor.error == nil and cursor.digest == digest(pgn)
+
+        cursor != nil and (cursor.error == nil or wait != nil) and cursor.digest == digest(pgn)
       end)
 
-    for {game, pgn, wait} <- same, do: ack(cursors[game.id], game, pgn, nil, false, wait == nil)
+    for {game, pgn, wait} <- same,
+        do: ack(cursors[game.id], game, pgn, cursors[game.id].error, false, wait == nil)
 
-    case changed do
-      [] ->
+    # The batch is what there is to say, not what waits: with a broadcast
+    # delay every board waits all the time, and the first sixty-four of them
+    # would be looked at for ever.
+    case Enum.split(changed, @batch) do
+      {[], []} ->
         {next_state(tournament, min_wait), 0}
 
-      changed ->
-        body = Enum.map_join(changed, "\n", &elem(&1, 1))
+      {batch, later} ->
+        body = Enum.map_join(batch, "\n", &elem(&1, 1))
 
         case LichessApi.push(
                LichessApi.base(),
@@ -233,7 +230,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
                body
              ) do
           {:ok, answers} ->
-            changed
+            batch
             |> Enum.with_index()
             |> Enum.each(fn {{game, pgn, wait}, index} ->
               error =
@@ -246,7 +243,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
             end)
 
             Phoenix.PubSub.broadcast(Alnasl.PubSub, "outbox", :outbox_changed)
-            {next_state(tournament, min_wait), length(changed)}
+            {if(later == [], do: next_state(tournament, min_wait), else: :more), length(batch)}
 
           other ->
             {other, 0}
@@ -284,7 +281,7 @@ defmodule Alnasl.Destination.LichessBroadcast do
     changes = %{
       acked_seq: acked_seq,
       error: error,
-      digest: if(error, do: nil, else: digest(pgn))
+      digest: digest(pgn)
     }
 
     changes = if sent?, do: Map.put(changes, :sent_at, DateTime.utc_now(:second)), else: changes

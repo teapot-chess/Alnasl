@@ -873,7 +873,8 @@ defmodule Alnasl.Games do
   Replaces the whole game by moves read from a PGN: a game that was not
   captured. `clocks` is what the PGN's `[%clk]` comments gave, in ms after
   each move for the side that made it (`Alnasl.PgnReader`); each ply then
-  keeps both sides' times as they stood.
+  keeps both sides' times as they stood. A result the pairing program made
+  final stays, whatever the PGN says.
   """
   def attach(%Game{} = game, sans, result, start_fen \\ nil, clocks \\ []) do
     plies = imported_plies(sans, clocks, start_fen)
@@ -884,7 +885,7 @@ defmodule Alnasl.Games do
       start_chosen: start_fen != nil,
       source: "pgn",
       status: "finished",
-      result: result,
+      result: if(game.official, do: closing_result(game.official), else: result),
       suggestion: nil,
       finished_at: DateTime.utc_now(:second)
     })

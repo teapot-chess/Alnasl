@@ -99,11 +99,9 @@ defmodule Alnasl.FairPlay.Uploads do
         {:error, :binary}
 
       true ->
-        text = if String.valid?(bytes), do: bytes, else: latin1(bytes)
-
         # A file without a single tag pair is prose, whatever the reader
         # makes of it.
-        games = PgnReader.parse(text)
+        games = bytes |> Alnasl.Pgn.text() |> PgnReader.parse()
 
         case if(Enum.all?(games, &(&1.headers == %{})), do: [], else: games) do
           [] -> {:error, :no_games}
@@ -118,8 +116,6 @@ defmodule Alnasl.FairPlay.Uploads do
   defp binary?(<<0x1F, 0x8B, _::binary>>), do: true
   defp binary?(<<0x28, 0xB5, 0x2F, 0xFD, _::binary>>), do: true
   defp binary?(bytes), do: :binary.match(bytes, <<0>>) != :nomatch
-
-  defp latin1(bytes), do: :unicode.characters_to_binary(bytes, :latin1, :utf8)
 
   @doc """
   One game, checked: `{:ok, attrs, problems}` (`attrs` for an
@@ -310,8 +306,12 @@ defmodule Alnasl.FairPlay.Uploads do
   Reads, checks and stores an uploaded file for hall `hall_id`, then
   queues its games. `attrs`: `:bytes` (the file), `:filename`, `:name` (or
   the first game's event, or the file's name), `:tournament_id` (a
-  tournament of the hall, or `nil`). Owner only, and only in a hall where
-  fair play is on with an engine installed.
+  tournament of the hall, or `nil`), and `:progress`, a function called now
+  and then with how many games are checked and how many there are. Owner only,
+  and only in a hall where fair play is on with an engine installed.
+
+  Every game is played through, which takes a large file more than a minute:
+  a page calls this in a task of its own.
 
   `{:ok, upload}`, or `{:error, reason}`: `:forbidden`, `:not_working`,
   `:tournament`, `{:already, upload}`, or one of `read/2`'s. A file of
@@ -333,7 +333,8 @@ defmodule Alnasl.FairPlay.Uploads do
         filename: attrs[:filename] |> text() |> then(&(&1 && file_name(&1))),
         name: text(attrs[:name]),
         byte_size: byte_size(bytes),
-        sha256: sha256
+        sha256: sha256,
+        progress: attrs[:progress] || fn _done, _total -> :ok end
       })
     end
   end
@@ -365,11 +366,14 @@ defmodule Alnasl.FairPlay.Uploads do
   defp store(scope, hall_id, games, file) do
     players = players(file.tournament_id)
     boards = board_games(file.tournament_id)
+    total = length(games)
 
     {accepted, problems, _seen} =
       games
       |> Enum.with_index(1)
       |> Enum.reduce({[], [], %{}}, fn {game, number}, {accepted, problems, seen} ->
+        if rem(number, 10) == 0, do: file.progress.(number, total)
+
         case check(game, number, players) do
           {:ok, attrs, warnings} ->
             twin = {attrs.round, attrs.white_key, attrs.black_key, attrs.moves}

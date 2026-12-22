@@ -151,7 +151,7 @@ defmodule AlnaslWeb.BoardsLive do
       row_order: row_order,
       checks: checks,
       ready?: Tables.ready?(checks),
-      wizard?: Finder.state().wizard != nil,
+      wizard?: Finder.state(Alnasl.Halls.filter_id(socket.assigns.current_scope)).wizard != nil,
       found: found,
       pairings: Map.new(round_boards, &{&1.board, &1}),
       numbers: Enum.map(round_boards, & &1.board),
@@ -641,7 +641,7 @@ defmodule AlnaslWeb.BoardsLive do
       with {tid, ""} <- Integer.parse(params["tid"] || ""),
            {round, ""} <- Integer.parse(params["round"] || ""),
            {no, ""} <- Integer.parse(params["no"] || "") do
-        case occupant_in(board, tid, round, no) do
+        case Boards.occupant(board, tid, round, no) do
           nil ->
             case Alnasl.LiveChessMatch.choose(board.id, tid, round, no) do
               :ok ->
@@ -701,7 +701,8 @@ defmodule AlnaslWeb.BoardsLive do
     Tables.number_in_order(
       socket.assigns.round,
       first,
-      Alnasl.Halls.filter_id(socket.assigns.current_scope)
+      Alnasl.Halls.filter_id(socket.assigns.current_scope),
+      socket.assigns.tid
     )
 
     count = length(socket.assigns.snapshots)
@@ -1013,14 +1014,7 @@ defmodule AlnaslWeb.BoardsLive do
   defp pairing_gone, do: gettext("That pairing is not there any more.")
 
   defp occupant(board, round, board_no),
-    do: occupant_in(board, board.tournament_id, round, board_no)
-
-  defp occupant_in(board, tid, round, board_no) do
-    Enum.find(Boards.list(), fn other ->
-      other.id != board.id and other.tournament_id == tid and
-        other.round == round and other.board_no == board_no
-    end)
-  end
+    do: Boards.occupant(board, board.tournament_id, round, board_no)
 
   # A LiveChess board: who LiveChess says is playing, which pairing that
   # is (`Alnasl.LiveChessMatch`), and when it is none, why, with the
@@ -1230,13 +1224,8 @@ defmodule AlnaslWeb.BoardsLive do
 
   def handle_info(:refresh, socket), do: {:noreply, load(socket)}
 
-  def handle_info({:bridges, {:reply, _bridge, _id, true, _error}}, socket),
-    do: {:noreply, assign(socket, bridge_message: gettext("The bridge did it."))}
-
-  def handle_info({:bridges, {:reply, _bridge, _id, false, error}}, socket),
-    do:
-      {:noreply,
-       assign(socket, bridge_message: gettext("The bridge said no: %{why}.", why: error))}
+  def handle_info({:bridges, {:reply, bridge_id, _id, ok?, error}}, socket),
+    do: {:noreply, BridgeComponents.answered(socket, bridge_id, ok?, error)}
 
   def handle_info({:bridges, _what}, socket), do: {:noreply, load(socket)}
 
@@ -1259,7 +1248,7 @@ defmodule AlnaslWeb.BoardsLive do
     do: {:noreply, light(socket, id, at)}
 
   def handle_info({:finder, :wizard}, socket), do: {:noreply, load(socket)}
-  def handle_info({:finder, :complete}, socket), do: {:noreply, load(socket)}
+  def handle_info({:finder, {:complete, _hall_id}}, socket), do: {:noreply, load(socket)}
 
   def handle_info({:unfound, at}, %{assigns: %{lit: %{at: at}}} = socket),
     do: {:noreply, assign(socket, lit: nil)}
@@ -2595,27 +2584,29 @@ defmodule AlnaslWeb.BoardsLive do
             {gettext("No serial port found. Plug in the board or its adapter and look again.")}
           </p>
 
-          <table :if={@found.ports != []} id="ports-table">
-            <thead>
-              <tr>
-                <th>{gettext("Port")}</th>
+          <div :if={@found.ports != []} class="table-wrap">
+            <table id="ports-table">
+              <thead>
+                <tr>
+                  <th>{gettext("Port")}</th>
 
-                <th>{gettext("What it says it is")}</th>
+                  <th>{gettext("What it says it is")}</th>
 
-                <th>{gettext("Used by")}</th>
-              </tr>
-            </thead>
+                  <th>{gettext("Used by")}</th>
+                </tr>
+              </thead>
 
-            <tbody>
-              <tr :for={p <- @found.ports}>
-                <td class="mono">{p.port}</td>
+              <tbody>
+                <tr :for={p <- @found.ports}>
+                  <td class="mono">{p.port}</td>
 
-                <td>{p.description}</td>
+                  <td>{p.description}</td>
 
-                <td>{p.used_by || "-"}</td>
-              </tr>
-            </tbody>
-          </table>
+                  <td>{p.used_by || "-"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </.panel>
       </div>
     </Layouts.app>

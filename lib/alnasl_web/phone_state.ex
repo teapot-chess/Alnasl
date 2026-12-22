@@ -17,7 +17,7 @@ defmodule AlnaslWeb.PhoneState do
   def state(%Scope{} = scope) do
     boards = boards(scope)
     snapshots = Enum.zip(boards, boards |> page_snapshots())
-    walk = Finder.state()
+    walk = Finder.state(Halls.filter_id(scope))
 
     %{
       boards: Enum.map(snapshots, fn {board, s} -> board_summary(board, s) end),

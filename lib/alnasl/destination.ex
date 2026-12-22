@@ -43,7 +43,15 @@ defmodule Alnasl.Destination do
   | `:unconfigured` | the same, and says so |
   | `{:retry, reason, wait_ms \\| nil}` | tries again after `wait_ms`, or after a pause that doubles up to a minute |
   | `{:blocked, reason}` | the credential or the address is refused: waits, says why, tries every 30 s and when the settings change |
+  | `{:delay, wait_ms}` | looks again after `wait_ms`: moves are held back by the broadcast delay |
   | anything else | there is more: goes on at once |
+
+  ## A tournament's trouble is its own
+
+  The sender does not use `deliver/0` but `deliver_each/1`, which gives that
+  answer **for each tournament**. A tournament that is refused, or whose
+  server does not answer, waits by itself; the next move of another one goes
+  out as if nothing were wrong.
   """
 
   alias Alnasl.Destination.Sender
@@ -67,6 +75,13 @@ defmodule Alnasl.Destination do
 
   @doc "Sends what it can now. See the moduledoc for the answer."
   @callback deliver() :: {result(), non_neg_integer()}
+
+  @doc """
+  The same for the sender: an answer for each tournament that has something
+  waiting, those in `skip` left alone. `:all` in the place of a tournament's
+  id is an answer about the destination as a whole.
+  """
+  @callback deliver_each(skip :: MapSet.t(integer())) :: [Alnasl.Destination.Delivery.answer()]
 
   @doc "The settings whose change should make the sender try again at once."
   @callback setting_keys() :: [String.t()]

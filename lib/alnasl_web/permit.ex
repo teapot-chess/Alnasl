@@ -463,11 +463,10 @@ defmodule AlnaslWeb.Permit do
       else: [Tournaments.default()]
   end
 
-  # The box's own ports, and the walk along them, are the own hall's.
+  # The box's own ports are the own hall's. (The walk along the boards is about
+  # the hall the page shows: nothing implicit, so the role is asked there.)
   defp implicit(BoardsLive, event, _params, _assigns) when event in ~w(add read_as_loop),
     do: [Tournaments.default()]
-
-  defp implicit(AlnaslWeb.WalkLive, _event, _params, _assigns), do: [Tournaments.default()]
 
   defp implicit(SetupLive, "save_server", _params, _assigns), do: [Tournaments.default()]
 

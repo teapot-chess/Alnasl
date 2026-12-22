@@ -331,8 +331,10 @@ defmodule Alnasl.FairPlay.UploadsTest do
       [game] = Repo.all(UploadGame)
       :ok = Uploads.analyse(game, upload, engine(), setting())
 
-      # The tournament has no board games: no last round, so it goes at once.
-      assert %{tournaments: 1, uploads: 1} = Retention.purge(DateTime.utc_now(), 30)
+      # The tournament has no board games, so no last round: the upload counts.
+      assert %{tournaments: 0, uploads: 0} = Retention.purge(DateTime.utc_now(), 30)
+      later = DateTime.add(DateTime.utc_now(), 31 * 86_400, :second)
+      assert %{tournaments: 1, uploads: 1} = Retention.purge(later, 30)
       assert Repo.aggregate(UploadMove, :count) == 0
     end
   end

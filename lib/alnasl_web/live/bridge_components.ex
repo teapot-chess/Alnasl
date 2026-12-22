@@ -295,6 +295,19 @@ defmodule AlnaslWeb.BridgeComponents do
   end
 
   @doc """
+  A bridge's answer to a command, for the page to show: only when the bridge
+  is one of those the page lists. Every page hears every answer, and another
+  hall's bridge is another hall's business.
+  """
+  def answered(socket, bridge_id, ok?, error) do
+    cond do
+      not Enum.any?(socket.assigns.bridges, &(&1.bridge.id == bridge_id)) -> socket
+      ok? -> assign(socket, bridge_message: gettext("The bridge did it."))
+      true -> assign(socket, bridge_message: gettext("The bridge said no: %{why}.", why: error))
+    end
+  end
+
+  @doc """
   The panel's events, for the bridges of `hall_id`. The page has checked
   that the account may (the hall's owner; moving is an admin's). A bridge
   of another hall is left alone.

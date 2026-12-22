@@ -17,6 +17,57 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [Unreleased]
+
+### Sending
+
+- [Fix] **One tournament's trouble no longer holds up the others.** A refused relay key or a withdrawn connect code stopped the live moves (and the reports to OpenPairings) of every tournament for 30 seconds at a time. The pause is that tournament's own now; only an unreachable server, or Lichess saying "too many requests", pauses the whole destination.
+- [Fix] **More than 64 boards with a broadcast delay all reach Lichess.** The first 64 boards were looked at each time and the rest never got a turn.
+- [Fix] **64 waiting games of a withdrawn code no longer stop every report to OpenPairings.** The batch is taken per tournament.
+- [Change] **"Send the games" to Lichess is a tournament's own switch.** Unticking it for one tournament stopped the broadcast of all of them, and an arbiter could do that although the switch on the Delivery page is an administrator's. The switch on Delivery still stops everything. An installation that had sending switched off keeps it off, as each tournament's own setting.
+- [Change] **A shorter broadcast delay is asked about first**, since the moves held back go online at once. What is typed in "Custom delay" no longer jumps back to the old number while it is being typed.
+
+### Arbiters
+
+- [Fix] **Two arbiters who both start round 4 start round 4**, not round 5.
+- [Fix] **Undo takes back the move that was on the screen, or nothing.** Pressed on two pages it took back two moves; and "Take them back" for guessed moves could take a real move that had been played since.
+- [Fix] **A board that is switched off is named as the reason.** Undo said the move was taken back, a legal move was called illegal and a good position a bad one, while the board was simply not connected.
+- [Fix] **Moving a board to a number another board plays is asked first on the board's page too**, naming the board that would be cut off, as the Boards page does.
+- [Fix] **"Number in order" keeps each board on its own tournament's round.**
+- [Fix] **An emptied "Round in play" field leaves the round as it is** instead of setting it to 1. The same for the two number fields beside it.
+- [Fix] **Undoing a step of numbering by touch gives the other board its number back.**
+
+### PGN
+
+- [Fix] **A PGN in the older Windows character set is read** on the PGN page; one accented name used to make the page start over.
+- [Fix] **Attaching a PGN no longer wipes a result entered in OpenPairings.** The page says so when the two differ.
+- [Fix] **"Attach all" asks again after a board is changed** instead of using the board from before.
+- [Fix] **A start position in which a king could be taken is refused** instead of crashing the page, and so is a round number of twenty digits.
+- [Fix] **Names with a quote or a line break survive** writing a PGN and reading it back.
+
+### Spare box
+
+- [Fix] **After a takeover the spare's own connect code takes the tournament over**, instead of adding a second, empty one beside it.
+- [Fix] **A takeover keeps what the arbiter had settled**: a clock read the other way round, a piece known to be missing, a chosen start position, a result from OpenPairings.
+- [Fix] **A linked tournament without a name no longer stops the takeover.**
+
+### Server edition
+
+- [Fix] **An arbiter of a hall can number its boards by touch**, and each hall has a run of its own. It needed a role in the server's own hall, and there was one run for the whole server.
+- [Fix] **A hall no longer sees another hall's refused games on Delivery, nor the answers of its bridges.**
+- [Fix] **One sender can no longer fill the support inbox.** The limit counts an IPv6 /48 network as one sender, and `/support` has a button to delete an upload.
+
+### Fair play
+
+- [Fix] **Nothing is deleted while rounds are still to come.** The 30 days counted from the last round so far, so a club event with five weeks between rounds lost round 1's analysis before round 2. A tournament never finished in OpenPairings goes a year after its last game.
+- [Fix] **An upload or a share for a tournament without games on the boards stays its 30 days** instead of going at the next clean-up.
+- [Fix] **A large upload no longer freezes the page.** The games are played through in the background, and the page counts along.
+
+### Other
+
+- [Fix] **A new round is fetched after a stop at the wrong moment.** "Seen this version" was stored before the version was taken in.
+- [Fix] **The Boards page fits a phone** when serial ports are found.
+
 ## [0.37.1] - 2026-12-21
 
 - [Change] **Sort Boards by table/board number by default.** `/boards` now orders boards by table number (falling back to linked board number, with unnumbered boards at the bottom) instead of arrival order, with a `By table` / `Arrival order` toggle in the toolbar.

@@ -548,7 +548,9 @@ defmodule AlnaslWeb.TablesAndOutputsTest do
       # An empty token field keeps the stored one.
       form.(%{good | token: "", enabled: "false"}) |> render_submit()
       assert own().lichess_token == FakeLichess.token()
-      refute Destination.enabled?(LichessBroadcast)
+      # This tournament's own switch; the one for every tournament stays on.
+      assert own().lichess_off
+      assert Destination.enabled?(LichessBroadcast)
 
       view |> element("#clear-lichess") |> render_click()
       assert own().lichess_token == ""

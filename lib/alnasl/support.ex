@@ -28,7 +28,9 @@ defmodule Alnasl.Support do
   send anything, and everything sent is treated as a stranger's: shown
   escaped, offered as `text/plain` to download, never rendered as markup.
   The sender's address is kept only as a keyed hash, for the rate limit
-  (`per_hour/0` uploads an address an hour). Uploads expire after
+  (`per_hour/0` uploads an address an hour; for IPv6 the /48 network counts
+  as one address, since that is what one connection can be given). Whoever
+  reads the uploads can delete one (`delete/1`). Uploads expire after
   `keep_days/0` days; expired ones are never shown and are deleted at the
   next upload or the next look at `/support`.
   """
@@ -223,10 +225,33 @@ defmodule Alnasl.Support do
   # by, not enough to read the address back out of the database.
   defp ip_hash(ip) do
     key = Application.get_env(:alnasl, AlnaslWeb.Endpoint, [])[:secret_key_base] || "alnasl"
-    :hmac |> :crypto.mac(:sha256, key, to_string(ip)) |> Base.encode16(case: :lower)
+    :hmac |> :crypto.mac(:sha256, key, sender(to_string(ip))) |> Base.encode16(case: :lower)
+  end
+
+  # Who counts as one sender: an IPv4 address, or an IPv6 /48 network. One
+  # IPv6 connection has more addresses of its own than there are uploads kept.
+  defp sender(ip) do
+    case ip |> String.to_charlist() |> :inet.parse_address() do
+      {:ok, {0, 0, 0, 0, 0, 0xFFFF, high, low}} ->
+        Enum.join([div(high, 256), rem(high, 256), div(low, 256), rem(low, 256)], ".")
+
+      {:ok, {a, b, c, _d, _e, _f, _g, _h}} ->
+        "#{a}:#{b}:#{c}::/48"
+
+      _ipv4_or_unknown ->
+        ip
+    end
   end
 
   ## ---------- reading ----------
+
+  @doc "Deletes the upload with this code, read or not: `:ok`, or `:error` when there is none."
+  def delete(code) when is_binary(code) do
+    case Repo.delete_all(from u in Upload, where: u.code == ^code) do
+      {0, _} -> :error
+      {_some, _} -> :ok
+    end
+  end
 
   @doc "The newest live uploads, without their text, newest first."
   def list_recent(limit \\ 50, now \\ DateTime.utc_now(:second)) do
