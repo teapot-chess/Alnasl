@@ -24,6 +24,9 @@ defmodule Alnasl.NoPhantomsTest do
   defp put(board, square, piece), do: put_elem(board, sq(square), piece)
   defp move(board, from, to), do: board |> put(to, elem(board, sq(from))) |> lift(from)
 
+  defp half_made(kind, piece, from, to, other),
+    do: {:half_made, %{kind: kind, piece: piece, from: sq(from), to: sq(to), other: sq(other)}}
+
   defp feed(tr, timed, tail) do
     {tr, out, last} =
       Enum.reduce(timed, {tr, [], 0}, fn {t, what}, {tr, out, _last} ->
@@ -328,6 +331,44 @@ defmodule Alnasl.NoPhantomsTest do
       # 1. e4 e5 2. Qh5 Nc6 3. Qxf7+: Black is in check, and plays ...a6.
       {_tr, _b, _t, move} = illegal(~w(e4 e5 Qh5 Nc6 Qxf7+), &move(&1, "a7", "a6"))
       assert %{piece: {:b, :p}, why: :check} = move
+    end
+
+    test "a king that castled waits for its rook, and is not in check" do
+      {tr, b, t} = after_moves(~w(e4 e5 Nf3 Nc6 Bc4 Bc5))
+      half = move(b, "e1", "g1")
+      {tr, out} = feed(tr, [{t + 1_000, half}], 20_000)
+      assert alarms(out) == []
+
+      assert {tr.status, tr.detail} ==
+               {:settling, half_made(:castle_k, {:w, :k}, "e1", "g1", "h1")}
+
+      {tr, out} = feed(tr, [{t + 25_000, move(half, "h1", "f1")}], 3_000)
+      assert alarms(out) == []
+      assert List.last(Tracker.sans(tr)) == "O-O"
+    end
+
+    test "Black, the long way round, and a rook that is forgotten" do
+      sans = ~w(d4 d5 Nc3 Nc6 Bf4 Bf5 Qd2 Qd7 O-O-O)
+      {tr, b, t} = after_moves(sans)
+      {tr, out} = feed(tr, [{t + 1_000, move(b, "e8", "c8")}], 70_000)
+      assert [{:half_made, %{kind: :castle_q}} = half] = alarms(out)
+      assert half == half_made(:castle_q, {:b, :k}, "e8", "c8", "a8")
+      assert Tracker.sans(tr) == sans
+    end
+
+    test "en passant with the pawn it took still there" do
+      {tr, b, t} = after_moves(~w(e4 a6 e5 d5))
+      {tr, out} = feed(tr, [{t + 1_000, move(b, "e5", "d6")}], 20_000)
+      assert alarms(out) == []
+      assert tr.detail == half_made(:ep, {:w, :p}, "e5", "d6", "d5")
+    end
+
+    test "castling out of check is still not legal" do
+      # 4...Bb4+ gives check, and White castles anyway.
+      {_tr, _b, _t, move} =
+        illegal(~w(d4 e6 Nf3 Nc6 g3 d5 Bg2 Bb4+), &move(&1, "e1", "g1"))
+
+      assert %{piece: {:w, :k}} = move
     end
 
     test "more than one piece moved has no such name: unexplained, in its own time" do

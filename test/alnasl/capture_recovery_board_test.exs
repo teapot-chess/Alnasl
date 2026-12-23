@@ -98,6 +98,84 @@ defmodule Alnasl.CaptureRecoveryBoardTest do
     sent(3, sans)
   end
 
+  describe "the next round, over the pieces of the last one" do
+    # Round 1 on this board: linked, played, finished, and nobody has set
+    # the pieces up again. `at` is when its moves were made, against the
+    # capture's own clock.
+    defp finished_round_one(board, sans, t0, at) do
+      earlier = Games.ensure(Tournaments.default_id(), 1, 2, %{})
+      plies = Enum.map(sans, &%{"san" => &1, "flags" => [], "at" => at, "clock" => nil})
+      earlier = earlier |> Ecto.Changeset.change(plies: Jason.encode!(plies)) |> Repo.update!()
+      Games.finish(earlier, "1/2-1/2")
+
+      lines =
+        sans
+        |> CaptureFixtures.lines(t0: t0)
+        |> Enum.map(fn
+          %{"k" => "cfg"} = cfg -> Map.merge(cfg, %{"round" => 1, "board" => 2, "game" => 1})
+          line -> line
+        end)
+
+      CaptureFixtures.write_lines(Paths.captures(), board.id, lines, "20000101-000000.jsonl")
+    end
+
+    test "the last round's game is not this one's: nothing is taken, nothing is sent" do
+      board = quiet_board()
+      sans = ~w(Nc3 d5 e4 d4 Nd5 c6 Nf3 e5 Nxe5)
+      t0 = System.os_time(:millisecond) - 600_000
+      finished_round_one(board, sans, t0, t0 + 20_000)
+      driver(board, {:position, CaptureFixtures.board_after(sans)})
+
+      Boards.link(Boards.get!(board.id), 2, 2)
+
+      eventually(fn -> count("board.left_from_before") == 1 end)
+      round_two = Games.current(Tournaments.default_id(), 2, 2)
+      assert Games.sans(round_two) == []
+      assert count("board.history_recovered") == 0
+      assert Boards.snapshot(board.id).status in [:waiting_start, :no_signal]
+
+      # Nor does a clock set for the next game begin one from those pieces,
+      # the kings in the centre or not.
+      clock = %{white_ms: 5_400_000, black_ms: 5_400_000, running: :white}
+      driver(board, {:clock, clock})
+      Process.sleep(3_500)
+      driver(board, {:clock, %{clock | white_ms: 5_396_000}})
+      assert count("game.from_board") == 0
+      assert Games.sans(Games.current(Tournaments.default_id(), 2, 2)) == []
+      # And the first round's is as it was.
+      assert Games.sans(game(2)) == sans
+    end
+
+    test "a game begun after the pieces were set up again is still caught up" do
+      board = quiet_board()
+      sans = CaptureFixtures.game(30)
+      t0 = System.os_time(:millisecond) - 600_000
+      # Its moves are older than the starting position the recording has;
+      # only its result was entered later.
+      finished_round_one(board, sans, t0, t0 - 60_000)
+      driver(board, {:position, CaptureFixtures.board_after(sans)})
+
+      Boards.link(Boards.get!(board.id), 2, 2)
+
+      eventually(fn ->
+        Games.sans(Games.current(Tournaments.default_id(), 2, 2)) == sans
+      end)
+    end
+
+    test "a board's own memory of the last round is not this round's either" do
+      sans = CaptureFixtures.game(12)
+      earlier = Games.ensure(Tournaments.default_id(), 1, 2, %{})
+      plies = Enum.map(sans, &%{"san" => &1, "flags" => [], "at" => 1, "clock" => nil})
+      earlier = earlier |> Ecto.Changeset.change(plies: Jason.encode!(plies)) |> Repo.update!()
+      this = Games.ensure(Tournaments.default_id(), 2, 2, %{})
+
+      assert Games.earlier_line(this, sans).id == earlier.id
+      assert Games.earlier_line(this, sans ++ ["a6"]).id == earlier.id
+      assert Games.earlier_line(this, Enum.take(sans, 5)) == nil
+      assert Games.earlier_line(earlier, sans) == nil
+    end
+  end
+
   test "a replay that does not reach the board as it stands changes nothing" do
     board = quiet_board()
     sans = CaptureFixtures.game(30)

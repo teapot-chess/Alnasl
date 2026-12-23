@@ -41,7 +41,8 @@ defmodule Alnasl.BoardHistory.Capture do
   @max_bytes 64_000_000
   @tail_ms 5_500
 
-  @type why :: :no_capture | :no_start | :no_moves | :does_not_reach
+  @type why ::
+          :no_capture | :no_start | :no_moves | :does_not_reach | {:earlier_game, term()}
 
   @doc """
   The game on board `board_id` as its captures have it: `{:ok, sans}` from
@@ -50,7 +51,11 @@ defmodule Alnasl.BoardHistory.Capture do
   Options: `:target` (required: the board as it stands, the way the box
   sees it), `:flipped?` (the board is turned round, for readings written
   before the capture says so), `:tracker` (the tracker's settings),
-  `:root` (the captures directory).
+  `:root` (the captures directory), `:earlier` (`fn links, since -> game | nil`:
+  the game before this one whose moves the recording holds, given the `cfg`
+  lines in force since the last starting position and when that was, in wall
+  clock ms). When it names one, nothing is read back: the pieces were never
+  set up again, so what the recording has is that game and not this one.
   """
   @spec recover(term(), keyword()) :: {:ok, [String.t()]} | {:error, why()}
   def recover(board_id, opts) do
@@ -58,10 +63,26 @@ defmodule Alnasl.BoardHistory.Capture do
     root = opts[:root] || Paths.captures()
 
     with {:ok, lines} <- lines(Path.join(root, "board-#{board_id}")),
-         {:ok, events} <- from_last_start(lines, opts[:flipped?] || false),
+         {:ok, events, since} <- from_last_start(lines, opts[:flipped?] || false),
+         nil <- earlier(opts[:earlier], lines, since),
          {:ok, sans} <-
            replay(standing(events, target), opts[:tracker] || Settings.tracker_opts()) do
       if reaches?(sans, target), do: {:ok, sans}, else: {:error, :does_not_reach}
+    else
+      {:earlier, game} -> {:error, {:earlier_game, game}}
+      {:error, why} -> {:error, why}
+    end
+  end
+
+  defp earlier(nil, _lines, _since), do: nil
+
+  defp earlier(find, lines, since) do
+    {before, later} =
+      lines |> Enum.filter(&(&1["k"] == "cfg")) |> Enum.split_while(&(&1["t"] <= since))
+
+    case find.(Enum.take(before, -1) ++ later, since) do
+      nil -> nil
+      game -> {:earlier, game}
     end
   end
 
@@ -214,7 +235,7 @@ defmodule Alnasl.BoardHistory.Capture do
 
       i ->
         [{%{"t" => t0}, _} | _] = rest = Enum.drop(timed, i)
-        {:ok, Enum.map(rest, fn {%{"t" => t}, event} -> {t - t0, event} end)}
+        {:ok, Enum.map(rest, fn {%{"t" => t}, event} -> {t - t0, event} end), t0}
     end
   end
 
