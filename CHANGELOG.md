@@ -67,6 +67,7 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 - [Fix] **A new round is fetched after a stop at the wrong moment.** "Seen this version" was stored before the version was taken in.
 - [Fix] **The Boards page fits a phone** when serial ports are found.
+- [Security] **`plug` 1.21.0** (EEF-CVE-2026-155471, low: another user of the same computer could read a file while it was being uploaded). It also lowers Plug's own limits on what a request may weigh; Alnasl keeps the ones it had, which a spare box's state needs.
 
 ## [0.37.1] - 2026-12-21
 

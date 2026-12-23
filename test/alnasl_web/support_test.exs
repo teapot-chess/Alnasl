@@ -83,6 +83,24 @@ defmodule AlnaslWeb.SupportTest do
       assert Support.get_live(code).filename == "diag.txt"
     end
 
+    # Through the parser, as a box sends it: `AlnaslWeb.Endpoint` lets a file
+    # of nine megabytes in, so that the answer is Alnasl's own.
+    test "a real form: a file at the limit is kept, nine megabytes are refused" do
+      send_form = fn size ->
+        body =
+          "--b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"diag.txt\"\r\n" <>
+            "content-type: text/plain\r\n\r\n#{String.duplicate("a", size)}\r\n--b--\r\n"
+
+        build_conn()
+        |> put_req_header("content-type", "multipart/form-data; boundary=b")
+        |> post(~p"/support/upload", body)
+      end
+
+      assert %{"code" => code} = json_response(send_form.(Support.max_bytes()), 201)
+      assert byte_size(Support.get_live(code).content) == Support.max_bytes()
+      assert json_response(send_form.(9_000_000), 413) == %{"error" => "too_large"}
+    end
+
     test "too large, not text, empty", %{conn: conn} do
       big = String.duplicate("a", Support.max_bytes() + 1)
       assert json_response(upload_raw(conn, big), 413) == %{"error" => "too_large"}
