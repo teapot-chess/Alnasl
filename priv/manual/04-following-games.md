@@ -129,9 +129,13 @@ On a phone the problem comes first, then the board across the screen, and a bar 
 
 When board and game have parted ways, the board on the page is what is certain, with the squares that differ outlined; "Show what the board reads" puts what the board reads beside it. One case is named: the board stands in the starting position while the game already has moves. That is nearly always a new game set up on a board still linked to the old one; start a new game with "New game on this board" under **Game**, or put the position back if the pieces were knocked over.
 
+Castling and en passant take two pieces. While only the first has been moved the page says which one is still to come ("Castling: the rook on h1 is still to move"); the move is added when it has. After a minute without it the board counts as out of sync.
+
+A board linked to a new round while the last round's final position still stands on it waits for the starting position. The last game is not taken for the new one.
+
 ### Lifted and put back {#lifted}
 
-A piece picked up during a game and returned to its own square, with no move made with it, is written in the move list under the move it came at, in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. Only people who may arbitrate in the hall see it. The lines belong to the game and survive a restart.
+A piece picked up during a game and returned to its own square, with no move made with it, is written in the move list under the move it came at, in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. The same piece lifted more than once at the same move is one line, with how many times, from when to when, and the longest; the Log lists each one. Only people who may arbitrate in the hall see it. The lines belong to the game and survive a restart.
 
 It counts from the moment the clock runs or the first move is made, until the game has a result; pieces adjusted while setting up are not listed. Neither is anything off the board for less than a third of a second, nor anything while more than three squares have been emptied at once, which is somebody tidying up. A move taken back is a takeback, not a touch.
 

@@ -258,6 +258,26 @@ defmodule Alnasl.TakeoverCloudTest do
       assert page.next == nil
     end
 
+    # Plug's own cap on a JSON body is one megabyte; `AlnaslWeb.Endpoint`
+    # sets one that a large event's state fits in.
+    test "a state of nine megabytes is taken", %{conn: conn, a: a} do
+      %{box: one, key: key} = other_box(a, "One")
+      {:granted, _lease, :none} = Cloud.claim(one, nil)
+
+      state = %{
+        "games" => for(n <- 1..90, do: %{"key" => n, "pgn" => String.duplicate("e", 100_000)})
+      }
+
+      conn =
+        conn
+        |> api(key)
+        |> put_req_header("content-type", "application/json")
+        |> put("/takeover/state", Jason.encode!(%{"epoch" => 1, "state" => state}))
+
+      assert json_response(conn, 200) == %{"ok" => true}
+      assert {:ok, %{state: ^state}} = Cloud.restore(one, 1)
+    end
+
     test "event payloads stay data on the way back out", %{a: a} do
       %{box: one} = other_box(a, "One")
       {:granted, _lease, :none} = Cloud.claim(one, nil)

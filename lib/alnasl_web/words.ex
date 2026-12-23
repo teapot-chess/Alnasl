@@ -241,6 +241,11 @@ defmodule AlnaslWeb.Words do
            "Nothing was added to the game. Put the piece back and the board carries on by itself. If a move was made before it that the board did not see, add that move below."
          )}
 
+  def state_help(state, {:half_made, _move} = half) when state in [:settling, :out_of_sync],
+    do:
+      {alarm(half),
+       gettext("The move is legal, and is added to the game as soon as the other piece is done.")}
+
   def state_help(:out_of_sync, {:set_up_again, plies}),
     do:
       {gettext("The board is set up for a new game"),
@@ -381,6 +386,18 @@ defmodule AlnaslWeb.Words do
         to: Position.square_name(to)
       )
 
+  def alarm({:half_made, %{kind: :ep, other: other}}),
+    do:
+      gettext("En passant: the pawn on %{square} is still to be taken off",
+        square: Position.square_name(other)
+      )
+
+  def alarm({:half_made, %{other: other}}),
+    do:
+      gettext("Castling: the rook on %{square} is still to move",
+        square: Position.square_name(other)
+      )
+
   def alarm({:set_up_again, _plies}), do: gettext("The board is set up for a new game")
 
   def alarm({:not_there, %{square: square, piece: {_colour, kind}, san: san}}),
@@ -392,6 +409,37 @@ defmodule AlnaslWeb.Words do
       )
 
   def alarm(_other), do: nil
+
+  @doc "A piece lifted and put back at one move, once or many times (`Alnasl.Touches.gather/1`)."
+  def touches(%{count: 1, first: event}), do: log(event)
+
+  def touches(%{first: event} = touch) do
+    d = Alnasl.Log.data(event)
+
+    facts = [
+      piece: String.capitalize(touched(d["colour"], d["piece"])),
+      square: d["square"],
+      times: touch.count,
+      from: time(event.at),
+      to: time(touch.last.at),
+      seconds: max(1, round(touch.ms / 1000)),
+      move: d["move"]
+    ]
+
+    case d["turn"] do
+      "b" ->
+        gettext(
+          "%{piece} on %{square} lifted and put back %{times} times (%{from} to %{to}, longest %{seconds} s). Move %{move}, Black to move.",
+          facts
+        )
+
+      _white ->
+        gettext(
+          "%{piece} on %{square} lifted and put back %{times} times (%{from} to %{to}, longest %{seconds} s). Move %{move}, White to move.",
+          facts
+        )
+    end
+  end
 
   @doc "Why a move is not legal, as a sentence."
   def why(:blocked), do: gettext("Something stands in its way.")
@@ -975,6 +1023,19 @@ defmodule AlnaslWeb.Words do
         )
     end
   end
+
+  defp log("board.left_from_before", d),
+    do:
+      gettext(
+        "The pieces still stand from the game before this one (round %{round}). This game starts when they have been set up again.",
+        round: d["round"]
+      )
+
+  defp log("move.half_made", %{"kind" => "ep"} = d),
+    do: gettext("En passant: the pawn on %{square} is still to be taken off", square: d["square"])
+
+  defp log("move.half_made", d),
+    do: gettext("Castling: the rook on %{square} is still to move", square: d["square"])
 
   defp log("piece.accounted", _d),
     do: gettext("The piece that was not seen is accounted for.")
