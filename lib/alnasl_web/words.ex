@@ -731,6 +731,10 @@ defmodule AlnaslWeb.Words do
   defp capture_reason("no_start"), do: gettext("no starting position was recorded")
   defp capture_reason("no_moves"), do: gettext("no moves were recorded after it")
   defp capture_reason("does_not_reach"), do: gettext("it does not end where the board stands")
+
+  defp capture_reason("only_guessed"),
+    do: gettext("the board never showed the moves that would follow")
+
   defp capture_reason(other), do: to_string(other)
 
   @doc "Why a LiveChess board is on no pairing (`Alnasl.LiveChessMatch`)."

@@ -15,6 +15,13 @@ defmodule Alnasl.BoardHistory.Capture do
   only when it ends exactly on the board as it stands now. Anything less is
   a reason, not a game.
 
+  And a line that begins with the whole game the box already has is that
+  game going on, so what comes after it must have been seen on the board.
+  A bridge that sends the same readings twice (it does after a restart, for
+  what it does not know was taken) has them recorded twice: the pieces jump
+  back to an earlier position, and the shortest way there was once taken
+  for six moves nobody played (`:only_guessed`).
+
   ## What it is for
 
   2026-11-23, tournament 311: a select stepped through on the Boards page
@@ -42,7 +49,12 @@ defmodule Alnasl.BoardHistory.Capture do
   @tail_ms 5_500
 
   @type why ::
-          :no_capture | :no_start | :no_moves | :does_not_reach | {:earlier_game, term()}
+          :no_capture
+          | :no_start
+          | :no_moves
+          | :does_not_reach
+          | :only_guessed
+          | {:earlier_game, term()}
 
   @doc """
   The game on board `board_id` as its captures have it: `{:ok, sans}` from
@@ -50,7 +62,8 @@ defmodule Alnasl.BoardHistory.Capture do
 
   Options: `:target` (required: the board as it stands, the way the box
   sees it), `:flipped?` (the board is turned round, for readings written
-  before the capture says so), `:tracker` (the tracker's settings),
+  before the capture says so), `:tracker` (the tracker's settings), `:known`
+  (the moves the box has, when its game is from the standard start),
   `:root` (the captures directory), `:earlier` (`fn links, since -> game | nil`:
   the game before this one whose moves the recording holds, given the `cfg`
   lines in force since the last starting position and when that was, in wall
@@ -65,13 +78,29 @@ defmodule Alnasl.BoardHistory.Capture do
     with {:ok, lines} <- lines(Path.join(root, "board-#{board_id}")),
          {:ok, events, since} <- from_last_start(lines, opts[:flipped?] || false),
          nil <- earlier(opts[:earlier], lines, since),
-         {:ok, sans} <-
+         {:ok, plies} <-
            replay(standing(events, target), opts[:tracker] || Settings.tracker_opts()) do
-      if reaches?(sans, target), do: {:ok, sans}, else: {:error, :does_not_reach}
+      sans = Enum.map(plies, & &1.san)
+
+      cond do
+        not reaches?(sans, target) -> {:error, :does_not_reach}
+        guessed_on?(plies, opts[:known] || []) -> {:error, :only_guessed}
+        true -> {:ok, sans}
+      end
     else
       {:earlier, game} -> {:error, {:earlier_game, game}}
       {:error, why} -> {:error, why}
     end
+  end
+
+  # The game the box has, whole, and then moves the board never showed.
+  defp guessed_on?(_plies, []), do: false
+
+  defp guessed_on?(plies, known) do
+    {head, more} = Enum.split(plies, length(known))
+
+    Enum.map(head, & &1.san) == known and
+      Enum.any?(more, &(:recovered in &1.flags or :guessed in &1.flags))
   end
 
   defp earlier(nil, _lines, _since), do: nil
@@ -288,9 +317,9 @@ defmodule Alnasl.BoardHistory.Capture do
 
     {session, _out} = Session.run(Session.new(opts), events, tail_ms: @tail_ms)
 
-    case Enum.map(session.tracker.plies, & &1.san) do
+    case session.tracker.plies do
       [] -> {:error, :no_moves}
-      sans -> {:ok, sans}
+      plies -> {:ok, plies}
     end
   end
 
