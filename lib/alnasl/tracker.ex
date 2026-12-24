@@ -1216,7 +1216,7 @@ defmodule Alnasl.Tracker do
 
         from == last.to and elem(tr.raw, from) == nil and elem(tr.phys, to) == nil and
           elem(tr.raw, to) == elem(tr.phys, from) and next_to?(from, to) and
-          tr.raw_since - last.at <= tr.opts.straighten_ms
+          is_integer(last.at) and tr.raw_since - last.at <= tr.opts.straighten_ms
 
       _other ->
         false

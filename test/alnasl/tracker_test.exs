@@ -905,6 +905,26 @@ defmodule Alnasl.TrackerTest do
     assert length(options) == others + 1
   end
 
+  # A move read back from a recording, or stored without its time, has none.
+  # The clock counts one press fewer than there are moves (the last was not
+  # pressed for) or as many, and the last piece then goes on elsewhere, one
+  # square included: that board must not bring the board's process down.
+  test "a restored last move without a time stands any board that follows" do
+    for sans <- [~w(e4), ~w(e4 e5 Nf3), ~w(d4 d5 Bf4)],
+        presses <- [length(sans) - 1, length(sans)] do
+      tr = Tracker.restore([], Enum.map(sans, &%{san: &1, flags: [], at: nil}))
+      last = List.last(tr.plies)
+      b = tr.phys
+
+      for to <- 0..63, elem(b, to) == nil do
+        board = b |> put_elem(to, elem(b, last.to)) |> put_elem(last.to, nil)
+        timed = [{1_000, b}, {1_500, {:presses, presses}}, {5_000, board}]
+        {fed, _} = feed(tr, timed, 10_000)
+        assert length(fed.plies) >= length(sans) - 1
+      end
+    end
+  end
+
   test "a stored game is restored move for move" do
     {tr, b, t} = after_moves(~w(e4 e5 Nf3))
     restored = Tracker.restore([], Enum.map(tr.plies, &Map.take(&1, [:san, :flags, :at])))
