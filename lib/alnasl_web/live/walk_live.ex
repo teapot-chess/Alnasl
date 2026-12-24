@@ -52,8 +52,8 @@ defmodule AlnaslWeb.WalkLive do
   end
 
   defp load(socket) do
-    state = Finder.state()
     scope = socket.assigns.current_scope
+    state = Finder.state(Alnasl.Halls.filter_id(scope))
     boards = scope |> Alnasl.Halls.here(Boards.list()) |> Map.new(&{&1.id, &1})
 
     recent =
@@ -68,7 +68,7 @@ defmodule AlnaslWeb.WalkLive do
       end)
 
     assign(socket,
-      wizard: run_here(state.wizard, Alnasl.Halls.filter_id(scope)),
+      wizard: state.wizard,
       here_ids: MapSet.new(Map.keys(boards)),
       recent: recent,
       board_count: map_size(boards),
@@ -76,12 +76,7 @@ defmodule AlnaslWeb.WalkLive do
     )
   end
 
-  # The run on the box is one; it is shown in the hall it was started for.
-  defp run_here(%{hall_id: run_hall}, hall_id)
-       when run_hall != nil and hall_id != nil and run_hall != hall_id,
-       do: nil
-
-  defp run_here(wizard, _hall_id), do: wizard
+  defp hall_id(socket), do: Alnasl.Halls.filter_id(socket.assigns.current_scope)
 
   defp here?(socket, board_id), do: MapSet.member?(socket.assigns.here_ids, board_id)
 
@@ -95,22 +90,22 @@ defmodule AlnaslWeb.WalkLive do
         _bad -> 1
       end
 
-    Finder.start_wizard(first, Alnasl.Halls.filter_id(socket.assigns.current_scope))
+    Finder.start_wizard(first, hall_id(socket))
     {:noreply, socket |> assign(flash_event: nil) |> load()}
   end
 
   def handle_event("undo", _params, socket) do
-    Finder.undo()
+    Finder.undo(hall_id(socket))
     {:noreply, socket |> assign(flash_event: nil) |> load()}
   end
 
   def handle_event("skip", _params, socket) do
-    Finder.skip()
+    Finder.skip(hall_id(socket))
     {:noreply, load(socket)}
   end
 
   def handle_event("stop", _params, socket) do
-    Finder.stop()
+    Finder.stop(hall_id(socket))
     {:noreply, load(socket)}
   end
 
@@ -138,8 +133,9 @@ defmodule AlnaslWeb.WalkLive do
     end
   end
 
-  def handle_info({:finder, :complete}, socket) do
-    {:noreply, socket |> assign(flash_event: :complete) |> load()}
+  def handle_info({:finder, {:complete, run_hall}}, socket) do
+    ours? = run_hall == nil or hall_id(socket) in [nil, run_hall]
+    {:noreply, if(ours?, do: assign(socket, flash_event: :complete), else: socket) |> load()}
   end
 
   def handle_info({:finder, {:touch, id, at}}, socket) do

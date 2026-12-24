@@ -163,12 +163,20 @@ defmodule Alnasl.PgnMatch do
   defp tag(headers) do
     {round, board} =
       case Regex.run(~r/^\s*(\d+)(?:\.(\d+))?\s*$/, headers["Round"] || "") do
-        [_, r] -> {int(r), nil}
-        [_, r, b] -> {int(r), int(b)}
+        [_, r] -> {number(r), nil}
+        [_, r, b] -> {number(r), number(b)}
         _none -> {nil, nil}
       end
 
-    {round, int(headers["Board"]) || board}
+    {round, number(headers["Board"]) || board}
+  end
+
+  # A round or a board; anything longer is a damaged tag, not a number of one.
+  defp number(text) do
+    case int(text) do
+      n when n in 1..9999 -> n
+      _none -> nil
+    end
   end
 
   defp int(text) when is_binary(text) do

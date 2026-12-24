@@ -40,7 +40,7 @@ On the spare, **Cloud and spare**, **Take over**. Or in the cloud, the hall's **
 
 A spare takes over by itself when the active box has been silent too long. If the active box is only cut off from the internet and still running the hall, that is two boxes for one hall for a while; untick **Take over by itself** on the spare when the hall's internet is unreliable, and press Take over by hand when the box has really died.
 
-What the spare does not get from the cloud: the keys to the results site, Lichess and the pairing program. Those stay on the box they were given to. Connect the spare to the pairing program once, before the tournament, so that results go on arriving after a takeover.
+What the spare does not get from the cloud: the keys to the results site, Lichess and the pairing program. Those stay on the box they were given to. Give the spare its own connect code from the pairing program, before the tournament or after the takeover: the tournament it took over goes on under that code, with its games.
 
 ### A second copy {#replica}
 

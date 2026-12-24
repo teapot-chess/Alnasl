@@ -431,6 +431,7 @@ defmodule AlnaslWeb.RoundLive do
       linked?: Tournaments.linked?(tournament),
       round: round,
       current?: round == tournament.round,
+      boards_round: tournament.round,
       # The round the pairing program says is on, when the box looks elsewhere.
       remote_round:
         if(tournament.remote_round && tournament.remote_round != tournament.round,
@@ -842,6 +843,15 @@ defmodule AlnaslWeb.RoundLive do
 
   defp tournament_of(_params), do: Tournaments.default()
 
+  defp whole(text) when is_binary(text) do
+    case Integer.parse(text) do
+      {n, ""} when n in 1..999 -> n
+      _other -> nil
+    end
+  end
+
+  defp whole(_none), do: nil
+
   defp section_round(socket, tid) do
     case Enum.find(socket.assigns.sections, &(&1.tid == tid)) do
       nil -> Tournaments.round_in_play(tid)
@@ -877,14 +887,31 @@ defmodule AlnaslWeb.RoundLive do
 
   def handle_event("next_round", params, socket) do
     tournament = tournament_of(params)
-    next = section_round(socket, tournament.id) + 1
-    Boards.start_round(tournament.id, next)
 
-    socket = put_flash(socket, :info, gettext("The boards now follow round %{n}.", n: next))
+    # The round that was asked about ("Move the boards to round 4?") and the
+    # one the boards were at then. Two arbiters who both say yes both mean
+    # round 4, not one round each.
+    with next when is_integer(next) <- whole(params["n"]),
+         true <- whole(params["at"]) == tournament.round and next != tournament.round do
+      Boards.start_round(tournament.id, next)
 
-    if match?([_one], socket.assigns.sections),
-      do: {:noreply, push_patch(socket, to: Scope.round_path(tournament.id, next))},
-      else: {:noreply, load(socket)}
+      socket = put_flash(socket, :info, gettext("The boards now follow round %{n}.", n: next))
+
+      if match?([_one], socket.assigns.sections),
+        do: {:noreply, push_patch(socket, to: Scope.round_path(tournament.id, next))},
+        else: {:noreply, load(socket)}
+    else
+      _already ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           gettext("Nothing was changed: the boards are at round %{n} already.",
+             n: tournament.round
+           )
+         )
+         |> load()}
+    end
   end
 
   # The pairing program is on another round than the box shows: follow it.
@@ -2086,6 +2113,8 @@ defmodule AlnaslWeb.RoundLive do
       small
       phx-click="next_round"
       phx-value-t={@section.tid}
+      phx-value-n={@section.round + 1}
+      phx-value-at={@section.boards_round}
       data-confirm={
         if @section.linked?,
           do:

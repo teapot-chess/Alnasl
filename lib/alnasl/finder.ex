@@ -18,8 +18,13 @@ defmodule Alnasl.Finder do
   and so on: each board touched for the first time gets the next table
   number (`Alnasl.Tables.set_table/2`). Putting the piece back is a touch
   too, and touching a board twice is easy; a board that already got its
-  number in this run is not given another. `undo/0` takes the last number
-  back, `skip/0` leaves a number out (an empty table), `stop/0` ends it.
+  number in this run is not given another. `undo/1` takes the last number
+  back (and gives a board that lost it to this one its own again), `skip/1`
+  leaves a number out (an empty table), `stop/1` ends it.
+
+  A run is a hall's (`hall_id`), and each hall of a server can have one at the
+  same time. A run without a hall numbers every board the box knows, so it is
+  the only one there is while it lasts.
 
   The run lives **here, on the box** - not in a browser. The arbiter walks
   the hall with a phone; the phone may lose the network between two tables,
@@ -82,10 +87,12 @@ defmodule Alnasl.Finder do
   @doc """
   `%{last, touches, wizard}`: the newest touch (`%{board_id, at}` or `nil`),
   every board's last touch (`%{board_id => at}`, wall-clock ms), and the run
-  (`nil`, or `%{next, first, done, skipped, started_at}` with `done` the
-  boards numbered so far, newest first: `%{board_id, table, name, serial, at}`).
+  of that hall (`nil`, or `%{next, first, done, skipped, started_at, hall_id}`
+  with `done` the boards numbered so far, newest first:
+  `%{board_id, table, name, serial, at}`). Without a hall it is the run that
+  was busy last, whichever hall's it is.
   """
-  def state, do: GenServer.call(__MODULE__, :state)
+  def state(hall_id \\ nil), do: GenServer.call(__MODULE__, {:state, hall_id})
 
   @doc """
   Starts a run. With a `hall_id` the run is that hall's: a board of another
@@ -95,9 +102,10 @@ defmodule Alnasl.Finder do
   def start_wizard(first \\ 1, hall_id \\ nil) when is_integer(first) and first > 0,
     do: GenServer.call(__MODULE__, {:start, first, hall_id})
 
-  def undo, do: GenServer.call(__MODULE__, :undo)
-  def skip, do: GenServer.call(__MODULE__, :skip)
-  def stop, do: GenServer.call(__MODULE__, :stop)
+  @doc "Takes back the last thing done in the run `state/1` shows for that hall."
+  def undo(hall_id \\ nil), do: GenServer.call(__MODULE__, {:undo, hall_id})
+  def skip(hall_id \\ nil), do: GenServer.call(__MODULE__, {:skip, hall_id})
+  def stop(hall_id \\ nil), do: GenServer.call(__MODULE__, {:stop, hall_id})
 
   @doc "Forgets everything: for the tests."
   def reset, do: GenServer.call(__MODULE__, :reset)
@@ -107,66 +115,73 @@ defmodule Alnasl.Finder do
   @impl true
   def init(_arg), do: {:ok, fresh()}
 
-  defp fresh, do: %{last: nil, touches: %{}, wizard: nil}
+  # `runs`: `%{hall_id | nil => run}`.
+  defp fresh, do: %{last: nil, touches: %{}, runs: %{}}
 
   @impl true
-  def handle_call(:state, _from, s) do
+  def handle_call({:state, hall_id}, _from, s) do
     s = expire(s)
-    {:reply, public(s), s}
+    {:reply, public(s, hall_id), s}
   end
 
   def handle_call({:start, first, hall_id}, _from, s) do
     now = System.system_time(:millisecond)
 
-    s = %{
-      s
-      | wizard: %{
-          next: first,
-          first: first,
-          hall_id: hall_id,
-          done: [],
-          skipped: [],
-          started_at: now,
-          active_at: now
-        }
+    run = %{
+      next: first,
+      first: first,
+      hall_id: hall_id,
+      done: [],
+      skipped: [],
+      started_at: now,
+      active_at: now
     }
 
+    # A run of the whole box and one of a hall would number the same boards.
+    runs = if hall_id, do: s.runs |> Map.delete(nil) |> Map.put(hall_id, run), else: %{nil => run}
+    s = %{s | runs: runs}
+
     announce(:wizard)
-    {:reply, public(s), s}
+    {:reply, public(s, hall_id), s}
   end
 
-  # The last thing done was a skip: that is what is undone.
-  def handle_call(:undo, _from, %{wizard: %{skipped: [n | rest], next: next} = w} = s)
-      when n == next - 1 do
-    s = %{s | wizard: active(%{w | skipped: rest, next: n})}
-    announce(:wizard)
-    {:reply, public(s), s}
+  def handle_call({:undo, hall_id}, _from, s) do
+    s =
+      case run(s, hall_id) do
+        # The last thing done was a skip: that is what is undone.
+        %{skipped: [n | rest], next: next} = w when n == next - 1 ->
+          put_run(s, %{w | skipped: rest, next: n})
+
+        %{done: [entry | rest]} = w ->
+          safely(fn -> Enum.each(entry.undo, &give_back/1) end)
+          put_run(s, %{w | done: rest, next: entry.table})
+
+        _nothing ->
+          s
+      end
+
+    {:reply, public(s, hall_id), s}
   end
 
-  def handle_call(:undo, _from, %{wizard: %{done: [entry | rest]} = w} = s) do
-    safely(fn ->
-      if board = Boards.get(entry.board_id), do: Boards.update(board, entry.before)
-    end)
+  def handle_call({:skip, hall_id}, _from, s) do
+    s =
+      case run(s, hall_id) do
+        %{next: next} = w -> put_run(s, %{w | next: next + 1, skipped: [next | w.skipped]})
+        nil -> s
+      end
 
-    s = %{s | wizard: active(%{w | done: rest, next: entry.table})}
-    announce(:wizard)
-    {:reply, public(s), s}
+    {:reply, public(s, hall_id), s}
   end
 
-  def handle_call(:undo, _from, s), do: {:reply, public(s), s}
+  def handle_call({:stop, hall_id}, _from, s) do
+    s =
+      case run(s, hall_id) do
+        %{hall_id: id} -> %{s | runs: Map.delete(s.runs, id)}
+        nil -> s
+      end
 
-  def handle_call(:skip, _from, %{wizard: %{next: next} = w} = s) do
-    s = %{s | wizard: active(%{w | next: next + 1, skipped: [next | w.skipped]})}
     announce(:wizard)
-    {:reply, public(s), s}
-  end
-
-  def handle_call(:skip, _from, s), do: {:reply, public(s), s}
-
-  def handle_call(:stop, _from, s) do
-    s = %{s | wizard: nil}
-    announce(:wizard)
-    {:reply, public(s), s}
+    {:reply, public(s, hall_id), s}
   end
 
   def handle_call(:reset, _from, _s), do: {:reply, :ok, fresh()}
@@ -198,45 +213,61 @@ defmodule Alnasl.Finder do
 
   # Two rows of one board became one: a run that numbered the row that went
   # numbered the board, which is the row that stayed.
-  defp merged(%{wizard: %{done: done} = w} = s, results) do
+  defp merged(s, results) do
     moved = for {id, {:recognised, %{id: kept}}} <- results, id != kept, into: %{}, do: {id, kept}
+    now_is = &Map.get(moved, &1, &1)
 
-    done =
-      Enum.map(done, fn entry ->
-        %{entry | board_id: Map.get(moved, entry.board_id, entry.board_id)}
+    runs =
+      Map.new(s.runs, fn {hall_id, w} ->
+        done =
+          Enum.map(w.done, fn entry ->
+            undo = Enum.map(entry.undo, fn {id, was, is} -> {now_is.(id), was, is} end)
+            %{entry | board_id: now_is.(entry.board_id), undo: undo}
+          end)
+
+        {hall_id, %{w | done: done}}
       end)
 
-    %{s | wizard: %{w | done: done}}
+    %{s | runs: runs}
   end
 
-  defp merged(s, _results), do: s
+  # The run a hall sees: its own, or the one of the whole box. Without a hall
+  # (a box without accounts, the phone at such a box) the one busy last.
+  defp run(s, nil),
+    do: s.runs[nil] || s.runs |> Map.values() |> Enum.max_by(& &1.active_at, fn -> nil end)
+
+  defp run(s, hall_id), do: s.runs[hall_id] || s.runs[nil]
+
+  defp put_run(s, w) do
+    announce(:wizard)
+    %{s | runs: Map.put(s.runs, w.hall_id, active(w))}
+  end
 
   # The run: a board touched for the first time gets the next number.
-  defp number(%{wizard: nil} = s, _board_id, _at), do: s
+  defp number(%{runs: runs} = s, _board_id, _at) when runs == %{}, do: s
 
-  defp number(%{wizard: w} = s, board_id, at) do
-    case Enum.find(w.done, &(&1.board_id == board_id)) do
-      %{} = entry ->
-        announce({:already, entry})
-        s
+  defp number(s, board_id, at) do
+    case safely(fn -> run_of(s, board_id) end) do
+      %{} = w ->
+        case Enum.find(w.done, &(&1.board_id == board_id)) do
+          %{} = entry ->
+            announce({:already, entry})
+            s
 
-      nil ->
-        if safely(fn -> in_run?(board_id, w) end) == false do
-          s
-        else
-          assign_or_skip(s, w, board_id, at)
+          nil ->
+            assign_or_skip(s, w, board_id, at)
         end
+
+      _none ->
+        s
     end
   end
 
   # A run of one hall keeps to that hall's boards.
-  defp in_run?(_board_id, %{hall_id: nil}), do: true
+  defp run_of(%{runs: %{nil => run}}, _board_id), do: run
 
-  defp in_run?(board_id, %{hall_id: hall_id}) do
-    case Boards.get(board_id) do
-      nil -> false
-      board -> Alnasl.Halls.of(board) == hall_id
-    end
+  defp run_of(%{runs: runs}, board_id) do
+    if board = Boards.get(board_id), do: runs[Alnasl.Halls.of(board)]
   end
 
   defp assign_or_skip(s, w, board_id, at) do
@@ -244,7 +275,7 @@ defmodule Alnasl.Finder do
       %{} = entry ->
         w = active(%{w | done: [entry | w.done], next: w.next + 1})
         announce({:assigned, entry})
-        finish(%{s | wizard: w})
+        finish(%{s | runs: Map.put(s.runs, w.hall_id, w)}, w)
 
       _failed ->
         s
@@ -253,8 +284,9 @@ defmodule Alnasl.Finder do
 
   defp assign_next(board_id, table, at) do
     with %{} = board <- Boards.get(board_id) do
-      before = Map.take(board, [:table_no, :round, :board_no])
+      before = placed()
       Tables.set_table(board, table)
+      now = placed()
 
       %{
         board_id: board.id,
@@ -262,18 +294,35 @@ defmodule Alnasl.Finder do
         name: board.name,
         serial: board.serial,
         at: at,
-        before: before
+        undo: for({id, was} <- before, is = now[id], is != was, do: {id, was, is})
       }
     end
   end
 
+  # Where every board stands. Giving a number can take it, or the pairing it
+  # goes with, from another board; undoing gives that back as well.
+  defp placed,
+    do:
+      Map.new(
+        Boards.list(),
+        &{&1.id, Map.take(&1, [:tournament_id, :table_no, :round, :board_no])}
+      )
+
+  # Only what nobody has changed since.
+  defp give_back({id, was, is}) do
+    case Boards.get(id) do
+      %{} = board -> if Map.take(board, Map.keys(is)) == is, do: Boards.update(board, was)
+      nil -> nil
+    end
+  end
+
   # Every board the box knows has its number: there is nothing left to touch.
-  defp finish(%{wizard: w} = s) do
+  defp finish(s, w) do
     ids = MapSet.new(w.done, & &1.board_id)
 
     if safely(fn -> Enum.all?(boards_of(w), &(&1.id in ids)) end) == true do
-      announce(:complete)
-      %{s | wizard: nil}
+      announce({:complete, w.hall_id})
+      %{s | runs: Map.delete(s.runs, w.hall_id)}
     else
       s
     end
@@ -286,25 +335,22 @@ defmodule Alnasl.Finder do
 
   defp active(w), do: %{w | active_at: System.system_time(:millisecond)}
 
-  defp expire(%{wizard: %{active_at: at}} = s) do
-    if System.system_time(:millisecond) - at > idle_ms() do
-      announce(:wizard)
-      %{s | wizard: nil}
-    else
-      s
-    end
+  defp expire(s) do
+    now = System.system_time(:millisecond)
+    runs = Map.reject(s.runs, fn {_hall_id, run} -> now - run.active_at > idle_ms() end)
+    if map_size(runs) < map_size(s.runs), do: announce(:wizard)
+    %{s | runs: runs}
   end
-
-  defp expire(s), do: s
 
   defp idle_ms, do: Application.get_env(:alnasl, :finder_idle_ms, @idle_ms)
 
-  defp public(s) do
+  defp public(s, hall_id) do
+    run = run(s, hall_id)
+
     %{
       last: s.last,
       touches: s.touches,
-      wizard:
-        s.wizard && Map.take(s.wizard, [:next, :first, :done, :skipped, :started_at, :hall_id])
+      wizard: run && Map.take(run, [:next, :first, :done, :skipped, :started_at, :hall_id])
     }
   end
 

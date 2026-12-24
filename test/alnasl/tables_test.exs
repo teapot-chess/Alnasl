@@ -509,7 +509,7 @@ defmodule Alnasl.TablesTest do
 
       lift("FAKE-A")
       assert_receive {:finder, {:assigned, %{table: 12}}}, 2_000
-      assert_receive {:finder, :complete}, 2_000
+      assert_receive {:finder, {:complete, nil}}, 2_000
       assert Finder.state().wizard == nil
       assert %{table_no: 12, board_no: 12} = Boards.get!(a.id)
       assert %{table_no: 11, board_no: 11} = Boards.get!(b.id)

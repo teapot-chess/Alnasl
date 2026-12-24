@@ -35,6 +35,8 @@ defmodule Alnasl.OpenPairings do
   link says so and waits for the arbiter (`retry/1`, or a new code).
   """
 
+  import Ecto.Query, only: [from: 2]
+
   alias Alnasl.{Boards, Log, Repo, Tournaments}
   alias Alnasl.OpenPairings.{Client, Code, Duplicates, Sync}
   alias Alnasl.Tournaments.{Link, Tournament}
@@ -160,7 +162,6 @@ defmodule Alnasl.OpenPairings do
         link =
           link
           |> Ecto.Changeset.change(%{
-            etag: new_etag,
             kind: listing["kind"] || link.kind,
             group_name: get_in(listing, ["group", "name"]),
             poll_seconds: poll_seconds(listing["poll_seconds"]),
@@ -171,7 +172,11 @@ defmodule Alnasl.OpenPairings do
           })
           |> Repo.update!()
 
+        # "Seen this version" is written down last. A box that stops in
+        # between (an update, the power) asks again and gets the whole list,
+        # not "nothing new" about a round it never took in.
         listed(link, listing["tournaments"])
+        seen(link, new_etag)
         fetch_stale(link, now)
 
       :not_modified ->
@@ -182,6 +187,9 @@ defmodule Alnasl.OpenPairings do
         fail(link, state_of(reason), reason, now)
     end
   end
+
+  defp seen(%Link{id: id}, etag),
+    do: Repo.update_all(from(l in Link, where: l.id == ^id), set: [etag: etag])
 
   defp poll_seconds(n) when is_integer(n) and n >= 1 and n <= 3600, do: n
   defp poll_seconds(_other), do: 5
@@ -258,6 +266,13 @@ defmodule Alnasl.OpenPairings do
             Log.add(:info, "tournament.added", %{tournament: Tournaments.title(tournament) || ""})
             Tournaments.notify(tournament.id)
             {elsewhere, [tournament | new]}
+
+          # The box has it from a takeover, without a code: this is its code.
+          %Tournament{link_id: nil} = tournament ->
+            tournament |> Duplicates.adopt(link) |> Tournaments.update!(changes)
+            Tournaments.notify(tournament.id)
+            Alnasl.Destination.settings_changed()
+            {elsewhere, new}
 
           # The box has it through another code: one row, not two.
           %Tournament{link_id: other, gone: false} = tournament when other != link.id ->

@@ -118,7 +118,7 @@ Two ways, and they can run side by side. Either way, first make a broadcast on L
 
 1. On Lichess, leave the round's source empty: the games will be pushed. Copy the link to the round.
 2. On Lichess, make a personal access token (lichess.org/account/oauth/token) with the permission to create and update studies and broadcasts. It is shown once: copy it.
-3. In Alnasl, Setup, Results and Lichess, "Lichess broadcast": paste the link and the token, say which round of the tournament it is, tick "Send the games", Save. "Test" asks Lichess whether the token and the round are right, and says in words what is not.
+3. In Alnasl, Setup, Results and Lichess, "Lichess broadcast": paste the link and the token, say which round of the tournament it is, tick "Send the games" (each tournament has its own tick), Save. "Test" asks Lichess whether the token and the round are right, and says in words what is not.
 4. From then on every move, correction and result goes to Lichess within a couple of seconds, with the clocks. The Results page shows Lichess as a destination of its own.
 
 It needs internet where Alnasl runs. A new round on Lichess is a new round id: change it in Setup, Results and Lichess, when the round changes.

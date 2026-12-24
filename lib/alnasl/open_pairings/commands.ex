@@ -464,13 +464,10 @@ defmodule Alnasl.OpenPairings.Commands do
        when is_integer(ply) and ply >= 1 do
     case Boards.alternatives(board.id, ply) do
       %{from: from, to: to} ->
-        plies = length(Boards.snapshot(board)[:plies] || [])
-
-        if to == plies do
-          for _ <- from..to, do: Boards.undo(board.id)
-          :ok
-        else
-          {:error, "not_last", "the guessed moves are not the last ones"}
+        case Boards.take_back(board.id, from, to) do
+          :ok -> :ok
+          {:error, :moved_on} -> {:error, "not_last", "the guessed moves are not the last ones"}
+          other -> failed(other)
         end
 
       {:error, :not_running} ->

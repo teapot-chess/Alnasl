@@ -171,12 +171,12 @@ defmodule Alnasl.Takeover.Restore do
   end
 
   defp match(%{"kind" => "linked", "remote_id" => remote_id} = t) when is_integer(remote_id) do
-    Repo.one(
-      from x in Tournament,
-        where: x.kind == "linked" and x.remote_id == ^t["remote_id"] and x.name == ^t["name"],
-        order_by: x.id,
-        limit: 1
-    ) ||
+    here = from x in Tournament, where: x.kind == "linked" and x.remote_id == ^remote_id
+
+    # Without a name (the pairing program has not said it yet) the id decides.
+    here = if name = t["name"], do: from(x in here, where: x.name == ^name), else: here
+
+    Repo.one(from x in here, order_by: x.id, limit: 1) ||
       Repo.insert!(%Tournament{
         kind: "linked",
         remote_id: t["remote_id"],
@@ -290,7 +290,7 @@ defmodule Alnasl.Takeover.Restore do
 
   @game_fields Map.new(
                  ~w(white black start_fen plies status result suggestion paused source clock seq
-                    remote_game remote_white remote_black pairing_flag local)a,
+                    remote_game remote_white remote_black pairing_flag local missing official)a,
                  &{Atom.to_string(&1), &1}
                )
 
@@ -307,6 +307,7 @@ defmodule Alnasl.Takeover.Restore do
             {atom, g[field]}
           end
           |> Map.put(:finished_at, at(g["finished_at"]))
+          |> Map.put(:start_chosen, g["start_chosen"] == true)
           |> Map.update(:status, "live", &(&1 || "live"))
           |> Map.update(:plies, "[]", &(&1 || "[]"))
 
@@ -341,6 +342,12 @@ defmodule Alnasl.Takeover.Restore do
           table_no: b["table_no"],
           flipped: b["flipped"] == true
         }
+
+        # A state from before the box said so leaves what is known here.
+        place =
+          if Map.has_key?(b, "clock_turned"),
+            do: Map.put(place, :clock_turned, b["clock_turned"]),
+            else: place
 
         case Enum.find(rows, &(&1.serial == b["serial"] and Halls.of(&1) == own)) do
           %Board{} = row ->

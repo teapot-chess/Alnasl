@@ -35,6 +35,25 @@ defmodule AlnaslWeb.SupportTest do
     upload
   end
 
+  describe "deleting" do
+    test "a support admin deletes an upload from the list, also the one that is open", %{
+      conn: conn,
+      helper: helper
+    } do
+      upload = stored("one letter")
+      other = stored("a real log")
+      {:ok, view, _} = live(log_in(conn, helper), ~p"/support?#{[code: upload.code]}")
+      assert has_element?(view, "#support-content", "one letter")
+      view |> element("#support-delete-#{upload.code}") |> render_click()
+
+      refute has_element?(view, "#support-content")
+      refute has_element?(view, "#support-delete-#{upload.code}")
+      assert has_element?(view, "#support-delete-#{other.code}")
+      assert Support.get_live(upload.code) == nil
+      assert Support.delete(upload.code) == :error
+    end
+  end
+
   describe "POST /support/upload" do
     test "a raw text body is kept, and the code comes back", %{conn: conn} do
       conn =

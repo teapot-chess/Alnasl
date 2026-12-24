@@ -65,7 +65,14 @@ defmodule AlnaslWeb.GameLive do
         socket
         |> assign(round: round, no: board, refresh_due?: false, notice: nil, compare: nil)
         |> assign(tid: tournament.id, tournament: tournament, subscribed_board: nil)
-        |> assign(at: nil, choice: nil, tab: "moves", show_read?: false, ended: nil)
+        |> assign(
+          at: nil,
+          choice: nil,
+          tab: "moves",
+          show_read?: false,
+          ended: nil,
+          relink_request: nil
+        )
         |> assign(
           debug_on?: debug_on?(socket),
           debug_board: nil,
@@ -547,6 +554,8 @@ defmodule AlnaslWeb.GameLive do
     end)
   end
 
+  # Taking the number from a board that plays it is asked first, as the
+  # Boards page does: that board would record nothing from then on.
   def handle_event("board_relink", %{"board_link" => %{"board_no" => value}}, socket) do
     case socket.assigns.board do
       nil ->
@@ -555,20 +564,44 @@ defmodule AlnaslWeb.GameLive do
       board ->
         case Integer.parse(String.trim(value || "")) do
           {number, ""} when number > 0 and number < 10_000 ->
-            Boards.link(board, socket.assigns.round, number)
+            round = socket.assigns.round
 
-            {:noreply,
-             socket
-             |> put_flash(:info, gettext("Board linked to board %{n}.", n: number))
-             |> push_navigate(
-               to: Scope.game_path(socket.assigns.tid, socket.assigns.round, number)
-             )}
+            case Boards.occupant(board, board.tournament_id, round, number) do
+              nil ->
+                relink(socket, board, round, number)
+
+              other ->
+                {:noreply,
+                 assign(socket,
+                   relink_request: %{
+                     board_id: board.id,
+                     to: board.name,
+                     from: other.name,
+                     round: round,
+                     board_no: number
+                   }
+                 )}
+            end
 
           _bad ->
             {:noreply, put_flash(socket, :error, gettext("Give a board number from 1 to 9999."))}
         end
     end
   end
+
+  def handle_event("relink_confirm", _params, %{assigns: %{relink_request: %{} = req}} = socket) do
+    socket = assign(socket, relink_request: nil)
+
+    case socket.assigns.board do
+      %{id: id} = board when id == req.board_id -> relink(socket, board, req.round, req.board_no)
+      _another -> {:noreply, load(socket)}
+    end
+  end
+
+  def handle_event("relink_confirm", _params, socket), do: {:noreply, socket}
+
+  def handle_event("relink_cancel", _params, socket),
+    do: {:noreply, assign(socket, relink_request: nil)}
 
   def handle_event("board_unlink", _params, socket) do
     with_board(socket, fn board ->
@@ -699,14 +732,21 @@ defmodule AlnaslWeb.GameLive do
   # "Take them back": the marked moves, when they are the last of the game.
   def handle_event("choice_undo", _params, %{assigns: %{choice: %{alt: alt}}} = socket) do
     with_board(assign(socket, choice: nil), fn board ->
-      for _ply <- alt.from..alt.to, do: Boards.undo(board.id)
+      case Boards.take_back(board.id, alt.from, alt.to) do
+        :ok ->
+          {:info,
+           gettext(
+             "Moves %{from} to %{to} were taken back. The board is read again when it next changes; \"the board is right\" will not put the same moves back.",
+             from: alt.from,
+             to: alt.to
+           )}
 
-      {:info,
-       gettext(
-         "Moves %{from} to %{to} were taken back. The board is read again when it next changes; \"the board is right\" will not put the same moves back.",
-         from: alt.from,
-         to: alt.to
-       )}
+        {:error, :moved_on} ->
+          {:error, moved_on()}
+
+        other ->
+          other
+      end
     end)
   end
 
@@ -767,12 +807,21 @@ defmodule AlnaslWeb.GameLive do
     end)
   end
 
-  def handle_event("undo", _params, socket) do
+  # The button says how many moves the game had when it was pressed: the
+  # move the arbiter was looking at, not whatever is the last one by now.
+  def handle_event("undo", params, socket) do
     with_board(socket, fn board ->
-      Boards.undo(board.id)
+      case Boards.undo(board.id, plies_seen(params)) do
+        :ok ->
+          {:info,
+           gettext("The last move was taken back. The board is read again when it next changes.")}
 
-      {:info,
-       gettext("The last move was taken back. The board is read again when it next changes.")}
+        {:error, :moved_on} ->
+          {:error, moved_on()}
+
+        other ->
+          other
+      end
     end)
   end
 
@@ -943,6 +992,9 @@ defmodule AlnaslWeb.GameLive do
                  dropped: dropped
                )}
 
+            {:error, reason} when reason in [:not_running, :not_linked] ->
+              {:error, reason}
+
             {:error, _message} ->
               {:error,
                gettext("\"%{move}\" is not a legal move at that point. Nothing was changed.",
@@ -965,8 +1017,14 @@ defmodule AlnaslWeb.GameLive do
              "The game starts from the position on the board, White to move. The half of the clock that runs now is White's."
            )}
 
+        {:error, reason} when reason in [:not_running, :not_linked] ->
+          {:error, reason}
+
         {:error, _message} ->
-          {:error, gettext("That position cannot be played: each side needs one king.")}
+          {:error,
+           gettext(
+             "That position cannot be played with White to move: each side needs one king, and Black's must not be in check."
+           )}
       end
     end)
   end
@@ -1035,8 +1093,14 @@ defmodule AlnaslWeb.GameLive do
   def handle_event("set_fen", %{"position" => %{"fen" => fen}}, socket) do
     with_board(socket, fn board ->
       case Boards.set_fen(board.id, String.trim(fen)) do
-        :ok -> {:info, gettext("The game now starts from that position.")}
-        {:error, _message} -> {:error, gettext("That is not a position (FEN) Alnasl can use.")}
+        :ok ->
+          {:info, gettext("The game now starts from that position.")}
+
+        {:error, reason} when reason in [:not_running, :not_linked] ->
+          {:error, reason}
+
+        {:error, _message} ->
+          {:error, gettext("That is not a position (FEN) Alnasl can use.")}
       end
     end)
   end
@@ -1433,6 +1497,30 @@ defmodule AlnaslWeb.GameLive do
     end
   end
 
+  defp relink(socket, board, round, number) do
+    Boards.link(board, round, number)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, gettext("Board linked to board %{n}.", n: number))
+     |> push_navigate(to: Scope.game_path(socket.assigns.tid, round, number))}
+  end
+
+  defp plies_seen(%{"plies" => text}) when is_binary(text) do
+    case Integer.parse(text) do
+      {n, ""} -> n
+      _other -> nil
+    end
+  end
+
+  defp plies_seen(_params), do: nil
+
+  defp moved_on do
+    gettext(
+      "Nothing was taken back: the game has changed since you asked. Look at the last moves and try again."
+    )
+  end
+
   defp with_board(socket, fun) do
     case socket.assigns.board do
       nil ->
@@ -1455,6 +1543,15 @@ defmodule AlnaslWeb.GameLive do
                :error,
                gettext("The board is not connected. Connect it on the Boards page.")
              )}
+
+          {:error, :not_linked} ->
+            {:noreply,
+             socket
+             |> put_flash(
+               :error,
+               gettext("No board is linked to this game. Link one on the Boards page.")
+             )
+             |> load()}
 
           _other ->
             {:noreply, load(socket)}
@@ -2670,6 +2767,7 @@ defmodule AlnaslWeb.GameLive do
                     :if={@may_arbiter}
                     id="tool-undo"
                     phx-click="undo"
+                    phx-value-plies={@view && length(@view.snap.plies)}
                     data-confirm={gettext("Take back the last move?")}
                   >{gettext("Undo last move")}</.button>
                   <.form
@@ -2995,6 +3093,34 @@ defmodule AlnaslWeb.GameLive do
                   </.button>
                 </.form>
 
+                <div
+                  :if={@relink_request}
+                  id="relink-request"
+                  class="callout"
+                  role="alertdialog"
+                >
+                  <b>
+                    {gettext("Board %{n} is already played on %{from}.",
+                      n: @relink_request.board_no,
+                      from: @relink_request.from
+                    )}
+                  </b>
+                  <span>
+                    {gettext("Move it to %{to}? %{from} is then linked to nothing.",
+                      to: @relink_request.to,
+                      from: @relink_request.from
+                    )}
+                  </span>
+                  <div class="row">
+                    <.button id="relink-confirm" small variant="primary" phx-click="relink_confirm">
+                      {gettext("Move board %{n} here", n: @relink_request.board_no)}
+                    </.button>
+                    <.button id="relink-cancel" small phx-click="relink_cancel">
+                      {gettext("Cancel")}
+                    </.button>
+                  </div>
+                </div>
+
                 <form
                   :if={@spare_boards != []}
                   id="board-replace-form"
@@ -3013,6 +3139,15 @@ defmodule AlnaslWeb.GameLive do
                           else: ""}
                       </option>
                     </select>
+                    <p
+                      :if={Enum.any?(@spare_boards, & &1.board_no)}
+                      id="board-replace-note"
+                      class="note"
+                    >
+                      {gettext(
+                        "A board with a number in brackets is playing that board now, and will record nothing for it any more if you choose it."
+                      )}
+                    </p>
                   </div>
                   <.button
                     id="board-replace-submit"

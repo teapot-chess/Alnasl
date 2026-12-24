@@ -45,6 +45,8 @@ defmodule Alnasl.Tournaments.Tournament do
     field :lichess_round_id, :string
     field :lichess_token, :string, redact: true
     field :lichess_round, :integer
+    # Not sent to Lichess for now, though it has a round there.
+    field :lichess_off, :boolean, default: false
     field :broadcast_delay_seconds, :integer, default: 0
     # The hall it comes from (`Alnasl.Halls`): the one whose code brought
     # it, or whose own tournament it is. Where it is played - which halls,
@@ -85,6 +87,7 @@ defmodule Alnasl.Tournaments.Tournament do
       :lichess_round_id,
       :lichess_token,
       :lichess_round,
+      :lichess_off,
       :broadcast_delay_seconds
     ]
   end

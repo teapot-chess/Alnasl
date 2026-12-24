@@ -19,13 +19,67 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Moves from the hall
+
 - [Fix] **A move is confirmed to the bridge only once it is saved.** Since 0.37.0 a move that came in while its board was starting, restarting or down was confirmed all the same; the bridge then threw its copy away, and nobody had the move. It is now saved first, and the board takes it in, in order, when it is back. One board that is down also no longer makes the rest of the hall wait ten seconds at a time. A reading a board falls over on three times is set aside, and the log says so.
+
+### Signing in
+
 - [Change] **A new sign-in page for the web edition.** Beside the form stands a round of blitz chess as Alnasl shows it: a piece moves on the board in the hall and is on the big screen and on a phone at the same moment, and the arbiter's phone says which board needs a look and which result waits to be confirmed. The games are real ones, the players invented. On a phone the first board stands above the form, reduced motion keeps the picture still, and every theme has its own colours in it. A box in a hall keeps its plain sign-in page.
 - [Change] **One button to sign in, also with 02cloud.** An address of 02cloud's own domain (`ALNASL_KEYCLOAK_DOMAINS`, `zerotwo.cloud` unless set) turns "Sign in" into "Sign in with 02cloud" while it is typed, and needs no password here. The separate 02cloud button is gone; an invitation keeps its own.
 - [Feature] **A way in when 02cloud does not answer.** An address of its domain can sign in with a password too: the link under the button leads to a page that leaves 02cloud out. An admin who has no password gets a temporary one on the server itself, with `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'`. The command that was meant for this never worked: it asked a database it had not opened.
+
+### Sending
+
+- [Fix] **One tournament's trouble no longer holds up the others.** A refused relay key or a withdrawn connect code stopped the live moves (and the reports to OpenPairings) of every tournament for 30 seconds at a time. The pause is that tournament's own now; only an unreachable server, or Lichess saying "too many requests", pauses the whole destination.
+- [Fix] **More than 64 boards with a broadcast delay all reach Lichess.** The first 64 boards were looked at each time and the rest never got a turn.
+- [Fix] **64 waiting games of a withdrawn code no longer stop every report to OpenPairings.** The batch is taken per tournament.
+- [Change] **"Send the games" to Lichess is a tournament's own switch.** Unticking it for one tournament stopped the broadcast of all of them, and an arbiter could do that although the switch on the Delivery page is an administrator's. The switch on Delivery still stops everything. An installation that had sending switched off keeps it off, as each tournament's own setting.
+- [Change] **A shorter broadcast delay is asked about first**, since the moves held back go online at once. What is typed in "Custom delay" no longer jumps back to the old number while it is being typed.
+
+### Arbiters
+
+- [Fix] **Two arbiters who both start round 4 start round 4**, not round 5.
+- [Fix] **Undo takes back the move that was on the screen, or nothing.** Pressed on two pages it took back two moves; and "Take them back" for guessed moves could take a real move that had been played since.
+- [Fix] **A board that is switched off is named as the reason.** Undo said the move was taken back, a legal move was called illegal and a good position a bad one, while the board was simply not connected.
+- [Fix] **Moving a board to a number another board plays is asked first on the board's page too**, naming the board that would be cut off, as the Boards page does.
+- [Fix] **"Number in order" keeps each board on its own tournament's round.**
+- [Fix] **An emptied "Round in play" field leaves the round as it is** instead of setting it to 1. The same for the two number fields beside it.
+- [Fix] **Undoing a step of numbering by touch gives the other board its number back.**
 - [Fix] **The last round's game no longer plays itself again in the next round.** Pair round 2 with the pieces of round 1 still on the board, and Alnasl took the position for a game it had missed the start of, read round 1 back from its own recording and sent it as round 2: live, under way, with two other people's names on it. A game that was already on the board before is now left alone, the log says the pieces have to be set up again, and a clock being set over them starts nothing either. A game that was under way when its board was linked is still caught up, as it should be. A board's own memory gets the same question.
 - [Fix] **Castling slowly is not check.** With the king on g1 and the rook still on h1, the log said in red that the king had been left in check. It had not. The board now says that the rook is still to move, and complains only after a minute of nobody doing so. En passant with the taken pawn still standing got the same accusation, and the same apology.
 - [Change] **A piece lifted eleven times is one line, not eleven.** The move list on a board's page counts a piece's lifts at one move: how many, from when to when, and the longest. The Log still has every one of them, for whoever enjoys that.
+
+### PGN
+
+- [Fix] **A PGN in the older Windows character set is read** on the PGN page; one accented name used to make the page start over.
+- [Fix] **Attaching a PGN no longer wipes a result entered in OpenPairings.** The page says so when the two differ.
+- [Fix] **"Attach all" asks again after a board is changed** instead of using the board from before.
+- [Fix] **A start position in which a king could be taken is refused** instead of crashing the page, and so is a round number of twenty digits.
+- [Fix] **Names with a quote or a line break survive** writing a PGN and reading it back.
+
+### Spare box
+
+- [Fix] **After a takeover the spare's own connect code takes the tournament over**, instead of adding a second, empty one beside it.
+- [Fix] **A takeover keeps what the arbiter had settled**: a clock read the other way round, a piece known to be missing, a chosen start position, a result from OpenPairings.
+- [Fix] **A linked tournament without a name no longer stops the takeover.**
+
+### Server edition
+
+- [Fix] **An arbiter of a hall can number its boards by touch**, and each hall has a run of its own. It needed a role in the server's own hall, and there was one run for the whole server.
+- [Fix] **A hall no longer sees another hall's refused games on Delivery, nor the answers of its bridges.**
+- [Fix] **One sender can no longer fill the support inbox.** The limit counts an IPv6 /48 network as one sender, and `/support` has a button to delete an upload.
+
+### Fair play
+
+- [Fix] **Nothing is deleted while rounds are still to come.** The 30 days counted from the last round so far, so a club event with five weeks between rounds lost round 1's analysis before round 2. A tournament never finished in OpenPairings goes a year after its last game.
+- [Fix] **An upload or a share for a tournament without games on the boards stays its 30 days** instead of going at the next clean-up.
+- [Fix] **A large upload no longer freezes the page.** The games are played through in the background, and the page counts along.
+
+### Other
+
+- [Fix] **A new round is fetched after a stop at the wrong moment.** "Seen this version" was stored before the version was taken in.
+- [Fix] **The Boards page fits a phone** when serial ports are found.
 - [Security] **`plug` 1.21.0** (EEF-CVE-2026-155471, low: another user of the same computer could read a file while it was being uploaded). It also lowers Plug's own limits on what a request may weigh; Alnasl keeps the ones it had, which a spare box's state needs.
 - [Change] **The server needs a third less memory, and its pages less than half the processor.** The Round, Boards and game pages asked the database the same two or three questions again for every board, several thousand times a second with ten pages open; they now ask once. The game page also played its whole game through again every second the clock ran; now only when a move is played. On a server each database connection keeps 4 MB in memory, not 64 (`ALNASL_SQLITE_CACHE_MB`), and the image loads libraries when they are used. A hall box keeps its settings.
 - [Feature] **`ALNASL_FAIR_PLAY=off` for a server that must not analyse games.** No Stockfish is started or installed there, whatever a hall has switched on, and the fair-play pages say so. Reports made earlier can still be read, and are deleted when their time is up.

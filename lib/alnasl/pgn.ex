@@ -30,7 +30,9 @@ defmodule Alnasl.Pgn do
     |> Enum.reduce({[], []}, fn {game, index}, {good, bad} ->
       fen = game.headers["FEN"]
 
-      case Chess.replay(fen || Chess.start_fen(), game.moves) do
+      start = fen || Chess.start_fen()
+
+      case with({:ok, _pos} <- Chess.parse_start(start), do: Chess.replay(start, game.moves)) do
         {:ok, plies} ->
           game = game |> Map.put(:moves, Enum.map(plies, & &1.san)) |> Map.put(:start_fen, fen)
           {[game | good], bad}
@@ -44,6 +46,16 @@ defmodule Alnasl.Pgn do
       end
     end)
     |> then(fn {good, bad} -> {Enum.reverse(good), Enum.reverse(bad)} end)
+  end
+
+  @doc """
+  The bytes of a PGN file as text. Older programs write such files in the
+  Windows character set of Western Europe instead of UTF-8.
+  """
+  def text(bytes) when is_binary(bytes) do
+    if String.valid?(bytes),
+      do: bytes,
+      else: :unicode.characters_to_binary(bytes, :latin1, :utf8)
   end
 
   @doc "The games of a PGN file that ships with Alnasl (`priv/games/<name>`)."
@@ -155,8 +167,14 @@ defmodule Alnasl.Pgn do
     Enum.find_value(headers, fn {key, value} -> to_string(key) == name && value end)
   end
 
-  defp escape(value),
-    do: value |> to_string() |> String.replace("\\", "\\\\") |> String.replace("\"", "\\\"")
+  # A tag is one line: a line break in a name would end the tags there.
+  defp escape(value) do
+    value
+    |> to_string()
+    |> String.replace(~r/[\x00-\x1F\x7F]+/, " ")
+    |> String.replace("\\", "\\\\")
+    |> String.replace("\"", "\\\"")
+  end
 
   defp movetext(moves, clocks, {number, turn}, result) do
     {tokens, _state} =

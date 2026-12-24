@@ -171,6 +171,10 @@ defmodule Alnasl.Tournaments do
   def lichess_configured?(%Tournament{lichess_round_id: id, lichess_token: token}),
     do: id not in [nil, ""] and token not in [nil, ""]
 
+  @doc "Has it a Lichess round, and is it switched on for this tournament?"
+  def lichess_on?(%Tournament{} = tournament),
+    do: lichess_configured?(tournament) and not tournament.lichess_off
+
   @doc "The round of the tournament that goes to its Lichess round."
   def lichess_round(%Tournament{lichess_round: n}) when is_integer(n) and n > 0, do: n
   def lichess_round(%Tournament{round: round}), do: round || 1

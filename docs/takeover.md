@@ -206,8 +206,9 @@ A box paired with one hall cannot be paired with another until it is
 removed there (403 `elsewhere`).
 
 The keys of the results site, Lichess and the pairing program are not in
-the state: a spare does not get them. Connect the spare to the pairing
-program once before the tournament.
+the state: a spare does not get them. Give the spare a connect code of its
+own, before the tournament or after a takeover: the tournament it restored
+goes on under that code (`Alnasl.OpenPairings.Duplicates`), with its games.
 
 ## The endpoints
 

@@ -535,7 +535,7 @@ defmodule Alnasl.Tracker do
 
   @doc "Starts the game over from `fen`: a resumed or adjourned game, or a last resort."
   def set_position(%__MODULE__{} = tr, t, fen) do
-    case Chess.parse_fen(fen) do
+    case Chess.parse_start(fen) do
       {:ok, pos} ->
         fen = Chess.to_fen(pos)
 

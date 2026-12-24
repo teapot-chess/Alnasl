@@ -2078,9 +2078,24 @@ defmodule Alnasl.BoardServer do
 
   # --- the repair tools --------------------------------------------------------
 
-  defp repair(state, :undo, _args, t) do
-    last = List.last(Tracker.sans(state.session.tracker))
-    tracked(state, t, &Tracker.undo(&1, t), "repair.undo", %{move: last})
+  defp repair(state, :undo, plies, t) do
+    if plies in [nil, length(state.session.tracker.plies)] do
+      last = List.last(Tracker.sans(state.session.tracker))
+      tracked(state, t, &Tracker.undo(&1, t), "repair.undo", %{move: last})
+    else
+      {{:error, :moved_on}, state}
+    end
+  end
+
+  # The marked moves, while they are still the last of the game.
+  defp repair(state, :take_back, {from, to}, t) do
+    if to == length(state.session.tracker.plies) do
+      Enum.reduce(from..to//1, {:ok, state}, fn _ply, {_reply, state} ->
+        repair(state, :undo, nil, t)
+      end)
+    else
+      {{:error, :moved_on}, state}
+    end
   end
 
   # "The game ended here": the moves after the first `keep` come off -

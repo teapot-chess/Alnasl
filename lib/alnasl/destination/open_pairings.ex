@@ -68,7 +68,7 @@ defmodule Alnasl.Destination.OpenPairings do
   import Ecto.Query
 
   alias Alnasl.{Games, Log, Repo, Tournaments}
-  alias Alnasl.Destination.Cursor
+  alias Alnasl.Destination.{Cursor, Delivery}
   alias Alnasl.Games.Game
   alias Alnasl.OpenPairings.Client
   alias Alnasl.Tournaments.{Link, Tournament}
@@ -121,15 +121,24 @@ defmodule Alnasl.Destination.OpenPairings do
     |> Map.new()
   end
 
-  @doc "What the pairing program said about the games it did not take: `[{game, message}]`."
-  def refused do
-    Repo.all(
+  @doc """
+  What the pairing program said about the games it did not take:
+  `[{game, message}]`, of those tournaments only (`Alnasl.Halls.tournament_ids/1`)
+  or, with `nil`, of all.
+  """
+  def refused(tournament_ids \\ nil) do
+    all =
       from c in Cursor,
         join: g in Game,
         on: g.id == c.game_id,
         where: c.destination == @id and not is_nil(c.error),
         order_by: [g.tournament_id, g.round, g.board_no],
         select: {g, c.error}
+
+    Repo.all(
+      if is_list(tournament_ids),
+        do: from([_c, g] in all, where: g.tournament_id in ^tournament_ids),
+        else: all
     )
   end
 
@@ -161,28 +170,37 @@ defmodule Alnasl.Destination.OpenPairings do
 
   @impl true
   def deliver do
-    if configured?() do
-      games = waiting_query() |> limit(@batch) |> Repo.all()
-      cursors = cursors(games)
+    MapSet.new()
+    |> deliver_each()
+    |> Delivery.worst(if(configured?(), do: :empty, else: :unconfigured))
+  end
 
-      {results, sent} =
-        games
-        |> Enum.group_by(& &1.tournament_id)
-        |> Enum.map_reduce(0, fn {tournament_id, games}, sent ->
-          {result, n} = deliver_tournament(Tournaments.get!(tournament_id), games, cursors)
-          {result, sent + n}
-        end)
+  # A batch for each tournament, not one for all of them: the games of a
+  # tournament whose code is refused stay waiting, and must not be what
+  # every batch is full of.
+  @impl true
+  def deliver_each(skip) do
+    waiting = pending_by_tournament()
+    linked = Enum.filter(Tournaments.list(), &(&1.kind == "linked" and not &1.gone))
 
-      if sent > 0, do: Phoenix.PubSub.broadcast(Alnasl.PubSub, "outbox", :outbox_changed)
+    answers =
+      linked
+      |> Enum.filter(&(is_map_key(waiting, &1.id) and &1.id not in skip))
+      |> Delivery.each(length(linked) > 1, &deliver_tournament/1)
 
-      result =
-        Enum.find(results, &match?({:blocked, _}, &1)) ||
-          Enum.find(results, &match?({:retry, _, _}, &1)) ||
-          if(Repo.exists?(waiting_query()) and results != [], do: :more, else: :empty)
+    if Enum.any?(answers, fn {_id, _result, sent} -> sent > 0 end),
+      do: Phoenix.PubSub.broadcast(Alnasl.PubSub, "outbox", :outbox_changed)
 
-      {result, sent}
-    else
-      {:unconfigured, 0}
+    answers
+  end
+
+  defp deliver_tournament(%Tournament{id: id} = tournament) do
+    query = from g in waiting_query(), where: g.tournament_id == ^id
+    games = query |> limit(@batch) |> Repo.all()
+
+    case deliver_tournament(tournament, games, cursors(games)) do
+      {:empty, sent} -> {if(Repo.exists?(query), do: :more, else: :empty), sent}
+      other -> other
     end
   end
 
