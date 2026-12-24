@@ -20,6 +20,11 @@ defmodule AlnaslWeb.E2ECase do
       use AlnaslWeb, :verified_routes
 
       @moduletag :e2e
+
+      # Here and not in the `setup` below, which comes before Playwright's:
+      # what is set up last is undone first, so the boards stop while the
+      # test's database is still there.
+      setup {AlnaslWeb.E2ECase, :stop_boards_after}
     end
   end
 
@@ -28,6 +33,12 @@ defmodule AlnaslWeb.E2ECase do
     on_exit(fn -> Alnasl.Cache.clear_all() end)
     :ok
   end
+
+  @doc """
+  A board started in a test runs on after it. The next test would find it on
+  its own round 1, board 1: a game being played where it expects an empty one.
+  """
+  def stop_boards_after(_context), do: on_exit(&Alnasl.HallCase.stop_boards/0)
 
   setup_all do
     if Application.get_env(:phoenix_test, :base_url) do

@@ -52,4 +52,4 @@ the `e2e-traces` artifact (`npx playwright show-trace <file>`).
 LiveViews the browser starts, which only works alone. Wait for `body
 .phx-connected` before the first click on a LiveView. What the server is told
 by a hook (`pushEvent`) lands a moment after the click; poll for it rather
-than asserting at once.
+than asserting at once. Boards a test starts are stopped when it ends.
