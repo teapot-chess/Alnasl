@@ -34,5 +34,8 @@ defmodule Alnasl.Destination.OpenResults do
   def coalesce_ms, do: 0
 
   @impl true
+  def forget_waits, do: Outbox.forget_waits()
+
+  @impl true
   def default_enabled?, do: true
 end

@@ -150,12 +150,6 @@ defmodule AlnaslWeb.Words do
         "The results site has paused all sending. It goes on by itself when that is lifted."
       )
 
-  def link_error({:http, 409, "board_not_published"}),
-    do:
-      gettext(
-        "The results site does not show this round yet. The moves go as soon as it is published."
-      )
-
   def link_error({:http, status, _code}),
     do: gettext("The results site answers with an error of its own (%{status}).", status: status)
 
@@ -1302,6 +1296,12 @@ defmodule AlnaslWeb.Words do
     do:
       gettext(
         "The results site shows no more live games for this tournament; this game is tried again with its next move."
+      )
+
+  defp log("outbox.not_shown", _d),
+    do:
+      gettext(
+        "The results page does not show this board. Its moves are kept until it does; the other boards go on."
       )
 
   defp log("outbox.discarded", d),

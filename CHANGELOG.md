@@ -31,6 +31,7 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ### Sending
 
+- [Fix] **A board that is not on the results page no longer stops the other boards.** A spare board with a free game, a board the arbiter hid or a round that was not published yet made the live moves of the whole tournament wait, up to a minute at a time. Now only that board waits, and its moves are kept. The Delivery page says which boards wait, and the log says it once.
 - [Fix] **One tournament's trouble no longer holds up the others.** A refused relay key or a withdrawn connect code stopped the live moves (and the reports to OpenPairings) of every tournament for 30 seconds at a time. The pause is that tournament's own now; only an unreachable server, or Lichess saying "too many requests", pauses the whole destination.
 - [Fix] **More than 64 boards with a broadcast delay all reach Lichess.** The first 64 boards were looked at each time and the rest never got a turn.
 - [Fix] **64 waiting games of a withdrawn code no longer stop every report to OpenPairings.** The batch is taken per tournament.

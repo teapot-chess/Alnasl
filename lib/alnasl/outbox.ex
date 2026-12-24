@@ -31,7 +31,7 @@ defmodule Alnasl.Outbox do
   |---|---|
   | 200 | `sent` (also `applied: false, older_than_stored`: the server already knew) |
   | 409 `moves_conflict` | the server holds other moves: the row is `rejected` and the game is queued again in full with `replace: true` - the board is the authority |
-  | 409 `board_not_published` | the round is not on the results page yet: the same row again, after the same doubling pause as a 5xx, until it is; an announcement (`announce/1`, no moves yet) is dropped instead |
+  | 409 `board_not_published` | the results page does not show this board: its round is not published yet, the arbiter hid it, or it is a spare one with a free game. **That board** waits, a second at first and up to a minute, and the queue moves on; an announcement (`announce/1`, no moves yet) is dropped instead |
   | 409 `live_game_limit` | the tournament shows as many live games as it may: `rejected` with that reason, the queue moves on |
   | 422 | this message is wrong and stays wrong: `rejected`, shown to the arbiter, the queue moves on |
   | 401, 403, 404 | the key or the tournament is wrong - nothing a retry of this row fixes, and nothing to throw moves away for: the queue **waits**, says why, and tries again every 30 s and when the settings change |
@@ -60,13 +60,18 @@ defmodule Alnasl.Outbox do
 
   import Ecto.Query
 
-  alias Alnasl.{BroadcastDelay, Games, Log, Repo, Tournaments}
+  alias Alnasl.{BroadcastDelay, Cache, Games, Log, Repo, Tournaments}
   alias Alnasl.Destination.Delivery
   alias Alnasl.Tournaments.Tournament
   alias Alnasl.Games.Game
   alias Alnasl.Outbox.Entry
 
   @topic "outbox"
+
+  # How long a board that the results page does not show waits before it is
+  # asked about again: the first time, and at most.
+  @first_wait 1_000
+  @longest_wait 60_000
 
   # --- queueing (any process) --------------------------------------------------
 
@@ -372,6 +377,8 @@ defmodule Alnasl.Outbox do
   - `:no_page` - the tournament has no results page (or no relay key) yet;
   - `{:blocked, reason}` / `{:offline, reason}` - it can send, and the sender
     says what stops it;
+  - `{:not_shown, [{round, board_no}]}` - these boards are not on the results
+    page, and their moves wait until they are; the other boards go on;
   - `:sending` - it can send and nothing is said against it.
 
   `ids` keeps to the tournaments of one hall; every tournament when `nil`.
@@ -399,7 +406,23 @@ defmodule Alnasl.Outbox do
     cond do
       not Tournaments.openresults_configured?(tournament) -> :no_page
       state = refusal(sender, tournament) -> state
-      true -> :sending
+      true -> not_shown(tournament.id)
+    end
+  end
+
+  defp not_shown(tournament_id) do
+    places =
+      Repo.all(
+        from e in Entry,
+          where: e.state == "pending" and e.tournament_id == ^tournament_id,
+          distinct: true,
+          order_by: [e.round, e.board_no],
+          select: {e.round, e.board_no}
+      )
+
+    case Enum.filter(places, fn {round, board} -> waits({tournament_id, round, board}) end) do
+      [] -> :sending
+      places -> {:not_shown, places}
     end
   end
 
@@ -677,10 +700,10 @@ defmodule Alnasl.Outbox do
     {:rejected, entry}
   end
 
-  # The round is not on the results page yet - a board started before
-  # somebody pressed publish. Nothing is wrong with the row; it is early.
-  # The same row again after the usual growing pause, and it goes through
-  # once the pairings are out.
+  # The results page does not show this board - its round is not published
+  # yet, or the arbiter hid it, or nobody is paired there. Nothing is wrong
+  # with the row, and nothing with the other boards: draining the queue sets
+  # this board aside for a while (`wait_for_page/2`) and goes on.
   # An announcement (`announce/1`: no moves, no correction) is not worth
   # holding the tournament's queue for: the game's first move says it all
   # again, by which time the round is out.
@@ -781,9 +804,14 @@ defmodule Alnasl.Outbox do
     end
   end
 
-  @doc "Delivers until the queue is empty or the server stops taking. For tests and `Send now`."
-  def drain(limit \\ 10_000, now_ms \\ System.os_time(:millisecond)),
-    do: limit |> deliver_batch(now_ms) |> elem(0)
+  @doc """
+  Delivers until the queue is empty or the server stops taking, the boards
+  that were waiting for the results page included. For tests and by hand.
+  """
+  def drain(limit \\ 10_000, now_ms \\ System.os_time(:millisecond)) do
+    forget_waits()
+    limit |> deliver_batch(now_ms) |> elem(0)
+  end
 
   @doc """
   One batch, as one answer: `{result, how many rows were sent}`. The result
@@ -822,26 +850,65 @@ defmodule Alnasl.Outbox do
   end
 
   defp drain_live_tournament(tournament, limit, now_ms) do
-    do_drain_live(tournament, limit, now_ms, :empty, 0)
+    if Tournaments.openresults_configured?(tournament),
+      do: drain_live(tournament, [], 0, limit, now_ms, {:empty, 0, nil}),
+      else: {:unconfigured, 0}
   end
 
-  defp do_drain_live(_tournament, 0, _now_ms, last, sent), do: {last, sent}
+  # Row by row, oldest first; `last_id` is the last row looked at. A board
+  # that waits for the results page is passed over, and nothing else is.
+  defp drain_live(_tournament, _rows, _last_id, 0, _now_ms, {last, sent, _wait}),
+    do: {last, sent}
 
-  defp do_drain_live(tournament, remaining, now_ms, _last, sent) do
-    case step(tournament, now_ms) do
-      {:sent, _entry} = done ->
-        do_drain_live(tournament, remaining - 1, now_ms, done, sent + 1)
-
-      {:rejected, _entry} = done ->
-        do_drain_live(tournament, remaining - 1, now_ms, done, sent)
-
-      {:superseded, _entry} = done ->
-        # Superseded rows do no HTTP I/O; do not burn the HTTP batch budget.
-        do_drain_live(tournament, remaining, now_ms, done, sent)
-
-      other ->
-        {other, sent}
+  # At the end of what was there: what came in since, a correction that a
+  # conflict put there for one.
+  defp drain_live(tournament, [], last_id, left, now_ms, {_last, sent, wait} = so_far) do
+    case pending_after(tournament.id, last_id) do
+      [] -> {if(wait, do: {:delay, wait}, else: :empty), sent}
+      rows -> drain_live(tournament, rows, last_id, left, now_ms, so_far)
     end
+  end
+
+  defp drain_live(tournament, [{id, round, board} | rows], _last_id, left, now_ms, so_far) do
+    {_last, sent, wait} = so_far
+    place = {tournament.id, round, board}
+    next = &drain_live(tournament, rows, id, &1, now_ms, &2)
+
+    with :now <- wait_left(place, now_ms),
+         %Entry{} = entry <- Repo.get_by(Entry, id: id, state: "pending") do
+      case deliver_entry(entry, tournament, now_ms) do
+        {:sent, _entry} = done ->
+          shown(place)
+          next.(left - 1, {done, sent + 1, wait})
+
+        {:rejected, _entry} = done ->
+          shown(place)
+          next.(left - 1, {done, sent, wait})
+
+        # Superseded rows do no HTTP I/O; do not burn the HTTP batch budget.
+        {:superseded, _entry} = done ->
+          next.(left, {done, sent, wait})
+
+        {:retry, {:http, 409, "board_not_published"}, _wait} ->
+          next.(left - 1, {:more, sent, min_wait(wait, wait_for_page(place, now_ms))})
+
+        other ->
+          {other, sent}
+      end
+    else
+      # Done with in the meantime.
+      nil -> next.(left, so_far)
+      ms -> next.(left, put_elem(so_far, 2, min_wait(wait, ms)))
+    end
+  end
+
+  defp pending_after(tournament_id, id) do
+    Repo.all(
+      from e in Entry,
+        where: e.state == "pending" and e.tournament_id == ^tournament_id and e.id > ^id,
+        order_by: e.id,
+        select: {e.id, e.round, e.board_no}
+    )
   end
 
   # For a delayed tournament, inspect pending entries per game so one immature
@@ -862,20 +929,35 @@ defmodule Alnasl.Outbox do
           if sent >= limit do
             {:halt, {:more, sent, min_wait}}
           else
-            case deliver_entry(entry, tournament, now_ms) do
+            place = {tournament.id, entry.round, entry.board_no}
+
+            case with(
+                   :now <- wait_left(place, now_ms),
+                   do: deliver_entry(entry, tournament, now_ms)
+                 ) do
               {:superseded, _e} ->
                 {:cont, {:empty, sent, min_wait}}
 
               {:sent, _e} ->
+                shown(place)
                 {:cont, {:empty, sent + 1, min_wait}}
 
               {:sent_partial, _e, wait_ms} ->
+                shown(place)
                 {:cont, {:empty, sent + 1, min_wait(min_wait, wait_ms)}}
+
+              # The results page does not show this board: since before, or now.
+              wait_ms when is_integer(wait_ms) ->
+                {:cont, {:empty, sent, min_wait(min_wait, wait_ms)}}
+
+              {:retry, {:http, 409, "board_not_published"}, _wait} ->
+                {:cont, {:empty, sent, min_wait(min_wait, wait_for_page(place, now_ms))}}
 
               {:delay, wait_ms} ->
                 {:cont, {:empty, sent, min_wait(min_wait, wait_ms)}}
 
               {:rejected, _e} ->
+                shown(place)
                 {:cont, {:empty, sent, min_wait}}
 
               other ->
@@ -896,6 +978,71 @@ defmodule Alnasl.Outbox do
 
   defp min_wait(nil, wait), do: wait
   defp min_wait(a, b), do: min(a, b)
+
+  # --- boards the results page does not show ------------------------------------
+  #
+  # Kept in memory, by place (`{tournament, round, board}`): when to ask again
+  # and how long the wait has become. A restart forgets it and asks at once.
+
+  # `:now`, or how many milliseconds this board still waits. A clock that was
+  # set back does not make that longer than the longest wait there is.
+  defp wait_left(place, now_ms) do
+    case waits(place) do
+      {until, _wait} when until > now_ms and until - now_ms <= @longest_wait -> until - now_ms
+      _none_or_over -> :now
+    end
+  end
+
+  defp waits(place) do
+    case :ets.lookup(Cache.not_shown_table(), place) do
+      [{^place, until, wait}] -> {until, wait}
+      [] -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  # The results page does not show this board: how long it waits now.
+  defp wait_for_page({_tournament_id, round, board_no} = place, now_ms) do
+    wait =
+      case waits(place) do
+        {_until, before} ->
+          min(before * 2, @longest_wait)
+
+        nil ->
+          Log.add(:warn, "outbox.not_shown", %{}, %{round: round, board_no: board_no})
+          @first_wait
+      end
+
+    remember(place, now_ms + wait, wait)
+    wait
+  end
+
+  defp remember(place, until, wait) do
+    :ets.insert(Cache.not_shown_table(), {place, until, wait})
+  rescue
+    ArgumentError -> false
+  end
+
+  # The server took something for this board, or judged it: it is shown.
+  defp shown(place) do
+    :ets.delete(Cache.not_shown_table(), place)
+  rescue
+    ArgumentError -> false
+  end
+
+  @doc """
+  Every board that waits for the results page is asked about again at once.
+  One that is still not shown waits on from where it was.
+  """
+  def forget_waits do
+    for {place, _until, wait} <- :ets.tab2list(Cache.not_shown_table()),
+        do: remember(place, 0, wait)
+
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
 
   # --- the sender --------------------------------------------------------------
 
