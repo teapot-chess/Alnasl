@@ -629,7 +629,7 @@ release carries the installer, the updater and the systemd units
 | `ALNASL_THEMES_DIR` | `<ALNASL_DATA>/themes` | Where theme packs are read from ([docs/theme-packs.md](docs/theme-packs.md)). Nothing is there unless somebody puts it there |
 | `ALNASL_UART` | on for Linux/macOS, off for Windows | `1` / `0`: build the serial library or not |
 | `ALNASL_NO_LOCAL_BOARDS` | (unset: a box with ports) | `true`: a server that reads no boards of its own and takes bridges only. Every page asks who is there, always, and accounts come by invitation |
-| `ALNASL_ADMIN_EMAILS` | (none) | Comma-separated addresses that are admins: every hall and the box itself. On the server they sign in with 02cloud before any account exists; optional on a box |
+| `ALNASL_ADMIN_EMAILS` | (none) | Comma-separated addresses that are admins: every hall and the box itself. On the server they sign in with 02cloud before any account exists; when 02cloud does not answer, `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'` prints a temporary password for `/log-in?with=password`. Optional on a box |
 | `ALNASL_SUPPORT_ADMINS` | (none: support off) | Comma-separated addresses that may read the diagnostics boxes send for support, on `/support`. Empty, the upload address refuses everything and `/support` is a 404. See [docs/support.md](docs/support.md) |
 | `OFFSITE_BACKUP_RECIPIENTS` | (unset: off-site backups off) | age public keys (`age1...`), comma-separated, that every off-site copy is encrypted to. See [Off-site backups](#off-site-backups) |
 | `OFFSITE_BACKUP_S3_ENDPOINT` | (none) | `https://` address of an S3-compatible service (path-style requests); plain `http` only for `localhost` |
@@ -639,7 +639,8 @@ release carries the installer, the updater and the systemd units
 | `OFFSITE_BACKUP_S3_REGION` | `us-east-1` | The region the requests are signed for |
 | `OFFSITE_BACKUP_S3_PREFIX` | `alnasl` | The "folder" in the bucket |
 | `OFFSITE_BACKUP_STALE_HOURS` | `36` | Hours without a successful copy before `/healthz` and the System page say `stale` |
-| `ALNASL_KEYCLOAK_CLIENT_SECRET` | (unset: no 02cloud button) | **Secret.** The client secret of the Keycloak client; set, the sign-in page offers "Sign in with 02cloud" |
+| `ALNASL_KEYCLOAK_CLIENT_SECRET` | (unset: no 02cloud) | **Secret.** The client secret of the Keycloak client; set, an address of `ALNASL_KEYCLOAK_DOMAINS` signs in with 02cloud |
+| `ALNASL_KEYCLOAK_DOMAINS` | `zerotwo.cloud` | The mail domains, comma-separated, whose addresses turn the sign-in page's button into "Sign in with 02cloud" |
 | `ALNASL_KEYCLOAK_URL` | `https://auth.zerotwo.cloud` | Keycloak's base address |
 | `ALNASL_KEYCLOAK_REALM` | `zerotwo` | The realm |
 | `ALNASL_KEYCLOAK_CLIENT_ID` | `alnasl` | The client |
