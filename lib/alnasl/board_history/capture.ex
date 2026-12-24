@@ -109,7 +109,9 @@ defmodule Alnasl.BoardHistory.Capture do
     |> Enum.chunk_by(fn {ply, _boards} -> unseen?(ply) end)
     |> Enum.any?(fn [{ply, {from, _}} | _] = run ->
       {_ply, {_, to}} = List.last(run)
-      unseen?(ply) and is_map_key(first_seen, to) and first_seen[to] < first_seen[from]
+      # Both have to be in the recording: a number is less than `nil`.
+      unseen?(ply) and is_map_key(first_seen, to) and is_map_key(first_seen, from) and
+        first_seen[to] < first_seen[from]
     end)
   end
 
