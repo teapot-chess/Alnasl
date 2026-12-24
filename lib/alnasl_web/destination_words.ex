@@ -82,11 +82,31 @@ defmodule AlnaslWeb.DestinationWords do
   def waiting_why(:no_page), do: gettext("no results page for this tournament yet")
   def waiting_why(:sending), do: gettext("sending")
 
+  def waiting_why({:not_shown, places}),
+    do:
+      gettext(
+        "not on the results page: %{boards}. These moves go once the page shows them; the other boards go on.",
+        boards: places(places)
+      )
+
   def waiting_why({:blocked, reason}),
     do: gettext("refused: %{why}", why: error(reason))
 
   def waiting_why({:offline, reason}),
     do: gettext("offline: %{why}", why: error(reason))
+
+  # A round that is not published yet is a hall full of them: then the number.
+  defp places(places) when length(places) > 12,
+    do: gettext("%{n} boards", n: length(places))
+
+  defp places(places) do
+    places
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.sort()
+    |> Enum.map_join("; ", fn {round, boards} ->
+      gettext("round %{round}, board %{boards}", round: round, boards: Enum.join(boards, ", "))
+    end)
+  end
 
   @doc "Why a destination is not sending."
   def error({:lichess, 401, _message}),

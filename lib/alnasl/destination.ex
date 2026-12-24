@@ -92,6 +92,14 @@ defmodule Alnasl.Destination do
   """
   @callback coalesce_ms() :: non_neg_integer()
 
+  @doc """
+  "Send now", or a change of the settings: whatever the destination itself
+  was waiting out is to be tried at once. Only for one that keeps such waits.
+  """
+  @callback forget_waits() :: :ok
+
+  @optional_callbacks forget_waits: 0
+
   @doc "Is it on before the arbiter has said anything?"
   @callback default_enabled?() :: boolean()
 

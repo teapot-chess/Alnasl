@@ -151,6 +151,7 @@ defmodule Alnasl.Destination.Sender do
   # The pauses are over; what they were about is still said until it is
   # answered, and a pause that comes again is as long as it had become.
   defp forget_pauses(s) do
+    if function_exported?(s.destination, :forget_waits, 0), do: s.destination.forget_waits()
     %{s | pauses: Map.new(s.pauses, fn {id, pause} -> {id, %{pause | until: nil}} end)}
   end
 

@@ -167,8 +167,9 @@ defmodule Alnasl.Contracts.PublishTest do
       answer(409, Contract.example(:publish, "error.response.board-not-published"))
       play(new_game(), ~w(e4 e5))
 
-      assert {:retry, {:http, 409, "board_not_published"}, nil} = Outbox.drain()
-      assert {:retry, _, _} = Outbox.drain()
+      # That board waits, a second and then longer; the queue is not stopped.
+      assert {:delay, 1_000} = Outbox.drain()
+      assert {:delay, 2_000} = Outbox.drain()
       assert Outbox.counts() == %{"pending" => 1, "superseded" => 1}
       # Not mistaken for a conflict: nothing was queued again as a replacement.
       refute Repo.exists?(from e in Entry, where: e.replace)
