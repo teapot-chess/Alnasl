@@ -261,13 +261,17 @@ defmodule AlnaslWeb.FairPlaySharingTest do
 
       render_upload(pgn, "blitz.pgn")
 
-      view
-      |> form("#fair-play-pgn-form", pgn: %{tournament_id: "", name: ""})
-      |> render_submit()
+      # The games are played through beside the page, which answers at once.
+      # What it answered is looked at, not the page: one game is read in no
+      # time, and then the page is already somewhere else.
+      answer =
+        view
+        |> form("#fair-play-pgn-form", pgn: %{tournament_id: "", name: ""})
+        |> render_submit()
+        |> LazyHTML.from_fragment()
 
-      # The games are played through beside the page, which goes on answering.
-      assert has_element?(view, "#fair-play-pgn-reading")
-      assert has_element?(view, "#fair-play-pgn-submit[disabled]")
+      assert Enum.count(LazyHTML.query(answer, "#fair-play-pgn-reading")) == 1
+      assert Enum.count(LazyHTML.query(answer, "#fair-play-pgn-submit[disabled]")) == 1
       send(view.pid, {:pgn_progress, 10, 20})
       {path, _flash} = assert_redirect(view, 5_000)
       upload = Repo.one!(Alnasl.FairPlay.Upload)
