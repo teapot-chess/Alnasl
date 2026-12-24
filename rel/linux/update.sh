@@ -120,6 +120,38 @@ refresh_tools() {
     return 0
 }
 
+# The database as the old version left it, before the new one makes of it
+# what it will. Small (no captures), and kept: nothing here tidies up after
+# the arbiter's data.
+#
+# This runs as root inside a folder the service user owns, so it follows no
+# link there: a file or a backups folder that is one is left alone (with a
+# word), not copied from or into.
+keep_database() {
+    [ -e "$DATA_DIR/alnasl.db" ] || return 0
+
+    if [ -L "$DATA_DIR/alnasl.db" ] || [ ! -f "$DATA_DIR/alnasl.db" ]; then
+        say "$DATA_DIR/alnasl.db is not a plain file; it is not copied"
+        return 0
+    fi
+
+    if [ -L "$DATA_DIR/backups" ] || { [ -e "$DATA_DIR/backups" ] && [ ! -d "$DATA_DIR/backups" ]; }; then
+        say "$DATA_DIR/backups is not a plain folder; the database is not copied"
+        return 0
+    fi
+
+    keep="$DATA_DIR/backups/before-$1-$(date -u +%Y%m%dT%H%M%SZ)"
+    mkdir -p "$keep"
+    for file in "$DATA_DIR"/alnasl.db*; do
+        if [ -f "$file" ] && [ ! -L "$file" ]; then
+            cp -p --no-dereference "$file" "$keep"/ 2>/dev/null || true
+        fi
+    done
+    owner=$(stat -c '%U:%G' "$DATA_DIR")
+    chown -R -h "$owner" "$DATA_DIR/backups"
+    say "the database as it was is in $keep"
+}
+
 main() {
     from=""
     wanted=""
@@ -214,18 +246,7 @@ main() {
 
     if [ "$restart" = 1 ]; then
         systemctl stop "$SERVICE" || true
-
-        # The database as the old version left it, before the new one makes
-        # of it what it will. Small (no captures), and kept: nothing here
-        # tidies up after the arbiter's data.
-        if [ -f "$DATA_DIR/alnasl.db" ]; then
-            keep="$DATA_DIR/backups/before-$new-$(date -u +%Y%m%dT%H%M%SZ)"
-            mkdir -p "$keep"
-            cp -p "$DATA_DIR"/alnasl.db* "$keep"/ 2>/dev/null || true
-            owner=$(stat -c '%U:%G' "$DATA_DIR")
-            chown -R "$owner" "$DATA_DIR/backups"
-            say "the database as it was is in $keep"
-        fi
+        keep_database "$new"
     fi
 
     point_current_at "$new"
