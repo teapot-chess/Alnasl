@@ -80,17 +80,17 @@ defmodule Alnasl.CaptureRecoveryTest do
     lines = first ++ [%{cfg | "t" => end_t + 1_000}] ++ before ++ [there]
     CaptureFixtures.write_lines(root, 11, lines, "20261123-140000.jsonl")
 
-    assert {:error, :only_guessed} = Capture.recover(11, root: root, target: board, known: sans)
+    assert {:error, :goes_back} = Capture.recover(11, root: root, target: board)
   end
 
-  test "a game that went on is taken with what the box had of it", %{root: root} do
-    sans = CaptureFixtures.game(30)
-    CaptureFixtures.write(root, 12, sans)
+  test "a reading missed on the way does not cost the game", %{root: root} do
+    sans = CaptureFixtures.game(40)
+    missed = Position.to_text(CaptureFixtures.board_after(Enum.take(sans, 30)))
+    lines = Enum.reject(CaptureFixtures.lines(sans), &(&1["b"] == missed))
+    CaptureFixtures.write_lines(root, 13, lines, "20261123-140000.jsonl")
     target = CaptureFixtures.board_after(sans)
 
-    for known <- [[], Enum.take(sans, 20), sans] do
-      assert {:ok, ^sans} = Capture.recover(12, root: root, target: target, known: known)
-    end
+    assert {:ok, ^sans} = Capture.recover(13, root: root, target: target)
   end
 
   test "nothing without captures, or without a starting position in them", %{root: root} do
