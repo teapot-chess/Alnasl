@@ -1854,6 +1854,28 @@ code,
   font: inherit;
 }
 
+/* Signing in with 02cloud: the button says so, and the password rests. */
+.when-cloud,
+.is-cloud .unless-cloud {
+  display: none;
+}
+
+.is-cloud .when-cloud {
+  display: inline;
+}
+
+.field:has(input[type="password"]) {
+  transition: opacity 0.2s ease;
+}
+
+.is-cloud .field:has(input[type="password"]) {
+  opacity: 0.45;
+}
+
+.is-cloud input[type="password"] {
+  cursor: not-allowed;
+}
+
 .field textarea {
   min-height: 6rem;
   font-family: var(--mono);
@@ -2678,6 +2700,934 @@ td .mini {
 
 .door .panel {
   width: min(24rem, 100%);
+}
+
+/* The sign-in page of the web edition: the form on the left, the hall on the
+ * right (AlnaslWeb.LoginScene). */
+.door-wide {
+  display: grid;
+  grid-template-columns: minmax(25rem, 31vw) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  place-items: stretch;
+  height: 100vh;
+  min-height: 35rem;
+  padding: 0;
+}
+
+.door-wide .door-brand {
+  grid-area: 1 / 1;
+  z-index: 1;
+  margin: 0;
+  padding: 2rem 2.5rem 0;
+}
+
+.door-wide .door-brand svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.door-wide .panel {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  width: auto;
+  padding: 5.5rem 2.5rem 3rem;
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: auto;
+}
+
+.door-wide .panel > * {
+  width: min(24rem, 100%);
+}
+
+.door-wide .panel > header {
+  padding: 0;
+  border: 0;
+}
+
+.door-wide .panel > header h2 {
+  font-size: 2rem;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+}
+
+.door-wide .panel > .body {
+  padding: 0.6rem 0 0;
+}
+
+.door-wide .stack {
+  gap: 1.1rem;
+}
+
+.door-wide .note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.door-wide .field {
+  gap: 0.45rem;
+}
+
+.door-wide .field input {
+  min-height: 3rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 1rem;
+}
+
+.door-wide .btn {
+  width: 100%;
+  min-height: 3rem;
+  font-size: 0.9375rem;
+}
+
+.door-beside {
+  position: relative;
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 2.5rem 0 3.5rem;
+  overflow: hidden;
+}
+
+.door-title {
+  max-width: 14em;
+  font-size: clamp(2rem, min(4.1vw, 6.6vh), 4.25rem);
+  line-height: 1.04;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.door-sub {
+  max-width: 62ch;
+  margin: 0.85rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+
+/* The sentence shows where there is height to spare. Elsewhere the hall has the
+ * room, and the sentence is there for who cannot see the hall. */
+@media (max-width: 900px), (max-height: 839px) {
+  .door-sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The hall. Everything in it is measured in em, and the em follows the room
+ * there is: one picture that grows and shrinks as a whole. 58 em is its width,
+ * 38 the height that must be seen; a taller window shows more of the table and
+ * of the phones. */
+.lh {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: clamp(1.1rem, 3.4vh, 2.25rem);
+  container-type: size;
+  user-select: none;
+}
+
+.lh-stage {
+  position: absolute;
+  inset: 0;
+  font-size: min(1.72cqw, 2.63cqh);
+  white-space: nowrap;
+}
+
+.lh-stage :is(ol, p) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lh-stage :is(i, em) {
+  font-style: normal;
+}
+
+.lh .board {
+  border-radius: 0;
+}
+
+/* What moves for longer than a glance can be stopped (WCAG 2.2.2). The button
+ * is there for the keyboard and for screen readers, and shows itself when Tab
+ * gets to it, like the skip link. */
+.lh-pause {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.lh-pause:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lh-pause[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The pages of a screen lie on top of each other, the one that is on in sight. */
+.lh-pages {
+  position: relative;
+  overflow: hidden;
+}
+
+.lh-pages > * {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.lh-pages > .is-on {
+  visibility: visible;
+}
+
+/* A player's line: a disc of the colour, the name, the clock. */
+.lh-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.lh .dot {
+  width: 0.72em;
+  height: 0.72em;
+  border-width: 0.09em;
+}
+
+.lh-seat b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* The clock: a box of digits, as OpenResults draws it. The one that runs is
+ * filled. */
+.lh-seat span {
+  padding: 0 0.4em;
+  border: 1px solid var(--quiet);
+  border-radius: 0.32em;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.lh-seat.is-running span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* The game is over: the score stands where the clock was. */
+.lh-seat.is-score span {
+  border-color: transparent;
+  background: none;
+  color: var(--quiet);
+  font-family: var(--font);
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.lh-seat.is-won span {
+  color: var(--ink);
+}
+
+/* The big screen: always dark, as a screen in a hall is. */
+.lh-tv {
+  position: absolute;
+  inset: 0.5em auto auto 0.5em;
+  width: 43em;
+  height: 16.2em;
+  padding: 0.9em 0 0;
+  color: #ffffff;
+  background: #10151b;
+  border-radius: 0.9em;
+  box-shadow:
+    0 0 0 0.5em #05070a,
+    0 0 0 0.57em color-mix(in srgb, var(--accent) 30%, #05070a),
+    0 2.4em 5em -1.4em color-mix(in srgb, var(--accent) 45%, rgba(0, 0, 0, 0.55));
+}
+
+.lh-tv header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 1.6em;
+}
+
+.lh-tv header strong {
+  font-size: 1.9em;
+  line-height: 1.2;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--accent) 45%, #ffffff);
+}
+
+.lh-tv header span {
+  font-weight: 600;
+  color: #eef1f6;
+}
+
+.lh-tv .lh-pages {
+  height: 12.4em;
+  margin-top: 0.35em;
+  mask-image: linear-gradient(90deg, transparent, #000 1.6em, #000 calc(100% - 1.6em), transparent);
+}
+
+.lh-tv ol {
+  display: grid;
+  grid-template-columns: repeat(4, 9em);
+  justify-content: space-between;
+  align-content: start;
+  padding: 0 1.6em;
+}
+
+.lh-tv .lh-seat {
+  height: 1.7em;
+  gap: 0.35em;
+}
+
+.lh-tv .lh-seat > * {
+  font-size: 0.93em;
+}
+
+.lh-tv .lh-seat .dot {
+  font-size: 0.85em;
+}
+
+.lh-tv .lh-seat span {
+  border-color: #667385;
+  background: none;
+  color: #e3e8ef;
+}
+
+.lh-tv .is-running span {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 45%, #ffffff);
+  color: #10151b;
+}
+
+.lh-tv .is-score span {
+  border-color: transparent;
+  color: #aab4c2;
+}
+
+.lh-tv .is-won span {
+  color: #ffffff;
+}
+
+.lh-tv .dot.black {
+  border-color: #9aa5b5;
+}
+
+.lh-tv .dot.white {
+  border-color: #ffffff;
+}
+
+/* The accent's hue at a fixed lightness reads on the dark screen in every
+ * theme; the plain mixes above are for browsers without relative colours. */
+@supports (color: oklch(from white 0.5 0 h)) {
+  .lh-tv header strong {
+    color: oklch(from var(--accent) 0.86 min(c, 0.13) h);
+  }
+
+  .lh-tv .is-running span {
+    background: oklch(from var(--accent) 0.86 min(c, 0.13) h);
+  }
+}
+
+/* The table at the first board: a cloth in the theme's own colour, on it the
+ * wooden board, and beside it the players with their clocks. */
+.lh-table {
+  position: absolute;
+  left: 0.9em;
+  top: 18.6em;
+  bottom: -1px;
+  width: 28.2em;
+  display: flex;
+  gap: 1em;
+  padding: 1em 0.9em 0 1em;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--rule));
+  border-bottom: 0;
+  border-radius: 1.1em 1.1em 0 0;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) 15%, var(--panel)),
+    color-mix(in srgb, var(--accent) 24%, var(--sunken))
+  );
+  box-shadow: 0 1.4em 3.6em -0.8em rgba(0, 0, 0, 0.4);
+}
+
+.lh-wood {
+  position: relative;
+  flex: none;
+  width: 16.6em;
+  height: 16.6em;
+  padding: 1em;
+  border-radius: 0.35em;
+  background:
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.1) 0 0.05em, transparent 0.05em 0.42em),
+    linear-gradient(135deg, #6d452b, #49291a 55%, #5d3823);
+  box-shadow:
+    inset 0 0.08em 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.06em rgba(0, 0, 0, 0.35),
+    0 0.18em 0 #2f1a10,
+    0 0.9em 1.6em -0.3em rgba(0, 0, 0, 0.55);
+}
+
+.lh-wood .board {
+  background: #a5703f;
+  overflow: visible;
+}
+
+.lh-wood .d {
+  fill: #a5703f;
+}
+
+.lh-wood .l {
+  fill: #ecd3a8;
+}
+
+.lh-wood .mark {
+  display: none;
+}
+
+.lh-wood [data-pieces] {
+  filter: drop-shadow(0 0.05px 0.05px rgba(30, 14, 4, 0.55));
+}
+
+.lh-files,
+.lh-ranks {
+  position: absolute;
+  display: flex;
+  color: #e9cfa8;
+  font-size: 0.6em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.lh-stage .lh-files {
+  inset: auto 1.667em 0.5em;
+}
+
+.lh-stage .lh-ranks {
+  inset: 1.667em auto 1.667em 0.45em;
+  width: 0.8em;
+  flex-direction: column;
+}
+
+.lh-files li,
+.lh-ranks li {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.lh-beside {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 16.6em;
+}
+
+.lh-beside .lh-seat {
+  flex-wrap: wrap;
+  gap: 0.45em 0.5em;
+  padding: 0.6em 0.65em 0.65em;
+  border: 1px solid var(--rule);
+  border-radius: 0.65em;
+  background: var(--panel);
+  box-shadow: 0 0.7em 1.2em -0.5em rgba(0, 0, 0, 0.4);
+  transition: border-color 0.2s ease;
+}
+
+.lh-beside .is-running {
+  border-color: var(--accent);
+}
+
+.lh-beside .lh-seat span {
+  flex: 1 0 100%;
+  border-width: 0.09em;
+  border-radius: 0.28em;
+  font-size: 1.6em;
+  line-height: 1.4;
+}
+
+/* What was taken stands beside the board: White's pieces, then Black's. */
+.lh-taken {
+  display: grid;
+  gap: 0.35em;
+  padding-left: 0.1em;
+}
+
+.lh-taken p {
+  display: flex;
+  height: 1.75em;
+}
+
+.lh-taken svg {
+  flex: none;
+  width: 1.75em;
+  height: 1.75em;
+  margin-right: -0.66em;
+  overflow: visible;
+  filter: drop-shadow(0 0.08em 0.08em rgba(10, 14, 24, 0.45));
+}
+
+/* The phones: a metal frame, and glass. */
+.lh-phone {
+  position: absolute;
+  width: 13.9em;
+  height: 27.2em;
+  padding: 0.42em;
+  border-radius: 2.5em;
+  background: linear-gradient(135deg, #8b8f92, #2c2f31 14%, #0d0e0f 48%, #2c2f31 86%, #75797c);
+  box-shadow:
+    inset 0 0 0 0.09em rgba(255, 255, 255, 0.16),
+    0 0 0 0.06em rgba(0, 0, 0, 0.55),
+    0 0.5em 1.2em -0.3em rgba(0, 0, 0, 0.35),
+    0 2.2em 4.4em -1em rgba(0, 0, 0, 0.55);
+}
+
+.lh-phone::before,
+.lh-phone::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 6.2em;
+  right: -0.17em;
+  width: 0.4em;
+  height: 3.2em;
+  border-radius: 0.2em;
+  background: #4a4d50;
+}
+
+.lh-phone::after {
+  top: 5em;
+  right: auto;
+  left: -0.17em;
+  height: 4.6em;
+}
+
+.lh-screen {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2.1em;
+  overflow: hidden;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel) 11em);
+  box-shadow: 0 0 0 0.12em #000000;
+}
+
+.lh-screen::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.4em;
+  width: 4.4em;
+  height: 0.26em;
+  margin-left: -2.2em;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
+.lh-status {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.3em;
+}
+
+.lh-stage .lh-status {
+  padding: 0.35em 1.35em 0;
+}
+
+.lh-status b {
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.lh-status i {
+  position: absolute;
+  left: 50%;
+  top: 0.5em;
+  width: 3.7em;
+  height: 1.1em;
+  margin-left: -1.85em;
+  border-radius: 1em;
+  background: #000000;
+}
+
+.lh-status span {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.lh-status svg {
+  height: 0.62em;
+  width: auto;
+  fill: currentColor;
+}
+
+.lh-status .lh-cell {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.5;
+}
+
+.lh-screen header {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4em;
+  height: 2.15em;
+  padding: 0.1em 0.85em 0;
+}
+
+.lh-screen header strong {
+  font-size: 1.35em;
+  line-height: 1.3;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+}
+
+.lh-screen header span {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--quiet);
+}
+
+.lh-screen .lh-pages {
+  flex: 1;
+}
+
+/* The arbiter's phone: every board, and what it asks. */
+.lh-arbiter {
+  left: 44.1em;
+  top: 5.2em;
+}
+
+.lh-arbiter ol {
+  padding: 0 0.55em;
+}
+
+.lh-arbiter li {
+  display: grid;
+  grid-template-columns: 1.3em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35em;
+  height: 2.46em;
+  padding: 0 0.3em;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  transition: background-color 0.3s ease;
+}
+
+.lh-arbiter li:first-child {
+  border-top-color: transparent;
+}
+
+.lh-arbiter li > b {
+  font-weight: 750;
+}
+
+.lh-arbiter p span {
+  display: block;
+  font-size: 0.8em;
+  line-height: 1.22;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lh-arbiter em {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0 0.5em;
+  border-radius: 0.45em;
+  font-size: 0.82em;
+  line-height: 1.75;
+  font-weight: 700;
+}
+
+/* A shape of its own for every state, beside the word. */
+.lh-arbiter em::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  background: currentColor;
+}
+
+.lh-arbiter [data-state="live"] em {
+  color: var(--ok);
+}
+
+.lh-arbiter [data-state="live"] em::before {
+  border-radius: 50%;
+}
+
+.lh-arbiter [data-state="look"] {
+  background: var(--warn-bg);
+}
+
+.lh-arbiter [data-state="look"] em {
+  padding: 0;
+  color: var(--warn);
+}
+
+.lh-arbiter [data-state="look"] em::before {
+  width: 0.8em;
+  height: 0.72em;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.lh-arbiter [data-state="ask"] em {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.lh-arbiter [data-state="ask"] em::before {
+  display: none;
+}
+
+.lh-arbiter [data-state="done"] em {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--quiet) 16%, var(--panel));
+}
+
+.lh-arbiter [data-state="done"] em::before {
+  width: 0.75em;
+  height: 0.75em;
+  clip-path: polygon(8% 52%, 24% 38%, 41% 58%, 78% 12%, 94% 26%, 43% 88%);
+}
+
+/* The phone of somebody who follows the first board. */
+.lh-watch {
+  left: 29.6em;
+  top: 16.4em;
+}
+
+.lh-watch .lh-seat {
+  height: 1.9em;
+  padding: 0 0.5em 0 0.85em;
+}
+
+/* The last moves, from the bottom up. */
+.lh-moves {
+  position: relative;
+  height: 3.4em;
+  overflow: hidden;
+}
+
+.lh-moves ol {
+  position: absolute;
+  inset: auto 0.85em 0;
+  min-height: 100%;
+}
+
+.lh-moves li {
+  display: grid;
+  grid-template-columns: 2.1em 1fr 1fr;
+  align-items: center;
+  height: 1.75em;
+  font-size: 0.92em;
+  font-weight: 600;
+}
+
+.lh-moves i {
+  color: var(--quiet);
+}
+
+.lh-moves b {
+  justify-self: start;
+  padding: 0 0.4em;
+  margin-left: -0.4em;
+  line-height: 1.45;
+  border-radius: 0.3em;
+  font-weight: 600;
+}
+
+.lh-moves li:last-child b:last-child {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lh * {
+    transition: none;
+  }
+
+  .lh-pause {
+    display: none;
+  }
+}
+
+/* Phones: the first board alone, over the form. The heading stays for screen
+ * readers. */
+@media (max-width: 900px) {
+  .door-wide {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .door-wide .door-brand {
+    order: -2;
+    padding: 1rem 1.25rem 0.9rem;
+  }
+
+  .door-wide .panel {
+    flex: 1;
+    align-content: start;
+    padding: 1.6rem 1.25rem 2rem;
+    border-width: 1px 0 0;
+    overflow: visible;
+  }
+
+  .door-wide .panel > header h2 {
+    font-size: 1.6rem;
+  }
+
+  .door-beside {
+    order: -1;
+    padding: 0 1.25rem 1.25rem;
+  }
+
+  .door-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lh {
+    --board: min(11rem, 43vw);
+    flex: none;
+    height: var(--board);
+    margin: 0;
+    container-type: normal;
+  }
+
+  .lh-stage {
+    position: static;
+    height: 100%;
+    font-size: min(1rem, 4.1vw);
+  }
+
+  .lh-tv,
+  .lh-table,
+  .lh-arbiter,
+  .lh-status,
+  .lh-phone::before,
+  .lh-phone::after,
+  .lh-screen::after {
+    display: none;
+  }
+
+  .lh-watch {
+    position: static;
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .lh-screen {
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .lh-game {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / var(--board) minmax(0, 1fr);
+    column-gap: 0.9em;
+  }
+
+  .lh-game .board {
+    grid-area: 1 / 1 / 5 / 2;
+    border-radius: 0.3rem;
+  }
+
+  .lh-game > header {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+
+  .lh-game [data-side="black"] {
+    grid-area: 2 / 2;
+  }
+
+  .lh-moves {
+    grid-area: 3 / 2;
+    align-self: center;
+    height: 3.22em;
+  }
+
+  .lh-game [data-side="white"] {
+    grid-area: 4 / 2;
+  }
+
+  .lh-watch .lh-seat {
+    padding: 0;
+  }
+
+  .lh-stage .lh-moves ol {
+    inset-inline: 0;
+  }
+}
+
+/* A phone on its side: the form is what there is room for. */
+@media (max-width: 900px) and (max-height: 600px) {
+  .door-beside {
+    display: none;
+  }
 }
 
 /* --- which board is which --------------------------------------------------- */

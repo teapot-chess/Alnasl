@@ -186,6 +186,13 @@ if keycloak_secret = System.get_env("ALNASL_KEYCLOAK_CLIENT_SECRET") do
     issuer: "#{keycloak_url}/realms/#{realm}",
     client_id: System.get_env("ALNASL_KEYCLOAK_CLIENT_ID") || "alnasl",
     client_secret: keycloak_secret,
+    # The mail domains whose addresses sign in there: typing one turns the
+    # sign-in page's button into "Sign in with 02cloud".
+    domains:
+      (System.get_env("ALNASL_KEYCLOAK_DOMAINS") || "zerotwo.cloud")
+      |> String.split(",", trim: true)
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+      |> Enum.reject(&(&1 == "")),
     # Unset: built from the address the browser used, so a box in a hall
     # and the server need nothing more.
     redirect_uri: System.get_env("ALNASL_KEYCLOAK_REDIRECT_URI")
