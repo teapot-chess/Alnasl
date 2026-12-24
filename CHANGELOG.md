@@ -49,6 +49,7 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 - [Feature] **The board debug log says which move each line belongs to**: "after 4.d3", numbered as in the PGN. In the copied text too.
 - [Fix] **The board debug log keeps its place.** Clear the search and the line it found is still where it was, with what happened around it. It used to go back to the newest line, which is the one place you had not been looking. New lines no longer push a scrolled list along either.
 - [Fix] **A board that was switched off before it had a game has its page back.** It gave an error instead.
+- [Fix] **A board that starts again in the middle of a game no longer falls over its own last move.** A move that was saved without a time made it trip when the board was put back to the position before it.
 
 ### Arbiters
 

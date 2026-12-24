@@ -385,8 +385,9 @@ the board was itself again. The readings are a test
 
 The simulator has the fault (`phantom: {ply, plies}`, a ninth pawn), and the
 bench three suites, three passes of 69 games. Before is `phantoms: false`.
-No other suite loses a game to it, and in none of them is a real piece
-called a phantom.
+No other suite loses a game to it. In 6,348 games without the fault a real
+piece was called a phantom in one, a bullet game that had already lost its
+way.
 
 | suite | | exact | rec ok | rec WRONG | guess ok | guess WRONG | alarm | silent |
 |---|---|---|---|---|---|---|---|---|

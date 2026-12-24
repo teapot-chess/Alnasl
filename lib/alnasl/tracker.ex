@@ -1156,12 +1156,14 @@ defmodule Alnasl.Tracker do
     arrived != [] and Enum.all?(arrived, &match?({^mover, _kind}, &1))
   end
 
-  # Did the last move stand `stood_ms` before the board changed again?
+  # Did the last move stand `stood_ms` before the board changed again? One
+  # taken from the database without a time stood through a restart.
   defp stood?(tr) do
     count = length(tr.plies)
     last = List.last(tr.plies)
 
     case tr.left do
+      _any when not is_integer(last.at) -> true
       {^count, since} when since >= last.at -> since - last.at >= tr.opts.stood_ms
       _other -> tr.at - last.at >= tr.opts.stood_ms
     end
