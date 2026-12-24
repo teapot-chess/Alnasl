@@ -48,12 +48,14 @@ COPY --from=build --chown=989:989 /build/app/_build/prod/rel/alnasl /app
 # Read-only root file system: the release keeps its scratch files in /tmp.
 # The server has 400 MB for Alnasl: libraries are loaded when they are used,
 # not all at the start, and a process gives back what it no longer needs
-# after 5 small collections, not after 65,535.
+# after 5 small collections, not after 65,535. Its one core is shared with
+# other programs: a thread with nothing to do sleeps, it does not spin.
 ENV LANG=C.UTF-8 \
     HOME=/tmp \
     RELEASE_TMP=/tmp \
     RELEASE_MODE=interactive \
     ERL_FULLSWEEP_AFTER=5 \
+    ERL_AFLAGS="+sbwt none +sbwtdcpu none +sbwtdio none" \
     PHX_SERVER=true \
     PORT=4006
 

@@ -144,7 +144,8 @@ defmodule AlnaslWeb.GameLive do
 
     view =
       if snap do
-        {line, fens} = line(snap.plies, snap[:start_fen])
+        played = {snap[:start_fen], Enum.map(snap.plies, & &1.san)}
+        {line, fens} = line(played, socket.assigns[:view])
         certain = snap[:certain] || fen_text(snap[:fen])
         raw = snap[:raw]
         diff = if raw && certain && raw != certain, do: diff(raw, certain), else: []
@@ -160,6 +161,7 @@ defmodule AlnaslWeb.GameLive do
           white: snap[:white] || pairing[:white],
           black: snap[:black] || pairing[:black],
           rows: rows(snap.plies, snap[:start_fen]),
+          played: played,
           line: line,
           fens: fens
         }
@@ -232,10 +234,16 @@ defmodule AlnaslWeb.GameLive do
   # component draws: `[{position_text, last_move_squares}]` - and beside it
   # the same positions as FEN, which a move tapped on the board is played
   # in. Both empty when the moves do not replay (they always should).
-  defp line(plies, start_fen) do
+  #
+  # The page is loaded again every second a clock runs, and playing a whole
+  # game through is by far the most work in it: only when the moves are
+  # other ones than those of the view it has (`played`).
+  defp line(played, %{played: played, line: line, fens: fens}), do: {line, fens}
+
+  defp line({start_fen, sans}, _view) do
     start = start_fen || Chess.start_fen()
 
-    case Chess.replay(start, Enum.map(plies, & &1.san)) do
+    case Chess.replay(start, sans) do
       {:ok, replayed} ->
         {line, _fen} =
           Enum.map_reduce(replayed, start, fn ply, before ->
