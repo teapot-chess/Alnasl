@@ -18,11 +18,31 @@ defmodule Alnasl.Keycloak do
   @authorize_path "/protocol/openid-connect/auth"
   @userinfo_path "/protocol/openid-connect/userinfo"
 
-  @doc "Is it set up (a client secret given)? The button shows only then."
+  @doc "Is it set up (a client secret given)? 02cloud is offered only then."
   def configured? do
     opts = Application.get_env(:alnasl, :keycloak, [])
     is_binary(opts[:client_id]) and is_binary(opts[:client_secret])
   end
+
+  @doc """
+  The mail domains whose addresses sign in with 02cloud
+  (`ALNASL_KEYCLOAK_DOMAINS`). None where 02cloud is not set up.
+  """
+  @spec domains() :: [String.t()]
+  def domains do
+    if configured?(), do: Application.get_env(:alnasl, :keycloak, [])[:domains] || [], else: []
+  end
+
+  @doc "Is this an address of one of those domains? Not of a subdomain."
+  @spec address?(term()) :: boolean()
+  def address?(email) when is_binary(email) do
+    case String.split(email, "@") do
+      [_name, domain] -> domain |> String.trim() |> String.downcase() |> Kernel.in(domains())
+      _other -> false
+    end
+  end
+
+  def address?(_email), do: false
 
   @doc "Where to send the browser, with the `state` the callback must bring back."
   def authorize_url(state, redirect_uri) when is_binary(state) do

@@ -19,6 +19,12 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Signing in
+
+- [Change] **A new sign-in page for the web edition.** Beside the form stands a round of blitz chess as Alnasl shows it: a piece moves on the board in the hall and is on the big screen and on a phone at the same moment, and the arbiter's phone says which board needs a look and which result waits to be confirmed. The games are real ones, the players invented. On a phone the first board stands above the form, reduced motion keeps the picture still, and every theme has its own colours in it. A box in a hall keeps its plain sign-in page.
+- [Change] **One button to sign in, also with 02cloud.** An address of 02cloud's own domain (`ALNASL_KEYCLOAK_DOMAINS`, `zerotwo.cloud` unless set) turns "Sign in" into "Sign in with 02cloud" while it is typed, and needs no password here. The separate 02cloud button is gone; an invitation keeps its own.
+- [Feature] **A way in when 02cloud does not answer.** An address of its domain can sign in with a password too: the link under the button leads to a page that leaves 02cloud out. An admin who has no password gets a temporary one on the server itself, with `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'`. The command that was meant for this never worked: it asked a database it had not opened.
+
 ### Sending
 
 - [Fix] **One tournament's trouble no longer holds up the others.** A refused relay key or a withdrawn connect code stopped the live moves (and the reports to OpenPairings) of every tournament for 30 seconds at a time. The pause is that tournament's own now; only an unreachable server, or Lichess saying "too many requests", pauses the whole destination.

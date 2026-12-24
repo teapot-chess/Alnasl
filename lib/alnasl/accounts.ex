@@ -249,11 +249,35 @@ defmodule Alnasl.Accounts do
   end
 
   @doc """
-  For a server whose 02cloud sign-in is not set up yet: an account for an
-  address in `ALNASL_ADMIN_EMAILS`, with a temporary password, printed by
-  `bin/alnasl eval 'Alnasl.Accounts.admin_with_temporary_password("...")'`
-  on the server itself. Whoever can run that can read the database anyway.
+  The way in when 02cloud does not answer, or is not set up yet: run on the
+  server itself, beside the program or without it,
+
+      bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'
+
+  prints a temporary password for an address in `ALNASL_ADMIN_EMAILS`, whose
+  account is made if there is none. The sign-in page takes it at
+  `/log-in?with=password`. Whoever can run that can read the database anyway.
   """
+  def emergency(email) do
+    {:ok, answer, _started} =
+      Ecto.Migrator.with_repo(Repo, fn _repo -> admin_with_temporary_password(email) end,
+        pool_size: 1
+      )
+
+    case answer do
+      {:ok, password, _tokens} ->
+        IO.puts("""
+        Temporary password for #{email}: #{password}
+        Sign in with it on the page /log-in?with=password. It asks for a password of your own.
+        Every browser that was signed in as this account has to sign in again.
+        """)
+
+      {:error, :not_an_admin} ->
+        IO.puts("#{email} is not in ALNASL_ADMIN_EMAILS: nothing was changed.")
+    end
+  end
+
+  @doc "What `emergency/1` does: the account of an admin the deployment names, with a temporary password."
   def admin_with_temporary_password(email) do
     if declared_admin?(email) do
       user =

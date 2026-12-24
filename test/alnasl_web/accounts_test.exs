@@ -213,6 +213,101 @@ defmodule AlnaslWeb.AccountsTest do
       assert has_element?(view, "#hall-new-form")
     end
 
+    test "an address of 02cloud's domain signs in there, any other with its password", %{
+      conn: conn
+    } do
+      # Not set up: no word of it on the page, and no address goes there.
+      html = conn |> get(~p"/log-in") |> html_response(200)
+      refute html =~ "02cloud</span>"
+      refute html =~ "CloudAddress"
+      refute Alnasl.Keycloak.address?("someone@cloud.example.org")
+
+      keycloak_on()
+      doc = conn |> get(~p"/log-in") |> html_response(200) |> LazyHTML.from_document()
+      form = LazyHTML.query(doc, "#log-in-form[phx-hook='AlnaslWeb.SessionHTML.CloudAddress']")
+      assert LazyHTML.attribute(form, "data-domains") == ["cloud.example.org"]
+
+      assert form |> LazyHTML.query("#log-in-submit .when-cloud") |> LazyHTML.text() ==
+               "Sign in with 02cloud"
+
+      for address <- ["someone@cloud.example.org", " Someone@Cloud.Example.org "] do
+        to = post(conn, ~p"/log-in", %{"user" => %{"email" => address}})
+        assert redirected_to(to) == "/auth/keycloak"
+      end
+
+      for address <- [
+            "someone@example.org",
+            "someone@sub.cloud.example.org",
+            "cloud.example.org",
+            "a@b@cloud.example.org",
+            ""
+          ] do
+        to = post(conn, ~p"/log-in", %{"user" => %{"email" => address}})
+        assert redirected_to(to) == "/log-in", address
+      end
+
+      to = post(conn, ~p"/log-in", %{"user" => %{"email" => %{"a" => "b"}}})
+      assert redirected_to(to) == "/log-in"
+
+      # A page without its script sends the password along, and that still counts.
+      user = user_fixture("known@cloud.example.org")
+
+      to =
+        post(conn, ~p"/log-in", %{"user" => %{"email" => user.email, "password" => password()}})
+
+      assert redirected_to(to) == "/"
+      assert get_session(to, :user_token)
+    end
+
+    test "when 02cloud does not answer, an address of its domain types a password", %{conn: conn} do
+      # Not set up: nothing to leave out.
+      html = conn |> get(~p"/log-in?with=password") |> html_response(200)
+      refute html =~ "log-in-password-only"
+
+      keycloak_on()
+      html = conn |> get(~p"/log-in") |> html_response(200)
+      assert html =~ ~s(id="log-in-without-cloud")
+
+      html = conn |> get(~p"/log-in?with=password") |> html_response(200)
+      assert html =~ "log-in-password-only"
+      refute html =~ "CloudAddress"
+      refute html =~ "when-cloud"
+
+      user = user_fixture("known@cloud.example.org")
+      form = &%{"user" => %{"email" => user.email, "password" => &1}}
+
+      # A wrong password stays on this page, or the next try could not be typed.
+      wrong = post(conn, ~p"/log-in?with=password", form.("not this one, no"))
+      assert html_response(wrong, 401) =~ ~s(action="/log-in?with=password")
+
+      right = post(conn, ~p"/log-in?with=password", form.(password()))
+      assert redirected_to(right) == "/"
+      assert get_session(right, :user_token)
+    end
+
+    test "the server gives an admin without a password a temporary one", %{conn: conn} do
+      keycloak_on()
+      admin_emails(["admin@cloud.example.org"])
+      import ExUnit.CaptureIO
+
+      said = capture_io(fn -> Accounts.emergency("Admin@cloud.example.org") end)
+      [_, temporary] = Regex.run(~r/example\.org: (\S+)/, said)
+
+      signed_in =
+        post(conn, ~p"/log-in?with=password", %{
+          "user" => %{"email" => "admin@cloud.example.org", "password" => temporary}
+        })
+
+      # In, and asked for a password of its own first.
+      assert redirected_to(signed_in) == "/account"
+      assert Accounts.admin?(Accounts.get_user_by_email("admin@cloud.example.org"))
+
+      # Nobody else, and nobody new.
+      said = capture_io(fn -> Accounts.emergency("someone@cloud.example.org") end)
+      assert said =~ "not in ALNASL_ADMIN_EMAILS"
+      refute Accounts.get_user_by_email("someone@cloud.example.org")
+    end
+
     test "02cloud alone gets nobody else in", %{conn: conn} do
       admin_emails(["admin@example.org"])
       keycloak_on()

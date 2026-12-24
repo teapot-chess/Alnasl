@@ -89,7 +89,13 @@ Tien foute wachtwoorden in een kwartier, vanaf één adres of voor één account
 
 ### Met 02cloud {#sign-in-with-02cloud}
 
-Waar de uitrol het ingesteld heeft, heeft de aanmeldpagina een knop "Aanmelden met 02cloud". Hij meldt het account met hetzelfde geverifieerde adres aan en koppelt de twee de eerste keer. Hij maakt zelf geen account.
+Waar de uitrol het ingesteld heeft, verandert een adres van 02cloud zelf (`@zerotwo.cloud`) de knop in "Aanmelden met 02cloud" terwijl je het typt. Die meldt het account met hetzelfde geverifieerde adres aan en koppelt de twee de eerste keer. Hij maakt zelf geen account.
+
+### Als 02cloud niet antwoordt {#without-02cloud}
+
+Typ je adres, en onder de knop staat "Antwoordt 02cloud niet? Meld je aan met een wachtwoord". Op die pagina meldt elk adres zich aan met zijn wachtwoord. Heeft je account er geen, dan geeft een beheerder je een tijdelijk op het tabblad **Mensen**.
+
+Een beheerder die er zelf ook niet in kan, laat de server er een afdrukken, op de server zelf: `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'`. Dat werkt alleen voor de adressen in `ALNASL_ADMIN_EMAILS`, en meldt dat account overal elders af.
 
 ### Telefoons: de QR-code {#phone-sign-in}
 
