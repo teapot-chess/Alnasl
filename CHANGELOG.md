@@ -21,7 +21,7 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ### Moves from the hall
 
-- [Fix] **Moves a bridge sends twice are not played twice.** After a restart a bridge sends again whatever it is not sure was taken. Alnasl then looked in its own recording for the moves it seemed to have missed, found the same readings there twice, and could take the way back to the earlier position for moves: a game that had ended at 5...Be7 went on with 6.Bb5 Na7. When the recording begins with the game Alnasl already has, moves after it now only count if the board showed them.
+- [Fix] **Moves a bridge sends twice are not played twice.** After a restart a bridge sends again whatever it is not sure was taken. Alnasl then looked in its own recording for the moves it seemed to have missed, found the same readings there twice, and could take the way back to the earlier position for moves: a game that had ended at 5...Be7 went on with 6.Bb5 Na7. A recording that goes back to an earlier position is no longer read as a game that went on.
 
 ## [0.38.0] - 2026-12-24
 

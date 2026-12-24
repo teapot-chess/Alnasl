@@ -905,7 +905,6 @@ defmodule Alnasl.BoardServer do
         target: state.seen,
         flipped?: state.board.flipped,
         tracker: Settings.tracker_opts(),
-        known: if(state.game.start_fen == nil, do: Games.sans(state.game)),
         earlier: &Games.earlier_in(state.game, &1, &2)
       )
 
