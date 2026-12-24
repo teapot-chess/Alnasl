@@ -19,6 +19,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-24
+
 ### Security
 
 - [Security] **Built with Erlang/OTP 29.2.1.** Until now 29.0.5, whose TLS client could be made to accept a server that shows no certificate (CVE-2026-89422, critical, fixed in 29.1.1): somebody on the same network could pose as the results site, OpenPairings or Lichess and read the keys sent there. This goes for the Windows, Mac and Linux builds and the server image, which also moves to Elixir 1.20.5 and a newer Debian 12.
