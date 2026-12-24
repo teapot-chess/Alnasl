@@ -72,6 +72,7 @@ defmodule Alnasl.LightTest do
             Boards.create(%{
               name: "B#{n}",
               driver: "simulator",
+              enabled: false,
               tournament_id: own.id,
               round: 1,
               table_no: n,
