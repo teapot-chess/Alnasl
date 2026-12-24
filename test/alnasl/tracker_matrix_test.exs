@@ -43,6 +43,8 @@ defmodule Alnasl.TrackerMatrixTest do
     reads as a piece lifted, which a hand does too, so only a square a
     piece was seen to leave while it read empty is ever found out; the
     rest is what the box makes of a piece that vanished. Nothing silent.
+  - `:phantom` - the board reads a pawn nobody put there for twenty plies:
+    left out of the game, and the game whole. Nothing silent.
   - `:illegal` - an illegal move played on. No game leads to that board, so
     whatever the box makes of it is wrong: the alarm, or moves marked as
     reconstructed or guessed. Everything before the illegal move is right,
@@ -205,6 +207,10 @@ defmodule Alnasl.TrackerMatrixTest do
           assert m.faults > 50
           assert right >= m.games * 0.8
           assert v.(:alarm) <= m.games * 0.2
+
+        :phantom ->
+          assert m.faults > 50
+          assert right >= m.games * 0.95
 
         :dead ->
           assert m.faults > 50

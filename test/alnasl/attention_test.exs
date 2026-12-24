@@ -30,6 +30,13 @@ defmodule Alnasl.AttentionTest do
     assert Attention.of(done) == []
   end
 
+  test "a ghost piece wants somebody at the board while the game goes on" do
+    ghost = [{46, {:w, :p}}]
+    assert Attention.of(facts(phantoms: ghost)) == [:phantom]
+    assert Attention.level(:phantom) == :warn
+    assert Attention.of(facts(status: :finished, result: "1-0", phantoms: ghost)) == []
+  end
+
   test "a piece gone from the start is a question until it is answered" do
     assert Attention.of(facts(status: :finished, missing: [%{ack: false}])) == [:missing]
     assert Attention.of(facts(missing: [%{ack: true}])) == []

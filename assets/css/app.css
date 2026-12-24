@@ -7281,7 +7281,7 @@ button.menu-item {
 }
 
 .debug-log li.debug-line {
-  grid-template-columns: 4.6rem 5.6rem minmax(0, 1fr);
+  grid-template-columns: 4.6rem 5.6rem 7.2rem minmax(0, 1fr);
   padding: 0.35rem 0.95rem;
   animation: debug-in 220ms ease-out;
 }
@@ -7296,8 +7296,16 @@ button.menu-item {
   font-weight: 600;
 }
 
+/* The move of the game a line belongs to, as the PGN numbers it. */
+.debug-log .move {
+  color: var(--quiet);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 .debug-tech {
-  grid-column: 3;
+  grid-column: 4;
   font-size: 0.75rem;
 }
 
@@ -7378,8 +7386,14 @@ button.menu-item {
     display: none;
   }
 
+  .debug-log .move,
+  .debug-log .what,
   .debug-tech {
     grid-column: 2;
+  }
+
+  .debug-log .move:empty {
+    display: none;
   }
 }
 
@@ -7396,6 +7410,12 @@ button.menu-item {
   display: none;
 }
 
+:root[data-compact] .debug-log .move:empty {
+  display: none;
+}
+
+:root[data-compact] .debug-log .move,
+:root[data-compact] .debug-log .what,
 :root[data-compact] .debug-tech {
   grid-column: 2;
 }

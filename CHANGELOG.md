@@ -42,6 +42,15 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 - [Change] **"Send the games" to Lichess is a tournament's own switch.** Unticking it for one tournament stopped the broadcast of all of them, and an arbiter could do that although the switch on the Delivery page is an administrator's. The switch on Delivery still stops everything. An installation that had sending switched off keeps it off, as each tournament's own setting.
 - [Change] **A shorter broadcast delay is asked about first**, since the moves held back go online at once. What is typed in "Custom delay" no longer jumps back to the old number while it is being typed.
 
+### Following the game
+
+- [Feature] **A ghost piece no longer stops the game.** Some old boards read a pawn on a square where nobody put one, and the game stood still from that move on, waiting for an explanation that was not coming. A piece that cannot be there (a ninth white pawn, say) is now ignored and the game goes on without it, with "Ghost pawn on g3, check this board" on Live, on the board's page and on the phone until it goes away. A real piece that lands on that square is read as itself.
+- [Change] **A piece too many is called by its name.** A piece the game does not have, but that somebody may have put there, such as a captured pawn set back on the board, still stops the game. The alarm now says which piece and where, instead of "the board does not match the game".
+- [Feature] **The board debug log says which move each line belongs to**: "after 4.d3", numbered as in the PGN. In the copied text too.
+- [Fix] **The board debug log keeps its place.** Clear the search and the line it found is still where it was, with what happened around it. It used to go back to the newest line, which is the one place you had not been looking. New lines no longer push a scrolled list along either.
+- [Fix] **A board that was switched off before it had a game has its page back.** It gave an error instead.
+- [Fix] **A board that starts again in the middle of a game no longer falls over its own last move.** A move that was saved without a time made it trip when the board was put back to the position before it.
+
 ### Arbiters
 
 - [Fix] **Two arbiters who both start round 4 start round 4**, not round 5.

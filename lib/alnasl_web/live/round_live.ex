@@ -642,6 +642,7 @@ defmodule AlnaslWeb.RoundLive do
       # the game, until the arbiter answers.
       missing: (snap && snap[:missing]) || (game && Alnasl.Games.missing(game)) || [],
       dead: (snap && snap[:dead]) || [],
+      phantoms: (snap && snap[:phantoms]) || [],
       unseen: (snap && snap[:unseen]) || [],
       # The board's memory has another version of the game: the game page says.
       draft?: (snap && snap[:draft]) != nil,
@@ -2386,6 +2387,11 @@ defmodule AlnaslWeb.RoundLive do
           id={"tile-dead-#{@tile.dom}-#{square}"}
           class="flag"
         >{AlnaslWeb.Words.dead(square)}</span>
+        <span
+          :for={{square, _piece} = ghost <- @tile.phantoms}
+          id={"tile-ghost-#{@tile.dom}-#{square}"}
+          class="flag"
+        >{AlnaslWeb.Words.phantom(ghost)}</span>
         <span
           :for={{square, _piece, _read} = entry <- @tile.confused}
           id={"tile-confused-#{@tile.dom}-#{square}"}

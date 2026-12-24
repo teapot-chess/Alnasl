@@ -17,12 +17,15 @@ defmodule Alnasl.BoardLog do
   log on in the middle of a mystery should show the mystery, not start
   watching from then on.
 
-  A line is `%{id, at, cat, kind, data, tech, level}`: `cat` is one of
+  A line is `%{id, at, cat, kind, data, tech, level, move}`: `cat` is one of
   #{inspect(~w(connection position move clock result sent other)a)}, `kind`
   says which sentence it is (made where it is shown, in the reader's
   language: `AlnaslWeb.BoardLogWords`), `data` its facts, `tech` what a
   person who knows DGT boards wants to see (bytes, FEN, squares), never
-  translated.
+  translated. `move` is the last move of the game when the line was written
+  (`mark/2`), which is how a line is found in the PGN: `%{no, side, san}`,
+  `:start` before the first move, nil without a game. The line of a move
+  carries that move itself.
   """
 
   use GenServer
@@ -66,6 +69,7 @@ defmodule Alnasl.BoardLog do
   def add(board_id, cat, kind, data, tech, level, snap)
       when is_integer(board_id) and cat in @cats do
     id = System.unique_integer([:monotonic, :positive])
+    {move, data} = Map.pop(data, :move_of)
 
     entry = %{
       id: id,
@@ -75,6 +79,7 @@ defmodule Alnasl.BoardLog do
       data: data,
       tech: tech,
       level: level,
+      move: move || marked(board_id),
       snap: snap
     }
 
@@ -93,6 +98,42 @@ defmodule Alnasl.BoardLog do
   end
 
   def add(_board_id, _cat, _kind, _data, _tech, _level, _snap), do: nil
+
+  @doc "Notes how far the game on a board is (`move/2`): its next lines say so."
+  def mark(board_id, move) do
+    :ets.insert(@counts, {{:move, board_id}, move})
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp marked(board_id) do
+    case :ets.lookup(@counts, {:move, board_id}) do
+      [{_key, move}] -> move
+      [] -> nil
+    end
+  end
+
+  @doc """
+  The last of a game's `plies`, numbered as a PGN has it: from the position
+  it was played in, so a game from a set-up position counts from there.
+  """
+  def move(_start_fen, []), do: :start
+
+  def move(start_fen, plies) do
+    {before, last} =
+      case Enum.take(plies, -2) do
+        [last] -> {start_fen, last}
+        [before, last] -> {before[:fen], last}
+      end
+
+    with [_board, turn, _castling, _ep, _half, no] <- String.split(before || ""),
+         {no, ""} <- Integer.parse(no) do
+      %{no: no, side: if(turn == "b", do: :b, else: :w), san: last.san}
+    else
+      _no_fen -> nil
+    end
+  end
 
   @doc """
   Copies a line of the arbiter's log that is about a board (`Alnasl.Log.add/4`).

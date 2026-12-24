@@ -1617,6 +1617,7 @@ defmodule Alnasl.BoardServer do
   defp apply_events(state, [], _t), do: state
 
   defp apply_events(state, events, t) do
+    mark(state)
     wall = System.os_time(:millisecond)
 
     {state, queue} =
@@ -1695,6 +1696,10 @@ defmodule Alnasl.BoardServer do
             log_dead(state, squares)
             {state, queue}
 
+          {:phantoms, pieces} ->
+            log_phantoms(state, pieces)
+            {state, queue}
+
           {:warning, :move_missing, presses, plies} ->
             Log.add(:warn, "clock.move_missing", %{presses: presses, plies: plies}, ref(state))
             {%{state | warning: :move_missing}, queue}
@@ -1757,6 +1762,20 @@ defmodule Alnasl.BoardServer do
   # A square's sensor was found dead: the newest one, said once.
   defp log_dead(state, squares) do
     Log.add(:warn, "square.dead", %{square: Position.square_name(List.last(squares))}, ref(state))
+  end
+
+  # A piece the board reads that cannot be there, or the last of them gone.
+  defp log_phantoms(state, []), do: Log.add(:info, "piece.phantom_gone", %{}, ref(state))
+
+  defp log_phantoms(state, pieces) do
+    %{square: square, piece: {colour, kind}} = List.last(pieces)
+
+    Log.add(
+      :warn,
+      "piece.phantom",
+      %{square: Position.square_name(square), colour: colour, piece: kind},
+      ref(state)
+    )
   end
 
   # A piece went out of sight and the game went on, or it is accounted for
@@ -1829,6 +1848,14 @@ defmodule Alnasl.BoardServer do
             square: Position.square_name(move.square),
             move: move.san
           },
+          ref(state)
+        )
+
+      {:extra, %{square: square, piece: {colour, kind}}} ->
+        Log.add(
+          :error,
+          "piece.extra",
+          %{colour: colour, piece: kind, square: Position.square_name(square)},
           ref(state)
         )
 
@@ -2512,6 +2539,7 @@ defmodule Alnasl.BoardServer do
   end
 
   defp apply_events_as_arbiter(state, events) do
+    mark(state)
     wall = System.os_time(:millisecond)
 
     Enum.reduce(events, state, fn event, state ->
@@ -2536,6 +2564,10 @@ defmodule Alnasl.BoardServer do
 
         {:dead, squares} ->
           log_dead(state, squares)
+          state
+
+        {:phantoms, pieces} ->
+          log_phantoms(state, pieces)
           state
 
         _other ->
@@ -2563,8 +2595,16 @@ defmodule Alnasl.BoardServer do
         nil
       end
 
+    mark(state)
     BoardLog.add(state.board.id, cat, kind, data, tech, level, snap)
   end
+
+  # How far the game on the board is: what each line of the log is stamped
+  # with, those that come by way of the arbiter's log as well.
+  defp mark(%{session: %{tracker: tracker}} = state),
+    do: BoardLog.mark(state.board.id, BoardLog.move(tracker.start_fen, tracker.plies))
+
+  defp mark(state), do: BoardLog.mark(state.board.id, nil)
 
   defp debug_snap(state) do
     tracker = state.session && state.session.tracker
@@ -2591,6 +2631,7 @@ defmodule Alnasl.BoardServer do
         plies_count: length(tracker.plies),
         last_move: last && {last.from, last.to},
         dead: Tracker.dead(tracker),
+        phantoms: phantoms(tracker),
         confused:
           for(
             %{square: sq, piece: piece, read: read} <- Tracker.confused(tracker),
@@ -2617,6 +2658,7 @@ defmodule Alnasl.BoardServer do
         plies_count: 0,
         last_move: nil,
         dead: [],
+        phantoms: [],
         confused: [],
         unseen: [],
         missing: [],
@@ -2626,6 +2668,9 @@ defmodule Alnasl.BoardServer do
       })
     end
   end
+
+  defp phantoms(tracker),
+    do: for(%{square: square, piece: piece} <- Tracker.phantoms(tracker), do: {square, piece})
 
   # A reading: the squares that changed since the one before, and whether
   # it was used at all.
@@ -2737,7 +2782,8 @@ defmodule Alnasl.BoardServer do
           to: is_integer(ply[:to]) && Position.square_name(ply.to),
           piece: piece,
           flags: flags,
-          read: ply[:read]
+          read: ply[:read],
+          move_of: BoardLog.move(tracker.start_fen, Enum.take(all, index + 1))
         },
         "from FEN #{before || "?"}\nto FEN #{ply[:fen] || "?"}",
         if(:guessed in flags or :assumed in flags, do: :warn, else: :info)
@@ -2860,6 +2906,7 @@ defmodule Alnasl.BoardServer do
         # (`Games.missing/1`): `[%{square, piece, ack}]`.
         missing: Games.missing(game),
         dead: Tracker.dead(tracker),
+        phantoms: phantoms(tracker),
         confused:
           for(
             %{square: sq, piece: piece, read: read} <- Tracker.confused(tracker),
@@ -2897,6 +2944,7 @@ defmodule Alnasl.BoardServer do
         unseen: [],
         missing: [],
         dead: [],
+        phantoms: [],
         confused: [],
         clock: nil,
         # Which way it stands is found out when it is started: here only

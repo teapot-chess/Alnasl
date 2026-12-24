@@ -52,13 +52,17 @@ defmodule Alnasl.Tracker do
   - `{:status, status, detail}` - `:waiting_start | :live | :settling |
     :out_of_sync`. The detail of `:out_of_sync` is why: `:unexplained`,
     `:piece_missing`, `:search_gave_up`, or what the board plainly shows -
-    `{:out_of_turn, move}` and `{:illegal, move}` (`named/1`), or
+    `{:out_of_turn, move}` and `{:illegal, move}` (`named/1`),
+    `{:extra, %{square, piece}}` (the game and one piece too many), or
     `{:half_made, move}`, which `:settling` has first (`half_made/1`);
   - `{:unseen, [%{square, piece}]}` - the pieces taken to stand where the
     board does not show them, whenever that list changes;
   - `{:dead, [square]}` - the squares whose sensor has been found dead and
     is no longer read, whenever one more is (see "A square that is not
     read" in the code, and `docs/design.md`);
+  - `{:phantoms, [%{square, piece}]}` - the pieces the board reads that
+    cannot be there, and that are left out of the game for as long as it
+    does, whenever that list changes (see "A piece that cannot be there");
   - `{:confused, [%{square, piece, read}]}` - the pieces the board has
     read as another piece of their colour for `unseen_hold_ms` and more,
     whenever that list changes (see "A piece heard as another");
@@ -118,6 +122,10 @@ defmodule Alnasl.Tracker do
     # A square whose sensor has died is found out and no longer read (see
     # "A square that is not read").
     dead_squares: true,
+    # A piece that came from nowhere, and that no chess set has (a ninth
+    # white pawn), is the board imagining things: its square is left out
+    # for as long as it reads that (see "A piece that cannot be there").
+    phantoms: true,
     # A piece the board reads as another piece of its colour, where the
     # game has one, is the board mishearing it (see "A piece heard as
     # another"): it is not a reason to stop.
@@ -144,6 +152,10 @@ defmodule Alnasl.Tracker do
   # to be followed as if they stood there ("A piece missing from the
   # start"). Two: a third is a setup nobody finished.
   @missing_max 2
+
+  # How many pieces that cannot be there are left out at once. A board that
+  # imagines three is not a board to follow a game on.
+  @phantoms_max 2
 
   # How many readings are remembered for the reconstruction: which squares
   # changed since a position, and in what order.
@@ -189,6 +201,11 @@ defmodule Alnasl.Tracker do
             missing: [],
             dead: [],
             suspects: [],
+            phantoms: [],
+            haunted: [],
+            strays: %{},
+            read: nil,
+            stuck_at: nil,
             confused: [],
             misheard: [],
             emptied: %{},
@@ -347,6 +364,10 @@ defmodule Alnasl.Tracker do
           pressed_at: tr.pressed_at,
           accepted_at: tr.accepted_at,
           dead: tr.dead,
+          phantoms: tr.phantoms,
+          haunted: tr.haunted,
+          strays: tr.strays,
+          read: tr.read,
           stats: tr.stats,
           status: tr.status,
           detail: tr.detail
@@ -375,6 +396,12 @@ defmodule Alnasl.Tracker do
   they were found out (see "A square that is not read").
   """
   def dead(%__MODULE__{dead: dead}), do: dead
+
+  @doc """
+  The pieces the board reads that cannot be there, left out of the game
+  while it does: `[%{square, piece}]` (see "A piece that cannot be there").
+  """
+  def phantoms(%__MODULE__{phantoms: phantoms}), do: phantoms
 
   @doc """
   The pieces the board reads as another piece of their colour:
@@ -415,7 +442,8 @@ defmodule Alnasl.Tracker do
   @spec observe(t(), integer(), tuple()) :: {t(), [event()]}
   def observe(%__MODULE__{} = tr, t, board) when is_tuple(board) do
     was = tr
-    board = sensed(tr, board)
+    tr = tr |> haunting(board, t)
+    board = tr |> sensed(board) |> exorcised(tr)
 
     tr =
       if board == tr.raw,
@@ -544,7 +572,10 @@ defmodule Alnasl.Tracker do
           | raw: tr.raw,
             raw_since: tr.raw_since,
             # The board is the same board: what is broken stays broken.
-            dead: tr.dead
+            dead: tr.dead,
+            phantoms: tr.phantoms,
+            haunted: tr.haunted,
+            read: tr.read
         }
 
         {:ok, {fresh, [{:restart, fen}]} |> and_then(&evaluate(&1, t, false)) |> noting(tr)}
@@ -926,7 +957,7 @@ defmodule Alnasl.Tracker do
        do: {%{tr | at: t}, []}
 
   defp evaluate(%__MODULE__{} = tr, t, force) do
-    tr = %{tr | at: t, held: nil, raw: sensed(tr, tr.raw)}
+    tr = inhabited(%{tr | at: t, held: nil, raw: sensed(tr, tr.raw)})
     stable = t - tr.raw_since
 
     # A clock pressed over a board that stood in the starting position, has
@@ -1125,12 +1156,14 @@ defmodule Alnasl.Tracker do
     arrived != [] and Enum.all?(arrived, &match?({^mover, _kind}, &1))
   end
 
-  # Did the last move stand `stood_ms` before the board changed again?
+  # Did the last move stand `stood_ms` before the board changed again? One
+  # taken from the database without a time stood through a restart.
   defp stood?(tr) do
     count = length(tr.plies)
     last = List.last(tr.plies)
 
     case tr.left do
+      _any when not is_integer(last.at) -> true
       {^count, since} when since >= last.at -> since - last.at >= tr.opts.stood_ms
       _other -> tr.at - last.at >= tr.opts.stood_ms
     end
@@ -1183,7 +1216,7 @@ defmodule Alnasl.Tracker do
 
         from == last.to and elem(tr.raw, from) == nil and elem(tr.phys, to) == nil and
           elem(tr.raw, to) == elem(tr.phys, from) and next_to?(from, to) and
-          tr.raw_since - last.at <= tr.opts.straighten_ms
+          is_integer(last.at) and tr.raw_since - last.at <= tr.opts.straighten_ms
 
       _other ->
         false
@@ -1415,6 +1448,10 @@ defmodule Alnasl.Tracker do
         debt: tr.debt,
         pressed_at: tr.pressed_at,
         stats: tr.stats,
+        phantoms: tr.phantoms,
+        haunted: tr.haunted,
+        strays: tr.strays,
+        read: tr.read,
         memo: nil,
         as_read: nil,
         # So that the status below is said, whatever it was then.
@@ -1468,6 +1505,12 @@ defmodule Alnasl.Tracker do
 
       _none ->
         cond do
+          # Pressed for, and the one piece gone could have gone to the
+          # square that reads such a piece anyway.
+          (real = force && onto_phantom(tr)) not in [nil, false] ->
+            {seen, move, flags} = real
+            accept(seen, t, [{move, flags}], [])
+
           (step = move_under_hand(tr)) != nil ->
             accept_under_hand(tr, t, step)
 
@@ -1498,8 +1541,12 @@ defmodule Alnasl.Tracker do
             {square, move, flags} = found
 
             if force or stable >= o.unseen_hold_ms,
-              do: tr |> dies(square) |> accept(t, [{move, flags}], []),
+              do: tr |> dies(square, move) |> accept(t, [{move, flags}], []),
               else: set_status(tr, :settling, :move)
+
+          (found = not_stuck(tr)) != nil ->
+            {tr, step} = found
+            correct(tr, t, length(tr.plies) - 1, [step], :revised)
 
           (k = takeback(tr)) != nil and (not replayable?(tr, k) or unpressed_replay?(tr, k)) and
               (not pressed_past?(tr) or (k == 1 and provisional?(tr))) ->
@@ -1576,6 +1623,12 @@ defmodule Alnasl.Tracker do
                   set_status(tr, :settling, :move)
                 end
             end
+
+          (entry = phantom(tr, t, stable, force)) != nil ->
+            tr |> haunt(entry) |> evaluate(t, force)
+
+          (real = inhabiting(tr, t, stable, force)) != nil ->
+            real
 
           true ->
             deeper(tr, t, stable)
@@ -2593,7 +2646,7 @@ defmodule Alnasl.Tracker do
           else: set_status(tr, :settling, :in_hand)
 
       stable >= o.transient_ms ->
-        set_status(tr, :out_of_sync, why)
+        set_status(tr, :out_of_sync, extra(tr) || why)
 
       true ->
         set_status(tr, :settling, :unexplained)
@@ -2867,8 +2920,283 @@ defmodule Alnasl.Tracker do
     end
   end
 
-  defp dies(tr, square),
-    do: %{tr | dead: tr.dead ++ [square], suspects: tr.suspects -- [square]}
+  defp dies(tr, square, move) do
+    %{
+      tr
+      | dead: tr.dead ++ [square],
+        suspects: tr.suspects -- [square],
+        stuck_at: if(move.from == square, do: %{count: length(tr.plies) + 1, move: move})
+    }
+  end
+
+  # --- a piece that cannot be there ----------------------------------------------
+  #
+  # Table 7, 2026-12-24, an old board: after 4. d3 a white pawn came to
+  # stand on g3. Nobody had put it there, and White had all eight of his.
+  # Nothing explains that board, nor any after it, and the game stopped at
+  # 4. d3 for good - the pawn went away three minutes later, thirteen moves
+  # too late to catch up.
+  #
+  # So a piece is left out of the game (`phantoms`) when
+  #
+  # - it **came from nowhere**: it appeared on an empty square while the
+  #   rest of the board was the game, but for a piece or two of the other
+  #   side in the air, or one legal move further on (`strays`, noted as
+  #   the reading comes in: a moment later the next move is on the board as
+  #   well). With one of its own side gone it is that one, landed, and
+  #   perhaps heard as another;
+  # - it **cannot be**: with it, there are more of its kind than the game
+  #   began with and its side's missing pawns can have become
+  #   (`impossible?/2`). A captured pawn put back on the board can be, and
+  #   is the alarm, by name (`extra/1`): there it is the game that may be
+  #   wrong. A square that did it before is not asked again (`haunted`);
+  # - it **is no move**: the side to move has no such piece that can go
+  #   there, and it has stood `unseen_hold_ms`; or the rest of the board is
+  #   by now one legal move further on, which settles it either way.
+  #
+  # Its square reads empty from then on (`exorcised/2`), to everything in
+  # here, until the board stops saying it or says something else there: a
+  # piece that really comes to stand on it is read as itself, and when that
+  # leaves, the phantom may well be back (`back?/3`).
+  #
+  # A piece that the side to move could have put there, with the square it
+  # came from still reading it, is a stuck square (`stuck/1`), and that is
+  # asked first: it is the same board. Which of the two it was, the next
+  # move says. The same side moving again was never a second move but the
+  # first, and the "move" before it was a phantom (`not_stuck/1`).
+
+  # What the board says, as it comes in: which phantoms are over, and which
+  # pieces have just come from nowhere.
+  defp haunting(tr, board, _t) when tr.read == board, do: tr
+
+  defp haunting(tr, board, t) do
+    still = Enum.filter(tr.phantoms, &(elem(board, &1.square) == &1.piece))
+
+    strays =
+      Map.filter(tr.strays, fn {square, %{piece: piece}} -> elem(board, square) == piece end)
+
+    changed = if tr.read, do: Position.diff(tr.read, board), else: []
+    tr = %{tr | phantoms: still, strays: strays, read: board}
+
+    came =
+      for square <- changed,
+          piece = elem(board, square),
+          piece != nil and square not in tr.dead,
+          back?(tr, square, piece) or
+            (elem(tr.phys, square) == nil and
+               from_nowhere?(tr, tr |> sensed(board) |> exorcised(tr), square, piece)),
+          into: %{},
+          do: {square, %{piece: piece, since: t}}
+
+    %{tr | strays: Map.merge(strays, came)}
+  end
+
+  # A phantom of before, read again now that what stood on it went away.
+  defp back?(tr, square, piece),
+    do: elem(tr.phys, square) != piece and %{square: square, piece: piece} in tr.haunted
+
+  defp from_nowhere?(tr, board, square, piece) do
+    others = Map.keys(tr.strays)
+    rest = Enum.reduce([square | others], board, &put_elem(&2, &1, elem(tr.phys, &1)))
+
+    rest == tr.phys or
+      (Position.in_hand?(tr.phys, rest) and
+         Enum.all?(Position.diff(tr.phys, rest), &(colour(elem(tr.phys, &1)) != colour(piece)))) or
+      with_a_move?(tr, board, square, piece)
+  end
+
+  # In the same breath as a move: what no set has, and without it the board
+  # is that move.
+  defp with_a_move?(tr, board, square, piece) do
+    impossible?(%{tr | raw: board}, piece) and
+      match?([_one], one_ply(%{tr | raw: put_elem(board, square, nil)}))
+  end
+
+  defp colour({colour, _kind}), do: colour
+
+  # The board without them.
+  defp exorcised(board, %{phantoms: []}), do: board
+
+  defp exorcised(board, tr) do
+    Enum.reduce(tr.phantoms, board, fn %{square: square, piece: piece}, board ->
+      if elem(board, square) == piece, do: put_elem(board, square, nil), else: board
+    end)
+  end
+
+  # The game has come to have that piece on the square itself (a move typed
+  # in, a position set): then it is read again like any other.
+  defp inhabited(%{phantoms: []} = tr), do: tr
+
+  defp inhabited(tr) do
+    {over, still} = Enum.split_with(tr.phantoms, &(elem(tr.phys, &1.square) == &1.piece))
+    raw = Enum.reduce(over, tr.raw, &put_elem(&2, &1.square, elem(tr.read, &1.square)))
+    %{tr | phantoms: still, raw: raw}
+  end
+
+  defp haunt(tr, %{square: square, piece: piece}) do
+    entry = %{square: square, piece: piece}
+    tr = %{tr | phantoms: tr.phantoms ++ [entry], haunted: Enum.uniq([entry | tr.haunted])}
+
+    %{
+      tr
+      | strays: Map.delete(tr.strays, square),
+        raw: exorcised(tr.raw, tr),
+        before: tr.before && exorcised(tr.before, tr),
+        trail: Enum.map(tr.trail, fn {count, board} -> {count, exorcised(board, tr)} end),
+        memo: nil
+    }
+  end
+
+  # The piece that is one, if there is.
+  defp phantom(%{opts: %{phantoms: false}}, _t, _stable, _force), do: nil
+  defp phantom(tr, _t, _stable, _force) when length(tr.phantoms) >= @phantoms_max, do: nil
+
+  defp phantom(tr, t, stable, force) do
+    Enum.find(from_nowhere(tr), fn %{square: square, piece: piece, since: since} = entry ->
+      known? = %{square: square, piece: piece} in tr.haunted
+      hold = if known?, do: tr.opts.settle_ms, else: tr.opts.unseen_hold_ms
+      rest = %{tr | raw: put_elem(tr.raw, square, nil)}
+
+      (known? or impossible?(tr, piece)) and
+        ((tr.plies != [] and t - since >= hold and one_more?(tr, piece) and
+            not could_come?(tr, entry)) or
+           ((force or stable >= tr.opts.settle_ms) and match?([_one], one_ply(rest))))
+    end)
+  end
+
+  # Its side has more pieces on the board than in the game.
+  defp one_more?(tr, {colour, _kind}) do
+    men = fn board -> board |> material(colour) |> Map.values() |> Enum.sum() end
+    men.(tr.raw) > men.(tr.phys)
+  end
+
+  # The pieces that came from nowhere and still stand there; or, on a board
+  # just plugged in, the one piece it has more than the game.
+  defp from_nowhere(tr) do
+    noted = for {square, stray} <- tr.strays, do: Map.put(stray, :square, square)
+
+    case Position.diff(tr.phys, tr.raw) do
+      [square] when not is_map_key(tr.strays, square) ->
+        if elem(tr.phys, square) == nil,
+          do: [%{square: square, piece: elem(tr.raw, square), since: tr.raw_since} | noted],
+          else: noted
+
+      _other ->
+        noted
+    end
+  end
+
+  # More of a kind than there can be: pawns, or a king, more than the game
+  # began with; or more other pieces than that, with not enough pawns gone
+  # to have become them.
+  defp impossible?(tr, {colour, kind}) do
+    now = material(tr.raw, colour)
+    {:ok, start} = Chess.parse_fen(tr.start_fen)
+    had = material(start.board, colour)
+    more = fn kind -> max(Map.get(now, kind, 0) - Map.get(had, kind, 0), 0) end
+
+    if kind in [:p, :k],
+      do: more.(kind) > 0,
+      else:
+        more.(kind) > 0 and
+          Enum.sum_by([:q, :r, :b, :n], more) > Map.get(had, :p, 0) - Map.get(now, :p, 0)
+  end
+
+  defp material(board, colour) do
+    for({^colour, kind} <- Tuple.to_list(board), do: kind) |> Enum.frequencies()
+  end
+
+  # Could the side to move have put it there?
+  defp could_come?(tr, %{square: square, piece: {colour, kind}}) do
+    colour == tr.pos.turn and
+      Enum.any?(Chess.legal_moves(tr.pos), fn move ->
+        move.to == square and (move.promo || elem(elem(tr.pos.board, move.from), 1)) == kind
+      end)
+  end
+
+  # The board as it is said to be, phantoms and all, when a piece like one
+  # of them is gone from where it stood: it may have gone there.
+  defp unexorcised(tr) do
+    gone =
+      for square <- Position.diff(tr.phys, tr.raw),
+          elem(tr.raw, square) == nil,
+          do: elem(tr.phys, square)
+
+    case Enum.filter(tr.phantoms, &(&1.piece in gone)) do
+      [%{square: square, piece: piece} = entry] ->
+        %{
+          tr
+          | phantoms: tr.phantoms -- [entry],
+            strays: Map.delete(tr.strays, square),
+            raw: put_elem(tr.raw, square, piece)
+        }
+
+      _none_or_several ->
+        nil
+    end
+  end
+
+  defp onto_phantom(tr) do
+    with %{} = seen <- unexorcised(tr),
+         [{move, flags}] <- one_ply(seen),
+         do: {seen, move, flags},
+         else: (_no -> nil)
+  end
+
+  # Not pressed for: with nothing but that piece gone it is in a hand, as
+  # likely as not on its way elsewhere. Once there is more to see (the
+  # answer), or when that is a position the game had a move or two ago, the
+  # board is asked again with the piece on it.
+  defp inhabiting(tr, t, stable, force) do
+    with %{} = seen <- unexorcised(tr),
+         true <-
+           not Position.in_hand?(tr.phys, tr.raw) or
+             tr.history
+             |> Enum.take(tr.opts.takeback_plies)
+             |> Enum.any?(&(&1.phys == seen.raw)),
+         {%{plies: plies} = done, events} when plies != tr.plies <-
+           explain(seen, t, stable, force) do
+      {done, events}
+    else
+      _no -> nil
+    end
+  end
+
+  # The move that found a square to be stuck was none: the board is the
+  # position before it, the piece that came, and one other move by the same
+  # side. `{tracker, step}`.
+  defp not_stuck(%{stuck_at: %{count: count, move: was}, plies: plies} = tr)
+       when length(plies) == count and tr.opts.phantoms and
+              length(tr.phantoms) < @phantoms_max do
+    [before | _] = tr.history
+    piece = elem(before.phys, was.from)
+
+    entry = %{square: was.to, piece: piece}
+    dead = tr.dead -- [was.from]
+
+    seen =
+      %{tr | dead: dead, phantoms: tr.phantoms ++ [entry], phys: before.phys}
+      |> then(&(&1 |> sensed(tr.read) |> exorcised(&1)))
+
+    with true <- elem(tr.read, was.to) == piece,
+         [step] <-
+           one_ply(before.pos, before.phys, seen, tr.opts.promotion_default, before.unseen, dead) do
+      {%{haunt(tr, entry) | dead: dead, raw: seen, stuck_at: nil}, step}
+    else
+      _no -> nil
+    end
+  end
+
+  defp not_stuck(_tr), do: nil
+
+  # What the alarm calls it when the board is the game and one piece more,
+  # which there may well be: a captured pawn put back on the board.
+  defp extra(tr) do
+    case from_nowhere(tr) do
+      [%{square: square, piece: piece}] -> {:extra, %{square: square, piece: piece}}
+      _none_or_several -> nil
+    end
+  end
 
   # --- a piece heard as another --------------------------------------------------
   #
@@ -3721,10 +4049,15 @@ defmodule Alnasl.Tracker do
   # Says so when the pieces taken to be unseen are not the ones they were:
   # `{:unseen, [%{square, piece}]}`, the whole list as it is now.
   # And when a square is found out to be dead: `{:dead, [square]}`, all of
-  # them, once.
+  # them, once. And the pieces that cannot be there, as they come and go.
   defp noting({%__MODULE__{unseen: now} = tr, events}, %__MODULE__{unseen: was} = before) do
     events = if Enum.sort(now) == Enum.sort(was), do: events, else: events ++ [{:unseen, now}]
     events = if tr.dead == before.dead, do: events, else: events ++ [{:dead, tr.dead}]
+
+    events =
+      if tr.phantoms == before.phantoms,
+        do: events,
+        else: events ++ [{:phantoms, tr.phantoms}]
 
     events =
       if tr.confused == before.confused, do: events, else: events ++ [{:confused, tr.confused}]

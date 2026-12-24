@@ -42,7 +42,69 @@ defmodule Alnasl.BoardLogTest do
     end
   end
 
+  describe "the move a line belongs to" do
+    test "as the PGN counts it" do
+      {:ok, plies} = Alnasl.Chess.replay(Alnasl.Chess.start_fen(), ~w(e4 e5 Nf3))
+      start = Alnasl.Chess.start_fen()
+      assert BoardLog.move(start, []) == :start
+      assert BoardLog.move(start, Enum.take(plies, 1)) == %{no: 1, side: :w, san: "e4"}
+      assert BoardLog.move(start, Enum.take(plies, 2)) == %{no: 1, side: :b, san: "e5"}
+      assert BoardLog.move(start, plies) == %{no: 2, side: :w, san: "Nf3"}
+
+      # From a set-up position it counts from there.
+      fen = "4k3/8/8/8/8/8/8/R3K3 b - - 0 40"
+      {:ok, plies} = Alnasl.Chess.replay(fen, ~w(Kd7 Rd1+))
+      assert BoardLog.move(fen, Enum.take(plies, 1)) == %{no: 40, side: :b, san: "Kd7"}
+      assert BoardLog.move(fen, plies) == %{no: 41, side: :w, san: "Rd1+"}
+    end
+
+    test "on every line, whoever wrote it, until the board has no game" do
+      BoardLog.mark(9004, %{no: 4, side: :w, san: "d3"})
+      BoardLog.add(9004, :sent, "queued")
+      Alnasl.Log.add(:warn, "board.disconnected", %{}, %{board_id: 9004})
+      BoardLog.add(9004, :move, "move", %{san: "f4", move_of: %{no: 4, side: :b, san: "f4"}})
+      BoardLog.mark(9004, nil)
+      BoardLog.add(9004, :other, "loose")
+
+      assert ["", "4...f4", "after 4.d3", "after 4.d3"] ==
+               Enum.map(BoardLog.list(9004), &BoardLogWords.move/1)
+
+      assert %{data: data} = Enum.at(BoardLog.list(9004), 1)
+      refute Map.has_key?(data, :move_of)
+    end
+  end
+
   describe "a real board" do
+    test "each line says after which move it came" do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      play_on("FAKE1", board.id, ~w(e4 e5))
+      eventually(fn -> length(lines(board.id, "move")) == 2 end)
+
+      assert ["1...e5", "1.e4"] = Enum.map(lines(board.id, "move"), &BoardLogWords.move/1)
+      said = board.id |> lines("position") |> Enum.map(&BoardLogWords.move/1)
+      assert "before move 1" in said and "after 1.e4" in said
+    end
+
+    test "a ghost piece: said on the board, and gone when it goes" do
+      board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
+      eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)
+      sans = ~w(e4 e5 Nf3 Nc6 d3)
+      play_on("FAKE1", board.id, sans)
+      now = sans |> boards_after() |> List.last()
+      ghost = Alnasl.Position.square_index("g3")
+
+      set_pieces("FAKE1", put_elem(now, ghost, {:w, :p}))
+      eventually(fn -> Boards.snapshot(board.id)[:phantoms] == [{ghost, {:w, :p}}] end)
+      assert Boards.snapshot(board.id).status == :live
+      assert AlnaslWeb.Words.phantom({ghost, {:w, :p}}) == "Ghost pawn on g3, check this board"
+      assert Enum.any?(texts(board.id), &(&1 =~ "a white pawn on g3 that cannot be there"))
+
+      set_pieces("FAKE1", now)
+      eventually(fn -> Boards.snapshot(board.id)[:phantoms] == [] end)
+      assert Enum.any?(texts(board.id), &(&1 =~ "The ghost piece is gone"))
+    end
+
     test "a move: the squares read, the move made of them, and on what grounds" do
       board = fake_dgt("FAKE1", %{round: 1, board_no: 2})
       eventually(fn -> Boards.snapshot(board.id).status == :waiting_start end)

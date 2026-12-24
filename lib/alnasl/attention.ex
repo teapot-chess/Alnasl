@@ -24,6 +24,7 @@ defmodule Alnasl.Attention do
     :move_missing,
     :missing,
     :dead,
+    :phantom,
     :unseen,
     :draft,
     :result
@@ -54,6 +55,7 @@ defmodule Alnasl.Attention do
       pairing_flag: snap[:pairing_flag],
       missing: snap[:missing],
       dead: snap[:dead],
+      phantoms: snap[:phantoms],
       unseen: snap[:unseen],
       draft?: snap[:draft] != nil,
       suggestion: snap[:suggestion],
@@ -87,6 +89,7 @@ defmodule Alnasl.Attention do
   # A piece gone from the start stays a question after the game, until answered.
   defp holds?(:missing, facts), do: Enum.any?(facts.missing || [], &(!&1.ack))
   defp holds?(:dead, facts), do: facts.dead not in [nil, []]
+  defp holds?(:phantom, facts), do: playing?(facts) and facts.phantoms not in [nil, []]
   defp holds?(:unseen, facts), do: playing?(facts) and facts.unseen not in [nil, []]
   defp holds?(:draft, facts), do: facts.draft? == true
 

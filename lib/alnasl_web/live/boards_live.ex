@@ -183,7 +183,7 @@ defmodule AlnaslWeb.BoardsLive do
 
     anomalies =
       Enum.count(snapshots, fn s ->
-        (s[:dead] || []) != [] or (s[:confused] || []) != [] or
+        (s[:dead] || []) != [] or (s[:phantoms] || []) != [] or (s[:confused] || []) != [] or
           (s[:unseen] || []) != [] or (s[:missing] || []) != [] or
           s[:warning] != nil
       end)
@@ -1695,7 +1695,7 @@ defmodule AlnaslWeb.BoardsLive do
           <b class={["debug-kpi-val mono", @debug_telemetry.anomalies > 0 && "is-warn"]}>
             {@debug_telemetry.anomalies}
           </b>
-          <span class="debug-kpi-sub">{gettext("dead / confused / unseen")}</span>
+          <span class="debug-kpi-sub">{gettext("dead / ghost / confused / unseen")}</span>
         </div>
 
         <div class="debug-kpi">
