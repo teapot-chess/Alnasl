@@ -17,6 +17,11 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [Unreleased]
+
+- [Change] **A new sign-in page for the web edition.** Beside the form stands a round of blitz chess as Alnasl shows it: a piece moves on the board in the hall and is on the big screen and on a phone at the same moment, and the arbiter's phone says which board needs a look and which result waits to be confirmed. The games are real ones, the players invented. On a phone the first board stands above the form, reduced motion keeps the picture still, and every theme has its own colours in it. A box in a hall keeps its plain sign-in page.
+- [Change] **One button to sign in, also with 02cloud.** An address of 02cloud's own domain (`ALNASL_KEYCLOAK_DOMAINS`, `zerotwo.cloud` unless set) turns "Sign in" into "Sign in with 02cloud" while it is typed, and needs no password here. The separate 02cloud button is gone; an invitation keeps its own.
+
 ## [0.37.1] - 2026-12-21
 
 - [Change] **Sort Boards by table/board number by default.** `/boards` now orders boards by table number (falling back to linked board number, with unnumbered boards at the bottom) instead of arrival order, with a `By table` / `Arrival order` toggle in the toolbar.

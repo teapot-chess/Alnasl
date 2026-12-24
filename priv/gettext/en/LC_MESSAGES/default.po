@@ -13846,3 +13846,23 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Physical hall table sticker — follows this table's pairing each round."
 msgstr ""
+
+#: lib/alnasl_web/controllers/session_html.ex
+#, elixir-autogen, elixir-format
+msgid "Live chess boards, from the hall to the web."
+msgstr ""
+
+#: lib/alnasl_web/controllers/session_html.ex
+#, elixir-autogen, elixir-format
+msgid "A piece moves on the board in the hall, and every screen has it at once. The arbiter sees which board needs a look."
+msgstr ""
+
+#: lib/alnasl_web/components/login_scene.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} of %{all} playing"
+msgstr ""
+
+#: lib/alnasl_web/components/login_scene.ex
+#, elixir-autogen, elixir-format
+msgid "Pause the picture"
+msgstr ""

@@ -46,6 +46,14 @@ defmodule AlnaslWeb.SessionController do
     end
   end
 
+  # The button said "Sign in with 02cloud": an address of its domain, and no
+  # password with it. Who it is, 02cloud asks.
+  def create(conn, %{"user" => %{"email" => email}}) do
+    if Keycloak.address?(email),
+      do: redirect(conn, to: ~p"/auth/keycloak"),
+      else: redirect(conn, to: ~p"/log-in")
+  end
+
   def create(conn, _params), do: redirect(conn, to: ~p"/log-in")
 
   def delete(conn, _params), do: UserAuth.log_out_user(conn)
@@ -132,7 +140,7 @@ defmodule AlnaslWeb.SessionController do
     render(conn, :new,
       form: Phoenix.Component.to_form(%{"email" => "", "password" => ""}, as: :user),
       error: error,
-      keycloak?: Keycloak.configured?(),
+      domains: Keycloak.domains(),
       server?: Accounts.server?()
     )
   end

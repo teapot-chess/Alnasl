@@ -68,6 +68,7 @@ defmodule AlnaslWeb.AccountHelpers do
       issuer: "https://auth.example.org/realms/zerotwo",
       client_id: "alnasl",
       client_secret: "test-secret",
+      domains: ["cloud.example.org"],
       redirect_uri: nil
     )
   end

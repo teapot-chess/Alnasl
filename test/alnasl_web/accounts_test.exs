@@ -213,6 +213,52 @@ defmodule AlnaslWeb.AccountsTest do
       assert has_element?(view, "#hall-new-form")
     end
 
+    test "an address of 02cloud's domain signs in there, any other with its password", %{
+      conn: conn
+    } do
+      # Not set up: no word of it on the page, and no address goes there.
+      html = conn |> get(~p"/log-in") |> html_response(200)
+      refute html =~ "02cloud</span>"
+      refute html =~ "CloudAddress"
+      refute Alnasl.Keycloak.address?("someone@cloud.example.org")
+
+      keycloak_on()
+      doc = conn |> get(~p"/log-in") |> html_response(200) |> LazyHTML.from_document()
+      form = LazyHTML.query(doc, "#log-in-form[phx-hook='AlnaslWeb.SessionHTML.CloudAddress']")
+      assert LazyHTML.attribute(form, "data-domains") == ["cloud.example.org"]
+
+      assert form |> LazyHTML.query("#log-in-submit .when-cloud") |> LazyHTML.text() ==
+               "Sign in with 02cloud"
+
+      for address <- ["someone@cloud.example.org", " Someone@Cloud.Example.org "] do
+        to = post(conn, ~p"/log-in", %{"user" => %{"email" => address}})
+        assert redirected_to(to) == "/auth/keycloak"
+      end
+
+      for address <- [
+            "someone@example.org",
+            "someone@sub.cloud.example.org",
+            "cloud.example.org",
+            "a@b@cloud.example.org",
+            ""
+          ] do
+        to = post(conn, ~p"/log-in", %{"user" => %{"email" => address}})
+        assert redirected_to(to) == "/log-in", address
+      end
+
+      to = post(conn, ~p"/log-in", %{"user" => %{"email" => %{"a" => "b"}}})
+      assert redirected_to(to) == "/log-in"
+
+      # A page without its script sends the password along, and that still counts.
+      user = user_fixture("known@cloud.example.org")
+
+      to =
+        post(conn, ~p"/log-in", %{"user" => %{"email" => user.email, "password" => password()}})
+
+      assert redirected_to(to) == "/"
+      assert get_session(to, :user_token)
+    end
+
     test "02cloud alone gets nobody else in", %{conn: conn} do
       admin_emails(["admin@example.org"])
       keycloak_on()

@@ -639,7 +639,8 @@ release carries the installer, the updater and the systemd units
 | `OFFSITE_BACKUP_S3_REGION` | `us-east-1` | The region the requests are signed for |
 | `OFFSITE_BACKUP_S3_PREFIX` | `alnasl` | The "folder" in the bucket |
 | `OFFSITE_BACKUP_STALE_HOURS` | `36` | Hours without a successful copy before `/healthz` and the System page say `stale` |
-| `ALNASL_KEYCLOAK_CLIENT_SECRET` | (unset: no 02cloud button) | **Secret.** The client secret of the Keycloak client; set, the sign-in page offers "Sign in with 02cloud" |
+| `ALNASL_KEYCLOAK_CLIENT_SECRET` | (unset: no 02cloud) | **Secret.** The client secret of the Keycloak client; set, an address of `ALNASL_KEYCLOAK_DOMAINS` signs in with 02cloud |
+| `ALNASL_KEYCLOAK_DOMAINS` | `zerotwo.cloud` | The mail domains, comma-separated, whose addresses turn the sign-in page's button into "Sign in with 02cloud" |
 | `ALNASL_KEYCLOAK_URL` | `https://auth.zerotwo.cloud` | Keycloak's base address |
 | `ALNASL_KEYCLOAK_REALM` | `zerotwo` | The realm |
 | `ALNASL_KEYCLOAK_CLIENT_ID` | `alnasl` | The client |

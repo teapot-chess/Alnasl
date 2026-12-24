@@ -1164,20 +1164,26 @@ defmodule AlnaslWeb.Layouts do
   @doc """
   The frame of the pages before the site: signing in, an invitation, the
   account's password. No rail, nothing about the box but its name.
+
+  With `beside`, the frame is as wide as the window: the form on the left, and
+  what is in the slot on the right of it (above it on a phone).
   """
   attr :flash, :map, required: true
   attr :id, :string, required: true
   attr :title, :string, required: true
   slot :inner_block, required: true
+  slot :beside
 
   def door(assigns) do
     ~H"""
-    <main class="door">
+    <main class={["door", @beside != [] && "door-wide"]}>
       <p class="door-brand"><.logo /> <b>Alnasl</b></p>
 
       <.panel id={@id} title={@title}>
         {render_slot(@inner_block)}
       </.panel>
+
+      <div :if={@beside != []} class="door-beside">{render_slot(@beside)}</div>
     </main>
     <.flash_group flash={@flash} />
     """

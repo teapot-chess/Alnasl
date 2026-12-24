@@ -1,5 +1,8 @@
 defmodule AlnaslWeb.SessionHTML do
-  @moduledoc "The sign-in page."
+  @moduledoc """
+  The sign-in page. On the web edition it has the hall beside it
+  (`AlnaslWeb.LoginScene`); a box in a hall keeps the plain door.
+  """
 
   use AlnaslWeb, :html
 
@@ -29,6 +32,16 @@ defmodule AlnaslWeb.SessionHTML do
   def new(assigns) do
     ~H"""
     <Layouts.door flash={@flash} id="log-in" title={gettext("Sign in")}>
+      <:beside :if={@server?}>
+        <h1 class="door-title">{gettext("Live chess boards, from the hall to the web.")}</h1>
+        <p class="door-sub">
+          {gettext(
+            "A piece moves on the board in the hall, and every screen has it at once. The arbiter sees which board needs a look."
+          )}
+        </p>
+        <AlnaslWeb.LoginScene.hall />
+      </:beside>
+
       <div class="stack">
         <p :if={@server?} id="log-in-invitation-only" class="note">
           {gettext(
@@ -36,7 +49,16 @@ defmodule AlnaslWeb.SessionHTML do
           )}
         </p>
 
-        <.form for={@form} id="log-in-form" action={~p"/log-in"} class="stack">
+        <%!-- An address of 02cloud's own domain turns the button into "Sign in
+              with 02cloud" while it is typed, in the browser (`.CloudAddress`). --%>
+        <.form
+          for={@form}
+          id="log-in-form"
+          action={~p"/log-in"}
+          class="stack"
+          phx-hook={@domains != [] && inspect(__MODULE__) <> ".CloudAddress"}
+          data-domains={Enum.join(@domains, " ")}
+        >
           <.input
             field={@form[:email]}
             type="text"
@@ -52,14 +74,37 @@ defmodule AlnaslWeb.SessionHTML do
             required
           />
           <p :if={@error} id="log-in-error" class="error" role="alert">{@error}</p>
-          <.button id="log-in-submit" variant="primary" type="submit">{gettext("Sign in")}</.button>
+          <.button id="log-in-submit" variant="primary" type="submit">
+            <span class="unless-cloud">{gettext("Sign in")}</span>
+            <span :if={@domains != []} class="when-cloud">{gettext("Sign in with 02cloud")}</span>
+          </.button>
         </.form>
 
-        <div :if={@keycloak?}>
-          <.button id="log-in-keycloak" href={~p"/auth/keycloak"}>
-            {gettext("Sign in with 02cloud")}
-          </.button>
-        </div>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".CloudAddress">
+          // The same rule as `Alnasl.Keycloak.address?/1`. It only dresses the form:
+          // the controller decides where it goes.
+          export default {
+            mounted() {
+              this.dress = () => {
+                const parts = this.el.querySelector("[autocomplete=username]").value.split("@")
+                const cloud = parts.length === 2 &&
+                  this.el.dataset.domains.split(" ").includes(parts[1].trim().toLowerCase())
+                this.el.classList.toggle("is-cloud", cloud)
+                this.el.querySelector("input[type=password]").disabled = cloud
+              }
+              // A browser that fills in the address does not always say "input", and
+              // going back to the page says neither.
+              this.el.addEventListener("input", this.dress)
+              this.el.addEventListener("change", this.dress)
+              window.addEventListener("pageshow", this.dress)
+              this.dress()
+            },
+
+            destroyed() {
+              window.removeEventListener("pageshow", this.dress)
+            },
+          }
+        </script>
 
         <p class="note">
           {gettext(

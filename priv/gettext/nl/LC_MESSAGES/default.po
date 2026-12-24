@@ -13846,3 +13846,23 @@ msgstr "Paringsnummer waar dit bord in ronde %{n} naartoe stuurt (komt normaal o
 #, elixir-autogen, elixir-format
 msgid "Physical hall table sticker — follows this table's pairing each round."
 msgstr "Fysieke tafelsticker in de zaal — volgt elke ronde de paring van deze tafel."
+
+#: lib/alnasl_web/controllers/session_html.ex
+#, elixir-autogen, elixir-format
+msgid "Live chess boards, from the hall to the web."
+msgstr "Live schaakborden, van de zaal naar het web."
+
+#: lib/alnasl_web/controllers/session_html.ex
+#, elixir-autogen, elixir-format
+msgid "A piece moves on the board in the hall, and every screen has it at once. The arbiter sees which board needs a look."
+msgstr "Een stuk beweegt op het bord in de zaal, en elk scherm heeft het meteen. De arbiter ziet welk bord aandacht nodig heeft."
+
+#: lib/alnasl_web/components/login_scene.ex
+#, elixir-autogen, elixir-format
+msgid "%{n} of %{all} playing"
+msgstr "%{n} van %{all} bezig"
+
+#: lib/alnasl_web/components/login_scene.ex
+#, elixir-autogen, elixir-format
+msgid "Pause the picture"
+msgstr "Beeld pauzeren"
