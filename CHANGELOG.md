@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Security
+
+- [Security] **Built with Erlang/OTP 29.2.1.** Until now 29.0.5, whose TLS client could be made to accept a server that shows no certificate (CVE-2026-89422, critical, fixed in 29.1.1): somebody on the same network could pose as the results site, OpenPairings or Lichess and read the keys sent there. This goes for the Windows, Mac and Linux builds and the server image, which also moves to Elixir 1.20.5 and a newer Debian 12.
+
 ### Moves from the hall
 
 - [Fix] **A move is confirmed to the bridge only once it is saved.** Since 0.37.0 a move that came in while its board was starting, restarting or down was confirmed all the same; the bridge then threw its copy away, and nobody had the move. It is now saved first, and the board takes it in, in order, when it is back. One board that is down also no longer makes the rest of the hall wait ten seconds at a time. A reading a board falls over on three times is set aside, and the log says so.

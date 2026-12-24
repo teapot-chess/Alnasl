@@ -4,7 +4,7 @@
 # came back without 29.0.5 five times running while the release sat there
 # in plain sight. A name we already know needs no list.
 #
-#   install-beam-windows.ps1 -Otp 29.0.5 -Elixir 1.20.4
+#   install-beam-windows.ps1 -Otp 29.2.1 -Elixir 1.20.4
 param(
   [Parameter(Mandatory)] [string] $Otp,
   [Parameter(Mandatory)] [string] $Elixir
