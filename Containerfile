@@ -1,9 +1,9 @@
 # Alnasl (hosted edition) as an image. Built by CI (image.yml) on our own runners,
 # never on the server. Every dependency (Arkab included) is public: no build secret.
 #
-# Pinned base images; same pair as OpenPairings so the two stay in step.
-ARG BUILDER=docker.io/hexpm/elixir:1.20.3-erlang-29.0.5-debian-bookworm-20260824-slim
-ARG RUNNER=docker.io/library/debian:bookworm-20260824-slim
+# Pinned base images; the same pair as OpenPairings, once that is on 29.2.1 too.
+ARG BUILDER=docker.io/hexpm/elixir:1.20.5-erlang-29.2.1-debian-bookworm-20261218-slim
+ARG RUNNER=docker.io/library/debian:bookworm-20261218-slim
 
 # ---------------------------------------------------------------- build ----
 FROM ${BUILDER} AS build

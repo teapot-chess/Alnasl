@@ -41,7 +41,7 @@ jobs:
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           elixir-version: "1.20"
-          otp-version: "29.0"
+          otp-version: "29.2"
 
       - name: Restore dependencies and build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -49,8 +49,8 @@ jobs:
           path: |
             deps
             _build/dev
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.0-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.2-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-dev-otp29.2-ex1.20-
 
       # --check-locked: a constraint edited in mix.exs without the lock file
       # would otherwise be resolved here, silently, into a set of
@@ -108,7 +108,7 @@ jobs:
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           elixir-version: "1.20"
-          otp-version: "29.0"
+          otp-version: "29.2"
 
       - name: Restore dependencies and build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -116,8 +116,8 @@ jobs:
           path: |
             deps
             _build/test
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.0-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.2-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-test-otp29.2-ex1.20-
 
       - name: Install dependencies
         run: mix deps.get --check-locked
@@ -144,7 +144,7 @@ jobs:
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           elixir-version: "1.20"
-          otp-version: "29.0"
+          otp-version: "29.2"
 
       - name: Restore dependencies and build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -152,8 +152,8 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-e2e-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-e2e-otp29.0-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-e2e-otp29.2-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-e2e-otp29.2-ex1.20-
 
       # Keyed on the lockfile, which pins Playwright, which pins the browser
       # build: a Playwright bump is a fresh download, never a driver talking
@@ -219,7 +219,7 @@ jobs:
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           elixir-version: "1.20"
-          otp-version: "29.0"
+          otp-version: "29.2"
 
       - name: Restore dependencies and build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -227,8 +227,8 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.environment }}-${{ runner.os }}-dialyzer-build-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-dialyzer-build-otp29.0-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-dialyzer-build-otp29.2-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-dialyzer-build-otp29.2-ex1.20-
 
       # The PLT is the slow part (minutes); keyed on OTP, Elixir and the lock
       # so that it is rebuilt only when one of them moves.
@@ -265,7 +265,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/scripts/install-beam-windows.ps1 -Otp 29.0.5 -Elixir 1.20.4
+        run: .github/scripts/install-beam-windows.ps1 -Otp 29.2.1 -Elixir 1.20.4
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
@@ -281,8 +281,8 @@ jobs:
           path: |
             deps
             _build
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.0.5-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.0.5-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.2.1-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-otp29.2.1-ex1.20-
 
       # circuits_uart is built with mingw-w64: `gcc` and `mingw32-make`, both
       # on the runner image's PATH. If an image ever drops them, this says
@@ -322,15 +322,15 @@ jobs:
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           elixir-version: "1.20"
-          otp-version: "29.0"
+          otp-version: "29.2"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             deps
             _build
-          key: ${{ runner.environment }}-${{ runner.os }}-mix-contracts-otp29.0-ex1.20-${{ hashFiles('mix.lock') }}
-          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-contracts-otp29.0-ex1.20-
+          key: ${{ runner.environment }}-${{ runner.os }}-mix-contracts-otp29.2-ex1.20-${{ hashFiles('mix.lock') }}
+          restore-keys: ${{ runner.environment }}-${{ runner.os }}-mix-contracts-otp29.2-ex1.20-
 
       - run: mix deps.get --check-locked
 
