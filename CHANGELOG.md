@@ -36,6 +36,9 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 - [Fix] **"Number in order" keeps each board on its own tournament's round.**
 - [Fix] **An emptied "Round in play" field leaves the round as it is** instead of setting it to 1. The same for the two number fields beside it.
 - [Fix] **Undoing a step of numbering by touch gives the other board its number back.**
+- [Fix] **The last round's game no longer plays itself again in the next round.** Pair round 2 with the pieces of round 1 still on the board, and Alnasl took the position for a game it had missed the start of, read round 1 back from its own recording and sent it as round 2: live, under way, with two other people's names on it. A game that was already on the board before is now left alone, the log says the pieces have to be set up again, and a clock being set over them starts nothing either. A game that was under way when its board was linked is still caught up, as it should be. A board's own memory gets the same question.
+- [Fix] **Castling slowly is not check.** With the king on g1 and the rook still on h1, the log said in red that the king had been left in check. It had not. The board now says that the rook is still to move, and complains only after a minute of nobody doing so. En passant with the taken pawn still standing got the same accusation, and the same apology.
+- [Change] **A piece lifted eleven times is one line, not eleven.** The move list on a board's page counts a piece's lifts at one move: how many, from when to when, and the longest. The Log still has every one of them, for whoever enjoys that.
 
 ### PGN
 

@@ -1660,7 +1660,7 @@ defmodule AlnaslWeb.GameLive do
 
     assign(socket,
       touches: found,
-      touch_rows: found |> Enum.reverse() |> Enum.group_by(&Log.data(&1)["move"])
+      touch_rows: found |> Alnasl.Touches.gather() |> Enum.group_by(&Log.data(&1.first)["move"])
     )
   end
 
@@ -3364,8 +3364,8 @@ defmodule AlnaslWeb.GameLive do
 
   defp touch_line(assigns) do
     ~H"""
-    <span id={"touch-#{@touch.id}"} class="move-touch touch">
-      <time datetime={DateTime.to_iso8601(@touch.at)}>{Words.time(@touch.at)}</time> {Words.log(
+    <span id={"touch-#{@touch.first.id}"} class="move-touch touch">
+      <time datetime={DateTime.to_iso8601(@touch.first.at)}>{Words.time(@touch.first.at)}</time> {Words.touches(
         @touch
       )}
     </span>
