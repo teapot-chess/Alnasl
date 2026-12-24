@@ -31,9 +31,20 @@ defmodule Alnasl.Driver.Remote do
 
   The link going down is not the board going down: no `:disconnected` is
   invented here. The board's own come through when it sends them.
+
+  ## What came while the board was down
+
+  Events that found no process here were saved by the link before it
+  acknowledged them (`Alnasl.Bridges.Waiting`). They are taken in when this
+  process starts, before anything newer, and the board's process is waited
+  for (`Alnasl.BoardServer.sync/1`) before they are deleted.
   """
 
   use GenServer
+
+  alias Alnasl.Bridges
+  alias Alnasl.Bridges.Waiting
+  alias Arkab.Protocol
 
   @behaviour Alnasl.Driver
 
@@ -62,19 +73,66 @@ defmodule Alnasl.Driver.Remote do
   """
   def deliver(pid, events), do: GenServer.call(pid, {:deliver, events}, 15_000)
 
+  @doc "Events were saved for the board on `port`: take them in, if it runs. At its start it looks itself."
+  def wake(port) do
+    if pid = whereis(port), do: GenServer.cast(pid, :waiting)
+    :ok
+  end
+
   @impl true
   def init(opts) do
     {:ok,
      %{
        owner: Keyword.fetch!(opts, :owner),
        id: Keyword.fetch!(opts, :id),
+       from: Bridges.named(Keyword.fetch!(opts, :port)),
        started: System.monotonic_time(:millisecond),
-       base: nil
-     }}
+       base: nil,
+       last: 0
+     }, {:continue, :waiting}}
+  end
+
+  # One batch after the other, ahead of whatever else is in the mailbox:
+  # newer events come after these.
+  @impl true
+  def handle_continue(:waiting, %{from: nil} = state), do: {:noreply, state}
+
+  def handle_continue(:waiting, %{from: {bridge_id, name}} = state) do
+    case Waiting.next(bridge_id, name) do
+      [] ->
+        {:noreply, state}
+
+      rows ->
+        events =
+          for row <- rows,
+              {:ok, event} <- [Protocol.decode_event(Jason.decode!(row.event))],
+              do: event
+
+        state = hand_over(state, events)
+        :ok = Alnasl.BoardServer.sync(state.owner)
+        Waiting.taken(rows)
+        {:noreply, state, {:continue, :waiting}}
+    end
   end
 
   @impl true
-  def handle_call({:deliver, events}, _from, state) do
+  def handle_cast(:waiting, state), do: {:noreply, state, {:continue, :waiting}}
+
+  @impl true
+  def handle_call({:deliver, events}, _from, state),
+    do: {:reply, state.owner, hand_over(state, events)}
+
+  # An event given to this board process once is not given to it again: one
+  # that was slow to answer may have it both from the link and from what the
+  # link then saved.
+  defp hand_over(state, events) do
+    case Enum.reject(events, &(&1[:seq] && &1.seq <= state.last)) do
+      [] -> state
+      new -> send_on(state, new)
+    end
+  end
+
+  defp send_on(state, events) do
     state = anchor(state, events)
     nexts = (events |> Enum.drop(1) |> Enum.map(& &1.t)) ++ [nil]
 
@@ -82,7 +140,7 @@ defmodule Alnasl.Driver.Remote do
       send(state.owner, {:driver, state.id, timed(state, event, next)})
     end
 
-    {:reply, state.owner, state}
+    %{state | last: List.last(events)[:seq] || state.last}
   end
 
   # The first real-board event is now; a played one has its own time.

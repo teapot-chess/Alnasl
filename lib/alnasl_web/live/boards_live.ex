@@ -149,6 +149,7 @@ defmodule AlnaslWeb.BoardsLive do
     assign(socket,
       snapshots: snapshots,
       row_order: row_order,
+      remaps: Tables.remaps(snapshots),
       checks: checks,
       ready?: Tables.ready?(checks),
       wizard?: Finder.state(Alnasl.Halls.filter_id(socket.assigns.current_scope)).wizard != nil,
@@ -1648,7 +1649,7 @@ defmodule AlnaslWeb.BoardsLive do
           </details>
 
           <.button
-            :if={@may_arbiter and Enum.any?(@snapshots, &Tables.remapped?/1)}
+            :if={@may_arbiter and @remaps != %{}}
             id="clear-remaps"
             type="button"
             phx-click="clear_remaps"
@@ -2330,7 +2331,7 @@ defmodule AlnaslWeb.BoardsLive do
                     {gettext("board %{n}", n: s.board_no)}
                   </span>
 
-                  <div :if={s.round == @round and Tables.remapped?(s)} class="note">
+                  <div :if={s.round == @round and is_map_key(@remaps, s.id)} class="note">
                     <span id={"remapped-#{s.id}"} class="flag plain">
                       {gettext("table %{t} plays board %{b}", t: s.table_no, b: s.board_no)}
                     </span>
@@ -2343,7 +2344,7 @@ defmodule AlnaslWeb.BoardsLive do
                       phx-click="back_to_table"
                       phx-value-id={s.id}
                     >
-                      {gettext("Back to board %{n}", n: Tables.home_board(s) || s.table_no)}
+                      {gettext("Back to board %{n}", n: @remaps[s.id] || s.table_no)}
                     </.button>
                   </div>
 

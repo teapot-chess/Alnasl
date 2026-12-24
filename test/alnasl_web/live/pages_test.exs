@@ -720,7 +720,7 @@ defmodule AlnaslWeb.PagesTest do
            round.started pairing.changed pairing.gone pairing.board_moved pairing.adopted
            pairing.set_aside destination.forced update.requested loop.read loop.joined
            seating.joined seating.undone table.game_carried table.game_fresh table.game_left
-           bridge.joined bridge.removed bridge.renamed bridge.moved game.deleted hall.created hall.deleted account.first account.invited
+           bridge.joined bridge.removed bridge.renamed bridge.moved bridge.event_set_aside game.deleted hall.created hall.deleted account.first account.invited
            account.joined account.made account.temporary_password account.refused account.throttled
            board.history_merged board.history_draft board.history_failed board.history_confirmed board.history_matches board.history_unmatched board.history_waiting board.history_late board.history_recovered board.history_recovery_failed draft.accepted draft.dismissed command.done command.failed
            takeover.box_paired takeover.box_removed takeover.taken_over takeover.handed_over

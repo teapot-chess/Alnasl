@@ -17,10 +17,11 @@ defmodule AlnaslWeb.BridgeSocket do
   and a number the box has seen before is acknowledged again without being
   applied twice. A board whose row is switched off here, or was removed here, is not read: its
   events are acknowledged and dropped, as a board with its cable pulled
-  would be. A board whose process is not up yet (it is starting, or its
-  driver restarting) is waited for; if it does not come, the link is closed
-  with what was taken acknowledged, and the bridge sends the rest again
-  when it is back.
+  would be. A board whose process is not there (it is starting, restarting or
+  fell over) holds up nobody: its events are saved for it before they are
+  acknowledged, and it takes them in, in order, when it is back
+  (`Alnasl.Bridges.Waiting`). What cannot be saved is not acknowledged: the
+  link falls over, and the bridge sends it again.
 
   A burst after an outage is not replayed into the site position by
   position: the board's process tells the pages four times a second at
@@ -39,11 +40,11 @@ defmodule AlnaslWeb.BridgeSocket do
   require Logger
 
   alias Alnasl.{BoardServer, Bridges}
+  alias Alnasl.Bridges.Waiting
   alias Alnasl.Driver.Remote
   alias Arkab.Protocol
 
   @hello_ms 10_000
-  @board_wait_ms 10_000
 
   @impl true
   def child_spec(_opts), do: :ignore
@@ -160,7 +161,7 @@ defmodule AlnaslWeb.BridgeSocket do
     seen = state.bridge.seen_seq
 
     decoded =
-      for map <- raw, {:ok, event} <- [Protocol.decode_event(map)], do: event
+      for map <- raw, {:ok, event} <- [Protocol.decode_event(map)], do: {event, map}
 
     highest = Enum.reduce(raw, seen, &max(&2, seq(&1)))
 
@@ -172,9 +173,11 @@ defmodule AlnaslWeb.BridgeSocket do
           "bridge #{state.bridge.name}: #{undecoded} event(s) did not decode and were dropped"
         )
 
-    fresh = Enum.filter(decoded, &(&1.seq > seen))
+    decoded
+    |> Enum.filter(fn {event, _map} -> event.seq > seen end)
+    |> Enum.chunk_by(fn {event, _map} -> event.id end)
+    |> Enum.each(&apply_events(state, &1))
 
-    {:ok, _done} = apply_events(state, Enum.chunk_by(fresh, & &1.id), seen)
     state = mark(state, highest)
     reply(Protocol.ack(highest), state)
   end
@@ -191,64 +194,52 @@ defmodule AlnaslWeb.BridgeSocket do
 
   defp mark(state, _seq), do: state
 
-  defp apply_events(_state, [], done), do: {:ok, done}
-
-  defp apply_events(state, [[%{id: name} | _] = events | rest], _done) do
-    last_seq = List.last(events).seq
-
+  # Taken in by the board, or saved for it: either way the database has them.
+  defp apply_events(%{bridge: bridge} = state, [{%{id: name}, _map} | _] = burst) do
     case board(state, name) do
       :off ->
-        apply_events(state, rest, last_seq)
+        Waiting.drop(bridge.id, name)
 
-      {:ok, pid} ->
-        try do
-          owner = Remote.deliver(pid, events)
-          :ok = BoardServer.sync(owner)
-          apply_events(state, rest, last_seq)
-        catch
-          :exit, reason ->
-            Logger.warning(
-              "bridge #{state.bridge.name}: board #{name} sync failed (#{inspect(reason)}); isolating board and continuing"
-            )
-
-            apply_events(state, rest, last_seq)
-        end
+      {:ok, port} ->
+        with {:error, reason} <- deliver(port, Enum.map(burst, &elem(&1, 0))),
+             do: keep(state, name, burst, reason)
 
       {:error, reason} ->
-        Logger.warning(
-          "bridge #{state.bridge.name}: board #{name} unavailable (#{inspect(reason)}); isolating board and continuing"
-        )
-
-        apply_events(state, rest, last_seq)
+        keep(state, name, burst, reason)
     end
   end
 
-  # The driver of the board the bridge calls `name`, or :off for a row
-  # switched off here.
+  defp deliver(port, events) do
+    case Remote.whereis(port) do
+      nil -> {:error, :board_not_up}
+      pid -> pid |> Remote.deliver(events) |> BoardServer.sync()
+    end
+  catch
+    :exit, reason -> {:error, reason}
+  end
+
+  # Saved first, looked for after: a board that comes up in between has either
+  # found them itself or is told now (`Alnasl.Driver.Remote.wake/1`).
+  defp keep(%{bridge: bridge}, name, burst, reason) do
+    if Waiting.count(bridge.id, name) == 0 do
+      Logger.warning(
+        "bridge #{bridge.name}: board #{name} cannot take its events (#{inspect(reason, limit: 5)}); kept until it can"
+      )
+    end
+
+    Waiting.keep(bridge.id, name, Enum.map(burst, &elem(&1, 1)))
+    bridge |> Bridges.port(name) |> Remote.wake()
+  end
+
+  # The port of the row of the board the bridge calls `name`, or :off for a
+  # row switched off here.
   defp board(%{bridge: bridge, forgotten: forgotten}, name) do
     with false <- Map.has_key?(forgotten, name),
          {:ok, row} <- Bridges.board_row(bridge, name) do
-      if row.enabled,
-        do: wait_for(row.port, System.monotonic_time(:millisecond) + @board_wait_ms),
-        else: :off
+      if row.enabled, do: {:ok, row.port}, else: :off
     else
       true -> :off
       {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp wait_for(port, deadline) do
-    case Remote.whereis(port) do
-      nil ->
-        if System.monotonic_time(:millisecond) > deadline do
-          {:error, :board_not_up}
-        else
-          Process.sleep(20)
-          wait_for(port, deadline)
-        end
-
-      pid ->
-        {:ok, pid}
     end
   end
 

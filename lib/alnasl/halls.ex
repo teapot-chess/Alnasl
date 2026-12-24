@@ -41,7 +41,8 @@ defmodule Alnasl.Halls do
     end
   end
 
-  def own_id, do: own().id
+  @doc "Its id. Asked once: the own hall is never deleted (`delete/2`), nor another made the own one."
+  def own_id, do: Alnasl.Cache.id(:own_hall, fn -> own().id end)
 
   @doc "The time zone of a hall (`halls.time_zone`), `nil` while no browser has told it."
   def zone(hall_id) when is_integer(hall_id),

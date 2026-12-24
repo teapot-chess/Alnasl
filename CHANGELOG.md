@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Moves from the hall
+
+- [Fix] **A move is confirmed to the bridge only once it is saved.** Since 0.37.0 a move that came in while its board was starting, restarting or down was confirmed all the same; the bridge then threw its copy away, and nobody had the move. It is now saved first, and the board takes it in, in order, when it is back. One board that is down also no longer makes the rest of the hall wait ten seconds at a time. A reading a board falls over on three times is set aside, and the log says so.
+
 ### Signing in
 
 - [Change] **A new sign-in page for the web edition.** Beside the form stands a round of blitz chess as Alnasl shows it: a piece moves on the board in the hall and is on the big screen and on a phone at the same moment, and the arbiter's phone says which board needs a look and which result waits to be confirmed. The games are real ones, the players invented. On a phone the first board stands above the form, reduced motion keeps the picture still, and every theme has its own colours in it. A box in a hall keeps its plain sign-in page.
@@ -77,6 +81,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 - [Fix] **A new round is fetched after a stop at the wrong moment.** "Seen this version" was stored before the version was taken in.
 - [Fix] **The Boards page fits a phone** when serial ports are found.
 - [Security] **`plug` 1.21.0** (EEF-CVE-2026-155471, low: another user of the same computer could read a file while it was being uploaded). It also lowers Plug's own limits on what a request may weigh; Alnasl keeps the ones it had, which a spare box's state needs.
+- [Change] **The server needs a third less memory, and its pages less than half the processor.** The Round, Boards and game pages asked the database the same two or three questions again for every board, several thousand times a second with ten pages open; they now ask once. The game page also played its whole game through again every second the clock ran; now only when a move is played. On a server each database connection keeps 4 MB in memory, not 64 (`ALNASL_SQLITE_CACHE_MB`), and the image loads libraries when they are used. A hall box keeps its settings.
+- [Feature] **`ALNASL_FAIR_PLAY=off` for a server that must not analyse games.** No Stockfish is started or installed there, whatever a hall has switched on, and the fair-play pages say so. Reports made earlier can still be read, and are deleted when their time is up.
 
 ## [0.37.1] - 2026-12-21
 

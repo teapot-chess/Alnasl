@@ -96,6 +96,20 @@ defmodule AlnaslWeb.FairPlayPagesTest do
       assert has_element?(view, "#fair-play-engine-status", "Not installed")
     end
 
+    test "on a server that does not analyse, the pages say so and offer no engine", %{conn: conn} do
+      Application.put_env(:alnasl, :fair_play, false)
+      on_exit(fn -> Application.delete_env(:alnasl, :fair_play) end)
+
+      {:ok, view, _} = live(conn, ~p"/halls/#{Halls.own_id()}/fair-play")
+      assert has_element?(view, "#fair-play-problem", "This server does not analyse games")
+      assert has_element?(view, "#fair-play-pgn-off", "This server does not analyse games")
+      refute has_element?(view, "#fair-play-download")
+      refute has_element?(view, "#fair-play-install-file")
+
+      {:ok, view, _} = live(conn, ~p"/fair-play")
+      assert has_element?(view, "#fair-play-problem", "This server does not analyse games")
+    end
+
     test "on a Mac too old for the engine the page says so instead of offering it", %{conn: conn} do
       Application.put_env(:alnasl, :fair_play_macos_version, fn -> "10.13.6" end)
       on_exit(fn -> Application.delete_env(:alnasl, :fair_play_macos_version) end)
