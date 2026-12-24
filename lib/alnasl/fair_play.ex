@@ -24,6 +24,13 @@ defmodule Alnasl.FairPlay do
   `ALNASL_FAIR_PLAY_ENGINES`, else one on the hosted server, else the
   machine's schedulers less one (at least one). `retention_days/0` is
   `ALNASL_FAIR_PLAY_RETENTION_DAYS`, thirty unless told otherwise.
+
+  ## A machine that does not analyse
+
+  An engine takes a core and a few hundred megabytes. `ALNASL_FAIR_PLAY=off`
+  (`available?/0`) is for a server that has neither to spare: no engine is
+  started or installed there, whatever a hall has switched on. The reports
+  made earlier stay readable, and are still deleted when their time is up.
   """
 
   import Ecto.Query
@@ -54,6 +61,9 @@ defmodule Alnasl.FairPlay do
   @max_keep_days 365
 
   # --- configuration -----------------------------------------------------------
+
+  @doc "Does this machine analyse at all (`ALNASL_FAIR_PLAY`)?"
+  def available?, do: Application.get_env(:alnasl, :fair_play, true)
 
   @doc "How many engines may run at once."
   def engine_count do
@@ -107,8 +117,10 @@ defmodule Alnasl.FairPlay do
     |> Repo.insert_or_update()
   end
 
-  @doc "Is fair play on in the hall, with an engine installed to do it?"
-  def working?(%Setting{enabled: true} = setting), do: Setting.installed?(setting)
+  @doc "Is fair play on in the hall, with an engine installed to do it, on a machine that analyses?"
+  def working?(%Setting{enabled: true} = setting),
+    do: available?() and Setting.installed?(setting)
+
   def working?(_setting), do: false
 
   # --- the engine --------------------------------------------------------------
@@ -118,14 +130,17 @@ defmodule Alnasl.FairPlay do
   (`Alnasl.FairPlay.Installer`, whose `opts` are passed through). An engine
   another hall on this machine already installed, and which is still there
   with the right bench, is taken as it is: it is one binary per machine.
-  Owner only.
+  Owner only; `{:error, :not_here}` on a machine that does not analyse.
   """
   @spec install(struct() | nil, integer(), :download | {:file, String.t()}, keyword()) ::
-          {:ok, struct()} | {:error, :forbidden | Installer.reason()}
+          {:ok, struct()} | {:error, :forbidden | :not_here | Installer.reason()}
   def install(scope, hall_id, source, opts \\ []) do
     cond do
       not Access.owner?(scope, hall_id) ->
         {:error, :forbidden}
+
+      not available?() ->
+        {:error, :not_here}
 
       other = existing_engine(opts) ->
         adopt(hall_id, other)
@@ -167,8 +182,9 @@ defmodule Alnasl.FairPlay do
   end
 
   @doc """
-  Why this machine cannot run the engine at all, or `nil`: `{:macos, version}`.
-  Today that is a Mac older than macOS 10.15. `config :alnasl,
+  Why this machine cannot run the engine at all, or `nil`: `:off` when it is
+  set not to (`available?/0`), `{:macos, version}` for a Mac older than macOS
+  10.15. `config :alnasl,
   :fair_play_macos_version` (a function) stands in for the system in tests.
   """
   def platform_problem do
@@ -178,7 +194,11 @@ defmodule Alnasl.FairPlay do
         _system -> Engines.macos_version()
       end
 
-    if Engines.macos_problem(version), do: {:macos, version}
+    cond do
+      not available?() -> :off
+      Engines.macos_problem(version) -> {:macos, version}
+      true -> nil
+    end
   end
 
   @doc "The options `install/4` passes to the installer: the application's own, for tests."

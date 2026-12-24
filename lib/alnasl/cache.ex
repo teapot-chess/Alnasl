@@ -5,14 +5,19 @@ defmodule Alnasl.Cache do
   - `:alnasl_settings_cache` — read-through cache for `Alnasl.Settings`;
   - `:alnasl_tournament_docs_cache` — decoded pairing documents for `Alnasl.Tournaments`;
   - `:alnasl_broadcast_sent_cache` — last delayed OpenResults payload digest per game,
-    so delayed tournaments avoid re-sending identical payloads before the next ply matures.
+    so delayed tournaments avoid re-sending identical payloads before the next ply matures;
+  - `:alnasl_ids_cache` — the ids of the box's own hall and own tournament (`id/2`), which
+    every link on every page asks for and which never change.
   """
 
   use GenServer
 
+  alias Alnasl.Repo
+
   @settings_table :alnasl_settings_cache
   @tournament_docs_table :alnasl_tournament_docs_cache
   @broadcast_sent_table :alnasl_broadcast_sent_cache
+  @ids_table :alnasl_ids_cache
 
   def settings_table, do: @settings_table
   def tournament_docs_table, do: @tournament_docs_table
@@ -26,6 +31,7 @@ defmodule Alnasl.Cache do
   def init(nil) do
     ensure_table(@settings_table, [:set, :public, :named_table, read_concurrency: true])
     ensure_table(@tournament_docs_table, [:set, :public, :named_table, read_concurrency: true])
+    ensure_table(@ids_table, [:set, :public, :named_table, read_concurrency: true])
 
     ensure_table(@broadcast_sent_table, [
       :set,
@@ -45,11 +51,49 @@ defmodule Alnasl.Cache do
     end
   end
 
+  @doc """
+  The id `fun` finds, asked once: for a row that is never deleted and never
+  replaced by another. One found inside a transaction is not kept, since a
+  rollback would take the row away again.
+  """
+  def id(key, fun) do
+    case known(key) do
+      {:ok, id} ->
+        id
+
+      asked ->
+        id = fun.()
+        if asked == :unknown and not Repo.in_transaction?(), do: keep(key, id)
+        id
+    end
+  end
+
+  # `:off` when a test runs against a database of its own (MigrationTest).
+  defp known(key) do
+    if Repo.get_dynamic_repo() == Repo do
+      case :ets.lookup(@ids_table, key) do
+        [{^key, id}] -> {:ok, id}
+        [] -> :unknown
+      end
+    else
+      :off
+    end
+  rescue
+    ArgumentError -> :off
+  end
+
+  defp keep(key, id) do
+    :ets.insert(@ids_table, {key, id})
+  rescue
+    ArgumentError -> false
+  end
+
   @doc "Clears all ETS caches. Primarily for test isolation."
   def clear_all do
     clear(@settings_table)
     clear(@tournament_docs_table)
     clear(@broadcast_sent_table)
+    clear(@ids_table)
     :ok
   end
 
