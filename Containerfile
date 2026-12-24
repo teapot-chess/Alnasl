@@ -46,9 +46,14 @@ RUN groupadd -g 989 alnasl \
 COPY --from=build --chown=989:989 /build/app/_build/prod/rel/alnasl /app
 
 # Read-only root file system: the release keeps its scratch files in /tmp.
+# The server has 400 MB for Alnasl: libraries are loaded when they are used,
+# not all at the start, and a process gives back what it no longer needs
+# after 5 small collections, not after 65,535.
 ENV LANG=C.UTF-8 \
     HOME=/tmp \
     RELEASE_TMP=/tmp \
+    RELEASE_MODE=interactive \
+    ERL_FULLSWEEP_AFTER=5 \
     PHX_SERVER=true \
     PORT=4006
 

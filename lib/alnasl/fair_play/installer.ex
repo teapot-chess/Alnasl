@@ -335,6 +335,9 @@ defmodule Alnasl.FairPlay.Installer do
 
   @doc "What went wrong, for the owner."
   @spec message(reason()) :: String.t()
+  def message(:not_here),
+    do: "This server does not analyse games, so no engine is installed on it."
+
   def message({:unsupported_platform, what}), do: Engines.unsupported_message(what)
 
   def message({:macos_too_old, version}), do: Engines.macos_message(version)

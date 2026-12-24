@@ -62,7 +62,8 @@ defmodule Alnasl.Tournaments do
     end
   end
 
-  def default_id, do: default().id
+  @doc "Its id. Asked once: it is never removed (`remove/1`), and it is the first of its kind."
+  def default_id, do: Cache.id(:own_tournament, fn -> default().id end)
 
   @doc "Every tournament: the box's own first, then in the order they were added."
   def list do

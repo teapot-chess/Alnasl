@@ -675,8 +675,12 @@ defmodule AlnaslWeb.FairPlayLive do
   defp extend_message(:attached),
     do: gettext("These games belong to a tournament and are kept as long as it is.")
 
-  defp not_working_message,
-    do: gettext("Fair play is off in this hall, or has no engine. Switch it on in the settings.")
+  defp not_working_message do
+    if FairPlay.available?(),
+      do:
+        gettext("Fair play is off in this hall, or has no engine. Switch it on in the settings."),
+      else: platform_text(:off)
+  end
 
   defp pgn_message(:not_working), do: not_working_message()
 
@@ -1405,6 +1409,12 @@ defmodule AlnaslWeb.FairPlayLive do
     </.panel>
     """
   end
+
+  defp platform_text(:off),
+    do:
+      gettext(
+        "This server does not analyse games: whoever runs it has switched that off. Reports made earlier can still be read."
+      )
 
   defp platform_text({:macos, version}),
     do:

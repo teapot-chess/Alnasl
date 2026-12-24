@@ -23,6 +23,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 - [Fix] **Castling slowly is not check.** With the king on g1 and the rook still on h1, the log said in red that the king had been left in check. It had not. The board now says that the rook is still to move, and complains only after a minute of nobody doing so. En passant with the taken pawn still standing got the same accusation, and the same apology.
 - [Change] **A piece lifted eleven times is one line, not eleven.** The move list on a board's page counts a piece's lifts at one move: how many, from when to when, and the longest. The Log still has every one of them, for whoever enjoys that.
 - [Security] **`plug` 1.21.0** (EEF-CVE-2026-155471, low: another user of the same computer could read a file while it was being uploaded). It also lowers Plug's own limits on what a request may weigh; Alnasl keeps the ones it had, which a spare box's state needs.
+- [Change] **The server needs a third less memory, and its pages less than half the processor.** The Round, Boards and game pages asked the database the same two or three questions again for every board, several thousand times a second with ten pages open; they now ask once. On a server each database connection keeps 4 MB in memory, not 64 (`ALNASL_SQLITE_CACHE_MB`), and the image loads libraries when they are used. A hall box keeps its settings.
+- [Feature] **`ALNASL_FAIR_PLAY=off` for a server that must not analyse games.** No Stockfish is started or installed there, whatever a hall has switched on, and the fair-play pages say so. Reports made earlier can still be read, and are deleted when their time is up.
 
 ## [0.37.1] - 2026-12-21
 

@@ -118,6 +118,24 @@ defmodule Alnasl.Tables do
   def remapped?(_board), do: false
 
   @doc """
+  `remapped?/1` for all of `boards` at once: `%{board id => home board}` of
+  the ones that are, `nil` for one whose table stands for no board. The
+  tournaments and their placements are read once, not once a board.
+  """
+  def remaps(boards) do
+    boards
+    |> Enum.filter(&(&1.table_no != nil and &1.board_no != nil))
+    |> Enum.group_by(&Map.get(&1, :tournament_id))
+    |> Enum.flat_map(fn {tid, rows} ->
+      tournament = Tournaments.get(tid)
+      placements = Alnasl.Placements.list(tournament)
+      for row <- rows, do: {row, home_in(row, tournament, placements, Halls.of(row))}
+    end)
+    |> Enum.reject(fn {row, home} -> home == row.board_no end)
+    |> Map.new(fn {row, home} -> {row.id, home} end)
+  end
+
+  @doc """
   Puts a board in a tournament: it follows that tournament's round, on the
   board its table stands for there (not linked, when it has no table
   number). Its game in the tournament it leaves stays as it is - unless a

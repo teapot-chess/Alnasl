@@ -629,6 +629,8 @@ release carries the installer, the updater and the systemd units
 | `ALNASL_THEMES_DIR` | `<ALNASL_DATA>/themes` | Where theme packs are read from ([docs/theme-packs.md](docs/theme-packs.md)). Nothing is there unless somebody puts it there |
 | `ALNASL_UART` | on for Linux/macOS, off for Windows | `1` / `0`: build the serial library or not |
 | `ALNASL_NO_LOCAL_BOARDS` | (unset: a box with ports) | `true`: a server that reads no boards of its own and takes bridges only. Every page asks who is there, always, and accounts come by invitation |
+| `ALNASL_FAIR_PLAY` | on | `off`: this machine analyses no games. No engine is started or installed, whatever a hall has switched on; reports made earlier can still be read. For a server with little memory |
+| `ALNASL_SQLITE_CACHE_MB` | `64`; `4` on a server (`ALNASL_NO_LOCAL_BOARDS`) | Megabytes of the database each of the five database connections (`POOL_SIZE`) may keep in memory |
 | `ALNASL_ADMIN_EMAILS` | (none) | Comma-separated addresses that are admins: every hall and the box itself. On the server they sign in with 02cloud before any account exists; optional on a box |
 | `ALNASL_SUPPORT_ADMINS` | (none: support off) | Comma-separated addresses that may read the diagnostics boxes send for support, on `/support`. Empty, the upload address refuses everything and `/support` is a 404. See [docs/support.md](docs/support.md) |
 | `OFFSITE_BACKUP_RECIPIENTS` | (unset: off-site backups off) | age public keys (`age1...`), comma-separated, that every off-site copy is encrypted to. See [Off-site backups](#off-site-backups) |

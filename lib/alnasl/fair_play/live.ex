@@ -8,6 +8,9 @@ defmodule Alnasl.FairPlay.Live do
   Started with the application unless `config :alnasl, fair_play_live:
   false` (the tests start their own). Nothing in it starts an engine until
   a hall with fair play on and an engine installed has a game that changes.
+
+  On a machine that does not analyse (`Alnasl.FairPlay.available?/0`) only
+  the retention job runs: what was made earlier is still deleted in time.
   """
 
   use Supervisor
@@ -20,15 +23,21 @@ defmodule Alnasl.FairPlay.Live do
 
   @impl true
   def init(opts) do
-    children = [
+    retention = {Alnasl.FairPlay.Retention, Keyword.take(opts, [:timer])}
+
+    children =
+      if Alnasl.FairPlay.available?(), do: engines(opts) ++ [retention], else: [retention]
+
+    Supervisor.init(children, strategy: :one_for_one)
+  end
+
+  defp engines(opts) do
+    [
       {Task.Supervisor, name: Alnasl.FairPlay.TaskSupervisor},
       {Alnasl.FairPlay.Pool, Keyword.take(opts, [:limit])},
       {Alnasl.FairPlay.Queue, Keyword.take(opts, [:slots, :max, :bulk_max, :job])},
       # Uploaded games a restart left waiting go back in the queue, once.
-      Supervisor.child_spec({Task, &Alnasl.FairPlay.Uploads.resume/0}, restart: :temporary),
-      {Alnasl.FairPlay.Retention, Keyword.take(opts, [:timer])}
+      Supervisor.child_spec({Task, &Alnasl.FairPlay.Uploads.resume/0}, restart: :temporary)
     ]
-
-    Supervisor.init(children, strategy: :one_for_one)
   end
 end

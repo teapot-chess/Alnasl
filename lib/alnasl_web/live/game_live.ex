@@ -119,12 +119,16 @@ defmodule AlnaslWeb.GameLive do
     }
   end
 
-  defp load(socket) do
+  defp load(socket), do: socket |> load_board() |> assign_next()
+
+  defp load_board(socket) do
     %{tid: tid, round: round, no: no} = socket.assigns
+
+    boards = Boards.list()
 
     board =
       Enum.find(
-        Boards.list(),
+        boards,
         &(&1.tournament_id == tid and &1.round == round and &1.board_no == no)
       )
 
@@ -173,7 +177,7 @@ defmodule AlnaslWeb.GameLive do
 
     spare_boards =
       if board do
-        Boards.list()
+        boards
         |> Enum.filter(&(&1.id != board.id and Halls.of(&1) == hall_id))
         |> Enum.sort_by(&{&1.board_no != nil, &1.table_no != nil, &1.id})
       else
@@ -198,7 +202,6 @@ defmodule AlnaslWeb.GameLive do
     )
     |> assign(at: if(fresh?, do: nil, else: at), history: Games.history(tid, round, no))
     |> assign_touches(game)
-    |> assign_next()
     |> assign(
       names_form:
         to_form(
@@ -1465,7 +1468,9 @@ defmodule AlnaslWeb.GameLive do
     end
   end
 
-  def handle_info(:refresh, socket), do: {:noreply, load(socket)}
+  # The other boards are asked every five seconds (below), not each time a
+  # clock on this one moves.
+  def handle_info(:refresh, socket), do: {:noreply, load_board(socket)}
 
   def handle_info(:next_needing, socket) do
     Process.send_after(self(), :next_needing, @next_ms)
@@ -1519,11 +1524,19 @@ defmodule AlnaslWeb.GameLive do
 
   # --- the next board needing somebody -------------------------------------
 
-  defp assign_next(socket), do: assign(socket, next_needing: next_needing(socket.assigns))
+  # And whether the page has to say which tournament it is about.
+  defp assign_next(socket) do
+    active = Halls.active(socket.assigns.current_scope)
 
-  defp next_needing(%{tid: tid, round: round, no: no, current_scope: scope}) do
+    assign(socket,
+      many?: length(active) > 1,
+      next_needing: next_needing(socket.assigns, active)
+    )
+  end
+
+  defp next_needing(%{tid: tid, round: round, no: no, current_scope: scope}, active) do
     hall = Alnasl.Accounts.Scope.hall_id(scope) || Halls.own_id()
-    here = scope |> Halls.active() |> MapSet.new(& &1.id)
+    here = MapSet.new(active, & &1.id)
 
     Boards.page_snapshots()
     |> Enum.filter(fn s ->
@@ -1812,7 +1825,7 @@ defmodule AlnaslWeb.GameLive do
       path={@current_path}
       title={gettext("Board %{n}", n: @no)}
       subtitle={
-        if Alnasl.Halls.many?(@current_scope) and Tournaments.title(@tournament),
+        if @many? and Tournaments.title(@tournament),
           do: gettext("Round %{n}", n: @round) <> " - " <> Tournaments.title(@tournament),
           else: gettext("Round %{n}", n: @round)
       }
