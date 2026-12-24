@@ -54,7 +54,7 @@ defmodule AlnaslWeb.SessionHTML do
         <.form
           for={@form}
           id="log-in-form"
-          action={~p"/log-in"}
+          action={if @password_only?, do: ~p"/log-in?with=password", else: ~p"/log-in"}
           class="stack"
           phx-hook={@domains != [] && inspect(__MODULE__) <> ".CloudAddress"}
           data-domains={Enum.join(@domains, " ")}
@@ -78,7 +78,19 @@ defmodule AlnaslWeb.SessionHTML do
             <span class="unless-cloud">{gettext("Sign in")}</span>
             <span :if={@domains != []} class="when-cloud">{gettext("Sign in with 02cloud")}</span>
           </.button>
+          <p :if={@domains != []} class="note when-cloud">
+            <.link id="log-in-without-cloud" href={~p"/log-in?with=password"}>
+              {gettext("02cloud does not answer? Sign in with a password.")}
+            </.link>
+          </p>
         </.form>
+
+        <p :if={@password_only?} id="log-in-password-only" class="note">
+          {gettext(
+            "For when 02cloud does not answer: every address signs in with its password here. An admin without one gets a temporary password from whoever runs the server."
+          )}
+          <.link id="log-in-with-cloud" href={~p"/log-in"}>{gettext("Back to 02cloud")}</.link>
+        </p>
 
         <script :type={Phoenix.LiveView.ColocatedHook} name=".CloudAddress">
           // The same rule as `Alnasl.Keycloak.address?/1`. It only dresses the form:

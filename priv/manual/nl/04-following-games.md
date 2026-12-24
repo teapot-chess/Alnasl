@@ -129,9 +129,13 @@ Op een telefoon komt het probleem eerst, dan het bord over de breedte van het sc
 
 Als bord en partij uit elkaar gelopen zijn, toont het bord op de pagina wat zeker is, met de velden die verschillen omlijnd; "Toon wat het bord leest" zet ernaast wat het bord leest. Eén geval krijgt een naam: het bord staat in de beginstelling terwijl de partij al zetten heeft. Dat is bijna altijd een nieuwe partij, opgezet op een bord dat nog aan de oude gekoppeld is; start onder **Partij** een nieuwe partij met "Nieuwe partij op dit bord", of zet de stelling terug als de stukken omgevallen zijn.
 
+Bij een rokade en bij en passant horen twee stukken. Zolang alleen het eerste verzet is, zegt de pagina welk stuk nog moet ("Rokade: de toren op h1 moet nog verzet worden"); de zet wordt toegevoegd zodra dat gebeurd is. Na een minuut zonder dat stuk geldt het bord als niet synchroon.
+
+Een bord dat aan een nieuwe ronde gekoppeld wordt terwijl de slotstelling van de vorige er nog op staat, wacht op de beginstelling. De vorige partij wordt niet voor de nieuwe aangezien.
+
 ### Opgetild en teruggezet {#lifted}
 
-Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat in de zettenlijst onder de zet waarbij het gebeurde, in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Alleen wie in de zaal mag arbitreren ziet dit. De regels horen bij de partij en blijven na een herstart bestaan.
+Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat in de zettenlijst onder de zet waarbij het gebeurde, in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Hetzelfde stuk dat bij dezelfde zet vaker wordt opgetild, is één regel, met het aantal keren, van wanneer tot wanneer, en de langste keer; het Log toont ze allemaal. Alleen wie in de zaal mag arbitreren ziet dit. De regels horen bij de partij en blijven na een herstart bestaan.
 
 Ze telt vanaf het moment dat de klok loopt of de eerste zet gespeeld is, tot de partij een uitslag heeft; stukken die bij het opzetten worden goedgezet, staan er niet in. Ook niet wat korter dan een derde van een seconde van het bord is, en niets zolang er meer dan drie velden tegelijk leeg zijn gemaakt: dan is iemand aan het opruimen. Een teruggenomen zet is een terugname, geen aanraking.
 

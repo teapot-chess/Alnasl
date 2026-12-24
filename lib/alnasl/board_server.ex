@@ -225,6 +225,9 @@ defmodule Alnasl.BoardServer do
       # nothing (`from_capture/2`): `{game_id, board}`, so the same question
       # is not asked of the same files twice.
       capture_tried: nil,
+      # The game before this one still stands on the board: `{game_id, the
+      # position it ended in}`. Nothing begins from those pieces.
+      left_from: nil,
       # Out of sync, and the captures already asked once this time.
       capture_episode?: false,
       # Since when each thing about this board has needed a person
@@ -435,6 +438,7 @@ defmodule Alnasl.BoardServer do
       round: board.round,
       board: board.board_no,
       game: game && game.game_no,
+      game_id: game && game.id,
       start_fen: game && game.start_fen
     }
   end
@@ -761,7 +765,10 @@ defmodule Alnasl.BoardServer do
         tracker: Settings.tracker_opts()
       )
 
-    case result do
+    case not_the_one_before(result, game, known) do
+      {:earlier_game, before} ->
+        left_from(state, before)
+
       {:extend, plies} ->
         {game, confirmed} = Games.confirm_guessed(game, agreed)
         log_confirmed(state, confirmed)
@@ -814,6 +821,35 @@ defmodule Alnasl.BoardServer do
         if reason == :no_anchor, do: elem(from_capture(state, :memory), 1), else: state
     end
   end
+
+  # A board not set up again since the game before this one remembers that
+  # game, and a game without a move would take the lot.
+  defp not_the_one_before({:extend, plies} = result, game, []) do
+    case Games.earlier_line(game, Enum.map(plies, & &1.san)) do
+      nil -> result
+      before -> {:earlier_game, before}
+    end
+  end
+
+  defp not_the_one_before(result, _game, _known), do: result
+
+  # The pieces are still those of the game before. Said once a game.
+  defp left_from(%{left_from: {id, _board}, game: %{id: id}} = state, _before), do: state
+
+  defp left_from(state, before) do
+    Log.add(:info, "board.left_from_before", %{round: before.round}, ref(state))
+    {fen, _squares} = Games.position(before)
+    dirty(%{state | left_from: {state.game.id, Position.from_fen(fen)}})
+  end
+
+  # Still standing as that game left it, give or take the two kings. Any
+  # further from it and somebody has been setting something up.
+  defp left_standing?(%{left_from: {id, final}, game: %{id: id}, seen: seen}) do
+    off = length(Position.diff(seen, final))
+    off <= 4 and off < length(Position.diff(seen, Position.start()))
+  end
+
+  defp left_standing?(_state), do: false
 
   # Nothing a memory could add: one was replayed against this game, the
   # board has been heard since without a hole, nothing waits for a memory,
@@ -868,10 +904,14 @@ defmodule Alnasl.BoardServer do
       Alnasl.BoardHistory.Capture.recover(state.board.id,
         target: state.seen,
         flipped?: state.board.flipped,
-        tracker: Settings.tracker_opts()
+        tracker: Settings.tracker_opts(),
+        earlier: &Games.earlier_in(state.game, &1, &2)
       )
 
     case result do
+      {:error, {:earlier_game, before}} ->
+        {:error, left_from(state, before)}
+
       # A board plugged in a move or two into its game is the tracker's own
       # late start, which catches it up and marks it so.
       {:ok, sans} when why == :linked and length(sans) <= @late_start_plies ->
@@ -1032,6 +1072,10 @@ defmodule Alnasl.BoardServer do
           ref(state)
         )
 
+        state
+
+      # A clock set for the next game over the pieces of the last one.
+      left_standing?(state) ->
         state
 
       # A king and queen swapped is not where anybody means to begin.
@@ -1764,6 +1808,14 @@ defmodule Alnasl.BoardServer do
             to: Position.square_name(move.to),
             why: move.why
           },
+          ref(state)
+        )
+
+      {:half_made, move} ->
+        Log.add(
+          :warn,
+          "move.half_made",
+          %{kind: move.kind, square: Position.square_name(move.other)},
           ref(state)
         )
 

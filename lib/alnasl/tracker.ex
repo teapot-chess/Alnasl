@@ -52,7 +52,8 @@ defmodule Alnasl.Tracker do
   - `{:status, status, detail}` - `:waiting_start | :live | :settling |
     :out_of_sync`. The detail of `:out_of_sync` is why: `:unexplained`,
     `:piece_missing`, `:search_gave_up`, or what the board plainly shows -
-    `{:out_of_turn, move}` and `{:illegal, move}` (`named/1`);
+    `{:out_of_turn, move}` and `{:illegal, move}` (`named/1`), or
+    `{:half_made, move}`, which `:settling` has first (`half_made/1`);
   - `{:unseen, [%{square, piece}]}` - the pieces taken to stand where the
     board does not show them, whenever that list changes;
   - `{:dead, [square]}` - the squares whose sensor has been found dead and
@@ -2556,7 +2557,11 @@ defmodule Alnasl.Tracker do
     gesture = if o.result_gesture and tr.plies != [], do: gesture(tr)
     # What the board does show, when it shows one thing and that thing has
     # a name. It must stand like any other claim about a piece.
-    named = if tr.plies != [] and gesture == nil and stable >= o.unseen_hold_ms, do: named(tr)
+    half = if tr.plies != [] and gesture == nil, do: half_made(tr)
+
+    named =
+      if tr.plies != [] and gesture == nil and half == nil and stable >= o.unseen_hold_ms,
+        do: named(tr)
 
     cond do
       # Before the first move a board that is not the starting position is
@@ -2573,6 +2578,11 @@ defmodule Alnasl.Tracker do
         if tr.gesture == gesture,
           do: {tr, events},
           else: {%{tr | gesture: gesture}, events ++ [{:result_suggestion, gesture, :gesture}]}
+
+      half != nil ->
+        if stable >= o.lifted_ms,
+          do: set_status(tr, :out_of_sync, half),
+          else: set_status(tr, :settling, half)
 
       named != nil ->
         set_status(tr, :out_of_sync, named)
@@ -2622,6 +2632,33 @@ defmodule Alnasl.Tracker do
 
       [] ->
         illegal(tr)
+    end
+  end
+
+  # A move of two pieces of which one has been made: the king castled and the
+  # rook still in its corner, or a pawn that took en passant and the pawn it
+  # took still there. `{:half_made, %{kind, piece, from, to, other}}`,
+  # `other` being the square of the piece still to come. It is legal; it is
+  # not finished.
+  defp half_made(tr) do
+    with [a, b] <- Position.diff(tr.phys, tr.raw),
+         {from, to} <- carried(tr.phys, tr.raw, a, b),
+         {colour, _kind} = piece <- elem(tr.pos.board, from),
+         as_mover = %{tr.pos | turn: colour},
+         %{kind: kind} = move when kind in [:castle_k, :castle_q, :ep] <-
+           Enum.find(Chess.moves_from(as_mover, [from]), &(&1.to == to)),
+         true <- Chess.legal?(as_mover, move) do
+      other =
+        case kind do
+          :castle_k -> from + 3
+          :castle_q -> from - 4
+          # On the rank the pawn came from, on the file it went to.
+          :ep -> div(from, 8) * 8 + rem(to, 8)
+        end
+
+      {:half_made, %{kind: kind, piece: piece, from: from, to: to, other: other}}
+    else
+      _other -> nil
     end
   end
 

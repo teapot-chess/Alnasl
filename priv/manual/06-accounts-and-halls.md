@@ -89,7 +89,13 @@ Ten wrong passwords in a quarter of an hour, from one address or for one account
 
 ### With 02cloud {#sign-in-with-02cloud}
 
-Where the deployment has set it up, the sign-in page has a "Sign in with 02cloud" button. It signs in the account with the same verified address, and links the two the first time. It makes no account by itself.
+Where the deployment has set it up, an address of 02cloud's own domain (`@zerotwo.cloud`) turns the button into "Sign in with 02cloud" while you type it. That signs in the account with the same verified address, and links the two the first time. It makes no account by itself.
+
+### When 02cloud does not answer {#without-02cloud}
+
+Type your address, and under the button stands "02cloud does not answer? Sign in with a password". On that page every address signs in with its password. If your account has none, an admin gives you a temporary one on the **People** tab.
+
+An admin who cannot get in either has the server print one, on the server itself: `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'`. It works for the addresses in `ALNASL_ADMIN_EMAILS` only, and signs that account out everywhere else.
 
 ### Phones: the QR code {#phone-sign-in}
 

@@ -10,6 +10,9 @@ defmodule AlnaslWeb.SessionController do
   a hall full of arbiters signing in behind one router is not turned away.
   The address is the tunnel's `cf-connecting-ip` when the request comes
   from loopback, as for support uploads.
+
+  `/log-in?with=password` is the same page with 02cloud left out, for when it
+  does not answer: there an address of its domain types its password too.
   """
 
   use AlnaslWeb, :controller
@@ -137,10 +140,13 @@ defmodule AlnaslWeb.SessionController do
   defp normal(email), do: email |> String.trim() |> String.downcase()
 
   defp render_form(conn, error) do
+    password_only? = conn.params["with"] == "password" and Keycloak.domains() != []
+
     render(conn, :new,
       form: Phoenix.Component.to_form(%{"email" => "", "password" => ""}, as: :user),
       error: error,
-      domains: Keycloak.domains(),
+      domains: if(password_only?, do: [], else: Keycloak.domains()),
+      password_only?: password_only?,
       server?: Accounts.server?()
     )
   end

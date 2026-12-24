@@ -94,6 +94,6 @@ header too. Behind another proxy that does not set it, every sender looks
 like the proxy and the limit is shared; keep the port itself off the
 internet either way.
 
-The body limit of a multipart form is Plug's (8 MB) before Alnasl's own
-2 MB check refuses it; a raw body is read no further than one byte past
-2 MB.
+A multipart form is read up to the limit every request has (36 MB, see
+`AlnaslWeb.Endpoint`) before Alnasl's own 2 MB check refuses it; a raw body
+is read no further than one byte past 2 MB.
