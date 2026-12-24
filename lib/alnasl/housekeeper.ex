@@ -6,6 +6,7 @@ defmodule Alnasl.Housekeeper do
   By default, runs every 6 hours (first run 5 minutes after boot):
   - Prunes `sent` and `superseded` outbox rows older than 48 hours (`outbox_retention_hours`).
   - Prunes arbiter log `events` older than 14 days (`log_retention_days`) and caps at 20,000 rows.
+  - Prunes, with the log, what boards could not take in (`Alnasl.Bridges.Waiting`).
   """
 
   use GenServer
@@ -43,6 +44,7 @@ defmodule Alnasl.Housekeeper do
     outbox_deleted = Outbox.prune_hours(outbox_hours)
     log_age_deleted = Log.prune_days(log_days)
     log_cap_deleted = Log.prune()
+    Alnasl.Bridges.Waiting.prune_days(log_days)
 
     %{outbox: outbox_deleted, log_age: log_age_deleted, log_cap: log_cap_deleted}
   end

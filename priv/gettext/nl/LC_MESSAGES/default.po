@@ -205,7 +205,7 @@ msgstr "Een torenzet die een rokade kan zijn"
 msgid "A takeback must stand for"
 msgstr "Een terugname moet blijven staan gedurende"
 
-#: lib/alnasl_web/words.ex:1548
+#: lib/alnasl_web/words.ex:1555
 #, elixir-autogen, elixir-format
 msgid "A wrong PIN was tried from %{from}."
 msgstr "Er is een foute PIN geprobeerd vanaf %{from}."
@@ -413,7 +413,7 @@ msgstr "Bord van ronde %{n}"
 #: lib/alnasl_web/live/wizard_components.ex:527
 #: lib/alnasl_web/live/wizard_components.ex:533
 #: lib/alnasl_web/tour.ex:168
-#: lib/alnasl_web/words.ex:1885
+#: lib/alnasl_web/words.ex:1892
 #, elixir-autogen, elixir-format
 msgid "Boards"
 msgstr "Borden"
@@ -546,7 +546,7 @@ msgid "Connected and known boards"
 msgstr "Verbonden en bekende borden"
 
 #: lib/alnasl_web/board_log_words.ex:23
-#: lib/alnasl_web/words.ex:1890
+#: lib/alnasl_web/words.ex:1897
 #, elixir-autogen, elixir-format
 msgid "Connection"
 msgstr "Verbinding"
@@ -619,7 +619,7 @@ msgid "Every move is written down by Alnasl before it is sent, and stays here un
 msgstr "Elke zet wordt door Alnasl weggeschreven voordat hij wordt verstuurd en blijft hier staan tot de uitslagensite ervoor heeft geantwoord. Zonder verbinding bewaart Alnasl ze gewoon; ze gaan in volgorde weg zodra de verbinding terug is."
 
 #: lib/alnasl_web/live/log_live.ex:172
-#: lib/alnasl_web/words.ex:1884
+#: lib/alnasl_web/words.ex:1891
 #, elixir-autogen, elixir-format
 msgid "Everything"
 msgstr "Alles"
@@ -860,7 +860,7 @@ msgstr "Zetnr. in lijst"
 #: lib/alnasl_web/live/pgn_live.ex:612
 #: lib/alnasl_web/live/pgn_live.ex:628
 #: lib/alnasl_web/live/pgn_live.ex:801
-#: lib/alnasl_web/words.ex:1886
+#: lib/alnasl_web/words.ex:1893
 #, elixir-autogen, elixir-format
 msgid "Moves"
 msgstr "Zetten"
@@ -1259,7 +1259,7 @@ msgstr "De partij heropenen"
 msgid "Repair"
 msgstr "Herstellen"
 
-#: lib/alnasl_web/words.ex:1889
+#: lib/alnasl_web/words.ex:1896
 #, elixir-autogen, elixir-format
 msgid "Repairs"
 msgstr "Herstellingen"
@@ -1317,7 +1317,7 @@ msgid "Result? %{r}"
 msgstr "Resultaat? %{r}"
 
 #: lib/alnasl_web/board_log_words.ex:22
-#: lib/alnasl_web/words.ex:1888
+#: lib/alnasl_web/words.ex:1895
 #, elixir-autogen, elixir-format
 msgid "Results"
 msgstr "Resultaten"
@@ -1476,7 +1476,7 @@ msgstr "Bezig"
 msgid "Setup"
 msgstr "Instellingen"
 
-#: lib/alnasl_web/words.ex:1553
+#: lib/alnasl_web/words.ex:1560
 #, elixir-autogen, elixir-format
 msgid "Setup was changed."
 msgstr "De instellingen zijn gewijzigd."
@@ -1649,7 +1649,7 @@ msgstr "Dat is geen stelling (FEN) die Alnasl kan gebruiken."
 msgid "That is not the PIN."
 msgstr "Dat is de PIN niet."
 
-#: lib/alnasl_web/words.ex:1442
+#: lib/alnasl_web/words.ex:1449
 #, elixir-autogen, elixir-format
 msgid "The PIN was given from %{from}."
 msgstr "De PIN is opgegeven vanaf %{from}."
@@ -2559,7 +2559,7 @@ msgstr "Klokalarm: de klok van wit loopt vanuit de beginstelling. De klok staat 
 msgid "Clock wrong way"
 msgstr "Klok verkeerd om"
 
-#: lib/alnasl_web/words.ex:1887
+#: lib/alnasl_web/words.ex:1894
 #, elixir-autogen, elixir-format
 msgid "Clocks"
 msgstr "Klokken"
@@ -3054,7 +3054,7 @@ msgstr "Open deze site op je telefoon"
 msgid "Optional. Alnasl pushes each game of one round to a Lichess broadcast round as it changes - besides the results site, and without waiting for it. On Lichess, make the broadcast and its round first; leave the round's source empty."
 msgstr "Optioneel. Alnasl stuurt elke partij van een ronde naar een uitzendronde op Lichess telkens als ze verandert - naast de uitslagensite, en zonder erop te wachten. Maak op Lichess eerst de uitzending en haar ronde; laat de bron van de ronde leeg."
 
-#: lib/alnasl_web/words.ex:1891
+#: lib/alnasl_web/words.ex:1898
 #, elixir-autogen, elixir-format
 msgid "Other destinations"
 msgstr "Andere bestemmingen"
@@ -3207,7 +3207,7 @@ msgid "Table number of %{name}"
 msgstr "Tafelnummer van %{name}"
 
 #: lib/alnasl_web/tour.ex:185
-#: lib/alnasl_web/words.ex:1892
+#: lib/alnasl_web/words.ex:1899
 #, elixir-autogen, elixir-format
 msgid "Table numbers"
 msgstr "Tafelnummers"
@@ -3344,7 +3344,7 @@ msgstr "Welk bord is dit?"
 msgid "Which round of the tournament it is"
 msgstr "Welke ronde van het toernooi het is"
 
-#: lib/alnasl_web/words.ex:1871
+#: lib/alnasl_web/words.ex:1878
 #, elixir-autogen, elixir-format
 msgid "a destination"
 msgstr "een bestemming"
@@ -3393,7 +3393,7 @@ msgstr "tafel %{n}"
 msgid "table %{t} plays board %{b}"
 msgstr "tafel %{t} speelt bord %{b}"
 
-#: lib/alnasl_web/words.ex:1867
+#: lib/alnasl_web/words.ex:1874
 #, elixir-autogen, elixir-format
 msgid "the results site"
 msgstr "de uitslagensite"
@@ -4059,7 +4059,7 @@ msgstr "gelezen als %{san}"
 msgid "rewritten"
 msgstr "herschreven"
 
-#: lib/alnasl_web/words.ex:1685
+#: lib/alnasl_web/words.ex:1692
 #, elixir-autogen, elixir-format
 msgid "\"%{name}\" plays in %{tournament}."
 msgstr "\"%{name}\" speelt in %{tournament}."
@@ -4109,32 +4109,32 @@ msgstr "%{name}: ronde %{r}, bord %{n}"
 msgid "%{n} game(s) are sent again, to replace what is held."
 msgstr "%{n} partij(en) worden opnieuw verstuurd, ter vervanging van wat daar staat."
 
-#: lib/alnasl_web/words.ex:1574
+#: lib/alnasl_web/words.ex:1581
 #, elixir-autogen, elixir-format
 msgid "%{server} answers again."
 msgstr "%{server} antwoordt weer."
 
-#: lib/alnasl_web/words.ex:1578
+#: lib/alnasl_web/words.ex:1585
 #, elixir-autogen, elixir-format
 msgid "%{server} does not answer. The boards go on with the pairings Alnasl has."
 msgstr "%{server} antwoordt niet. De borden gaan door met de paringen die Alnasl heeft."
 
-#: lib/alnasl_web/words.ex:1584
+#: lib/alnasl_web/words.ex:1591
 #, elixir-autogen, elixir-format
 msgid "%{server} refuses the connect code: wrong, or withdrawn there. Alnasl has stopped asking."
 msgstr "%{server} weigert de koppelcode: fout, of daar ingetrokken. Alnasl vraagt niet meer."
 
-#: lib/alnasl_web/words.ex:1591
+#: lib/alnasl_web/words.ex:1598
 #, elixir-autogen, elixir-format
 msgid "%{server} speaks a version of the board link this Alnasl does not know."
 msgstr "%{server} spreekt een versie van de bordkoppeling die deze Alnasl niet kent."
 
-#: lib/alnasl_web/words.ex:1563
+#: lib/alnasl_web/words.ex:1570
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} was added and accepted."
 msgstr "Een koppelcode voor %{server} is toegevoegd en aanvaard."
 
-#: lib/alnasl_web/words.ex:1557
+#: lib/alnasl_web/words.ex:1564
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} was added. It could not be checked yet; Alnasl keeps asking."
 msgstr "Een koppelcode voor %{server} is toegevoegd. Controleren lukte nog niet; Alnasl blijft vragen."
@@ -4144,7 +4144,7 @@ msgstr "Een koppelcode voor %{server} is toegevoegd. Controleren lukte nog niet;
 msgid "A connect code from OpenPairings (Settings, Live boards) brings a tournament - or a whole group of them - to Alnasl: pairings, colours, rate of play, and the results page with its relay key. A round paired there starts here by itself. One hall can hold several codes."
 msgstr "Een koppelcode uit OpenPairings (Instellingen, Live borden) brengt een toernooi - of een hele groep toernooien - naar Alnasl: paringen, kleuren, speeltempo, en de uitslagenpagina met haar relaissleutel. Een ronde die daar wordt gepaard, start hier vanzelf. Eén zaal kan meerdere codes bevatten."
 
-#: lib/alnasl_web/words.ex:1596
+#: lib/alnasl_web/words.ex:1603
 #, elixir-autogen, elixir-format
 msgid "A tournament arrived over the link: %{name}."
 msgstr "Er is een toernooi binnengekomen via de koppeling: %{name}."
@@ -4167,17 +4167,17 @@ msgstr "Adres"
 msgid "All"
 msgstr "Alle"
 
-#: lib/alnasl_web/words.ex:1765
+#: lib/alnasl_web/words.ex:1772
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: %{games} game(s) sent to %{name} again, to replace what it holds."
 msgstr "Arbiter in Alnasl: %{games} partij(en) opnieuw naar %{name} verstuurd, ter vervanging van wat daar staat."
 
-#: lib/alnasl_web/words.ex:1759
+#: lib/alnasl_web/words.ex:1766
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game is set aside and a new one begins for the pairing as it is now."
 msgstr "Arbiter in Alnasl: de partij is opzijgezet en er begint een nieuwe voor de paring zoals die nu is."
 
-#: lib/alnasl_web/words.ex:1746
+#: lib/alnasl_web/words.ex:1753
 #, elixir-autogen, elixir-format
 msgid "Arbiter in Alnasl: the game is the new pairing's. The moves stand."
 msgstr "Arbiter in Alnasl: de partij hoort bij de nieuwe paring. De zetten blijven staan."
@@ -4380,7 +4380,7 @@ msgstr "OpenPairings heeft een nieuwere melding van deze partij - van een andere
 msgid "OpenPairings is on round %{n}; the boards follow round %{here}."
 msgstr "OpenPairings is bij ronde %{n}; de borden volgen ronde %{here}."
 
-#: lib/alnasl_web/words.ex:1740
+#: lib/alnasl_web/words.ex:1747
 #, elixir-autogen, elixir-format
 msgid "OpenPairings moved this game from board %{from} to board %{to}; it went along."
 msgstr "OpenPairings heeft deze partij van bord %{from} naar bord %{to} verplaatst; de partij is meegegaan."
@@ -4419,12 +4419,12 @@ msgstr "Andere versie"
 msgid "Pairing changed in OpenPairings"
 msgstr "Paring gewijzigd in OpenPairings"
 
-#: lib/alnasl_web/words.ex:1893
+#: lib/alnasl_web/words.ex:1900
 #, elixir-autogen, elixir-format
 msgid "Pairing program"
 msgstr "Paringsprogramma"
 
-#: lib/alnasl_web/words.ex:1895
+#: lib/alnasl_web/words.ex:1902
 #, elixir-autogen, elixir-format
 msgid "Pairings"
 msgstr "Paringen"
@@ -4454,7 +4454,7 @@ msgstr "Ontvangen %{t}: %{players} speler(s), %{rounds} ronde(s) gepaard, %{boar
 msgid "Results page of the hall's own tournament"
 msgstr "Uitslagenpagina van het eigen toernooi van de zaal"
 
-#: lib/alnasl_web/words.ex:1724
+#: lib/alnasl_web/words.ex:1731
 #, elixir-autogen, elixir-format
 msgid "Round %{round} started: %{name}."
 msgstr "Ronde %{round} gestart: %{name}."
@@ -4504,7 +4504,7 @@ msgstr "Deze partij opzijzetten (ze blijft bewaard, met haar PGN) en op dit bord
 msgid "Something answers at that address, but not as OpenPairings' board link. A login page of the hall's network, or another program on that port?"
 msgstr "Er antwoordt iets op dat adres, maar niet als de bordkoppeling van OpenPairings. Een aanmeldpagina van het zaalnetwerk, of een ander programma op die poort?"
 
-#: lib/alnasl_web/words.ex:1640
+#: lib/alnasl_web/words.ex:1647
 #, elixir-autogen, elixir-format
 msgid "Tables %{from}-%{to} play in %{name}."
 msgstr "Tafels %{from}-%{to} spelen in %{name}."
@@ -4626,7 +4626,7 @@ msgstr "De code bereikt %{count} toernooi(en)."
 msgid "The code reaches no tournament just now: it was deleted or archived, or the group is empty."
 msgstr "De code bereikt nu geen toernooi: het is verwijderd of gearchiveerd, of de groep is leeg."
 
-#: lib/alnasl_web/words.ex:1572
+#: lib/alnasl_web/words.ex:1579
 #, elixir-autogen, elixir-format
 msgid "The connect code for %{server} was removed from Alnasl."
 msgstr "De koppelcode voor %{server} is uit Alnasl verwijderd."
@@ -4658,22 +4658,22 @@ msgstr "De namen van dit toernooi komen uit het paringsprogramma."
 msgid "The pairing changed in OpenPairings"
 msgstr "De paring is gewijzigd in OpenPairings"
 
-#: lib/alnasl_web/words.ex:1728
+#: lib/alnasl_web/words.ex:1735
 #, elixir-autogen, elixir-format
 msgid "The pairing of this board changed in OpenPairings after the game had begun. The game is kept; the arbiter decides."
 msgstr "De paring van dit bord is in OpenPairings gewijzigd nadat de partij was begonnen. De partij blijft bewaard; de arbiter beslist."
 
-#: lib/alnasl_web/words.ex:1734
+#: lib/alnasl_web/words.ex:1741
 #, elixir-autogen, elixir-format
 msgid "The pairing of this board is gone in OpenPairings: the round was paired again after the game had begun. The game is kept; the arbiter decides."
 msgstr "De paring van dit bord is weg in OpenPairings: de ronde is opnieuw gepaard nadat de partij was begonnen. De partij blijft bewaard; de arbiter beslist."
 
-#: lib/alnasl_web/words.ex:1599
+#: lib/alnasl_web/words.ex:1606
 #, elixir-autogen, elixir-format
 msgid "The pairing program lists %{name} again."
 msgstr "Het paringsprogramma vermeldt %{name} weer."
 
-#: lib/alnasl_web/words.ex:1603
+#: lib/alnasl_web/words.ex:1610
 #, elixir-autogen, elixir-format
 msgid "The pairing program no longer lists %{name}. Nothing is reported to it any more."
 msgstr "Het paringsprogramma vermeldt %{name} niet meer. Er wordt niets meer aan gemeld."
@@ -4725,7 +4725,7 @@ msgstr "Toernooi van %{name}"
 #: lib/alnasl_web/live/setup_live.ex:2244
 #: lib/alnasl_web/live/wizard_components.ex:535
 #: lib/alnasl_web/live/wizard_components.ex:543
-#: lib/alnasl_web/words.ex:1894
+#: lib/alnasl_web/words.ex:1901
 #, elixir-autogen, elixir-format
 msgid "Tournaments"
 msgstr "Toernooien"
@@ -4808,7 +4808,7 @@ msgstr "de paring is er niet meer: de ronde is opnieuw gepaard."
 
 #: lib/alnasl_web/hall.ex:530
 #: lib/alnasl_web/table_words.ex:40
-#: lib/alnasl_web/words.ex:1874
+#: lib/alnasl_web/words.ex:1881
 #, elixir-autogen, elixir-format
 msgid "the hall's own tournament"
 msgstr "het eigen toernooi van de zaal"
@@ -5004,12 +5004,12 @@ msgstr "Dit is Alnasl %{version}."
 msgid "This is the newest version."
 msgstr "Dit is de nieuwste versie."
 
-#: lib/alnasl_web/words.ex:1784
+#: lib/alnasl_web/words.ex:1791
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started by the arbiter, with games in progress."
 msgstr "Update naar %{version} gestart door de arbiter, terwijl er gespeeld werd."
 
-#: lib/alnasl_web/words.ex:1789
+#: lib/alnasl_web/words.ex:1796
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started by the arbiter."
 msgstr "Update naar %{version} gestart door de arbiter."
@@ -5239,17 +5239,17 @@ msgstr "Verbinden..."
 msgid "Data folder"
 msgstr "Gegevensmap"
 
-#: lib/alnasl_web/words.ex:1939
+#: lib/alnasl_web/words.ex:1946
 #, elixir-autogen, elixir-format
 msgid "From source (a checkout)"
 msgstr "Vanuit de broncode (een checkout)"
 
-#: lib/alnasl_web/words.ex:1935
+#: lib/alnasl_web/words.ex:1942
 #, elixir-autogen, elixir-format
 msgid "Installed (Windows installer)"
 msgstr "Geïnstalleerd (Windows-installatie)"
 
-#: lib/alnasl_web/words.ex:1936
+#: lib/alnasl_web/words.ex:1943
 #, elixir-autogen, elixir-format
 msgid "Installed as a service (Linux)"
 msgstr "Geïnstalleerd als dienst (Linux)"
@@ -5337,7 +5337,7 @@ msgstr "OpenPairings: nog niet gevraagd"
 msgid "OpenPairings: other version"
 msgstr "OpenPairings: andere versie"
 
-#: lib/alnasl_web/words.ex:1938
+#: lib/alnasl_web/words.ex:1945
 #, elixir-autogen, elixir-format
 msgid "Portable copy (a release folder)"
 msgstr "Draagbare kopie (een uitgepakte map)"
@@ -5445,7 +5445,7 @@ msgid_plural "All %{count} boards now play in %{name}: a board's table number is
 msgstr[0] "Het bord speelt nu in %{name}: zijn tafelnummer is zijn bord."
 msgstr[1] "Alle %{count} borden spelen nu in %{name}: het tafelnummer van een bord is zijn bord."
 
-#: lib/alnasl_web/words.ex:1689
+#: lib/alnasl_web/words.ex:1696
 #, elixir-autogen, elixir-format
 msgid "The board now plays in %{tournament}."
 msgid_plural "All %{count} boards now play in %{tournament}."
@@ -5484,17 +5484,17 @@ msgstr "De partij die bezig was (%{moves} zetten) blijft waar ze was: het bord h
 msgid "The game under way (%{moves} moves) was closed without a result and kept where it was; the board begins again."
 msgstr "De partij die bezig was (%{moves} zetten) is zonder resultaat afgesloten en blijft bewaard waar ze was; het bord begint opnieuw."
 
-#: lib/alnasl_web/words.ex:1718
+#: lib/alnasl_web/words.ex:1725
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) stayed where it was."
 msgstr "De partij die bezig was op \"%{name}\" (%{moves} zetten) bleef waar ze was."
 
-#: lib/alnasl_web/words.ex:1710
+#: lib/alnasl_web/words.ex:1717
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) was closed without a result; the board begins again."
 msgstr "De partij die bezig was op \"%{name}\" (%{moves} zetten) is zonder resultaat afgesloten; het bord begint opnieuw."
 
-#: lib/alnasl_web/words.ex:1702
+#: lib/alnasl_web/words.ex:1709
 #, elixir-autogen, elixir-format
 msgid "The game under way on \"%{name}\" (%{moves} moves) went with it to %{tournament}."
 msgstr "De partij die bezig was op \"%{name}\" (%{moves} zetten) ging mee naar %{tournament}."
@@ -5514,7 +5514,7 @@ msgstr "Dit zijn de toernooien in gebruik. Elk wordt gemeld aan OpenPairings en 
 msgid "This copy of Alnasl"
 msgstr "Deze kopie van Alnasl"
 
-#: lib/alnasl_web/words.ex:1698
+#: lib/alnasl_web/words.ex:1705
 #, elixir-autogen, elixir-format
 msgid "Undone: the boards left %{tournament}."
 msgstr "Ongedaan gemaakt: de borden verlieten %{tournament}."
@@ -5639,12 +5639,12 @@ msgstr "Bord %{n} speelt een partij die in Alnasl blijft (partij %{g})."
 msgid "Board %{n}: this game is the one that leaves Alnasl now."
 msgstr "Bord %{n}: deze partij is nu degene die Alnasl verlaat."
 
-#: lib/alnasl_web/words.ex:1833
+#: lib/alnasl_web/words.ex:1840
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result and start a new one? The new game becomes the game of the pairing and is the one sent to the results site, OpenPairings and Lichess; this one is kept in Alnasl."
 msgstr "Deze partij zonder resultaat afsluiten en een nieuwe beginnen? De nieuwe partij wordt de partij van de paring en is degene die naar de uitslagensite, OpenPairings en Lichess gaat; deze blijft in Alnasl."
 
-#: lib/alnasl_web/words.ex:1842
+#: lib/alnasl_web/words.ex:1849
 #, elixir-autogen, elixir-format
 msgid "Close this game without a result and start an extra one? The extra game stays in Alnasl."
 msgstr "Deze partij zonder resultaat afsluiten en een extra partij beginnen? De extra partij blijft in Alnasl."
@@ -5686,7 +5686,7 @@ msgstr "Open de uitslagenpagina: %{address}"
 msgid "Open the results site"
 msgstr "Open de uitslagensite"
 
-#: lib/alnasl_web/words.ex:1855
+#: lib/alnasl_web/words.ex:1862
 #, elixir-autogen, elixir-format
 msgid "Send this game instead? It becomes the game of the pairing and replaces what the results site, OpenPairings and Lichess hold for this board; the game that was sent is kept in Alnasl."
 msgstr "Deze partij in de plaats sturen? Ze wordt de partij van de paring en vervangt wat de uitslagensite, OpenPairings en Lichess voor dit bord bewaren; de partij die verstuurd was, blijft in Alnasl."
@@ -5697,7 +5697,7 @@ msgstr "Deze partij in de plaats sturen? Ze wordt de partij van de paring en ver
 msgid "Send this one instead"
 msgstr "Verstuur deze in de plaats"
 
-#: lib/alnasl_web/words.ex:1829
+#: lib/alnasl_web/words.ex:1836
 #, elixir-autogen, elixir-format
 msgid "Start a new game on this board? It becomes the game of the pairing and is the one sent to the results site, OpenPairings and Lichess; this one is kept in Alnasl."
 msgstr "Een nieuwe partij beginnen op dit bord? Ze wordt de partij van de paring en is degene die naar de uitslagensite, OpenPairings en Lichess gaat; deze blijft in Alnasl."
@@ -5717,7 +5717,7 @@ msgstr "De uitslagenpagina heeft nog geen korte naam."
 msgid "The results site, OpenPairings and Lichess know one game of a board and a round, and they hold another one for this board. Nothing of this game is sent."
 msgstr "De uitslagensite, OpenPairings en Lichess kennen één partij per bord en ronde, en zij bewaren voor dit bord een andere. Van deze partij wordt niets verstuurd."
 
-#: lib/alnasl_web/words.ex:1849
+#: lib/alnasl_web/words.ex:1856
 #, elixir-autogen, elixir-format
 msgid "This game has a result. Start a new game that replaces it as the game of the pairing? The result already sent is replaced by the new game; this one is kept in Alnasl."
 msgstr "Deze partij heeft een resultaat. Een nieuwe partij beginnen die haar vervangt als partij van de paring? Het resultaat dat al verstuurd is, wordt door de nieuwe partij vervangen; deze blijft in Alnasl."
@@ -5754,7 +5754,7 @@ msgstr "verstuurt naar"
 msgid "stays in Alnasl"
 msgstr "blijft in Alnasl"
 
-#: lib/alnasl_web/words.ex:1618
+#: lib/alnasl_web/words.ex:1625
 #, elixir-autogen, elixir-format
 msgid "%{name} is asked through the connect code for %{server} from now on."
 msgstr "%{name} wordt voortaan opgevraagd via de koppelcode voor %{server}."
@@ -5764,7 +5764,7 @@ msgstr "%{name} wordt voortaan opgevraagd via de koppelcode voor %{server}."
 msgid "%{name} is asked through this code from now on. Its boards and games are as they were."
 msgstr "%{name} wordt voortaan via deze code opgevraagd. De borden en partijen blijven zoals ze waren."
 
-#: lib/alnasl_web/words.ex:1625
+#: lib/alnasl_web/words.ex:1632
 #, elixir-autogen, elixir-format
 msgid "%{name} was in Alnasl twice, through two connect codes. Made one: %{boards} board(s) and %{games} game(s) moved to the first."
 msgstr "%{name} stond twee keer in Alnasl, via twee koppelcodes. Eén van gemaakt: %{boards} bord(en) en %{games} partij(en) zijn naar de eerste verhuisd."
@@ -5774,7 +5774,7 @@ msgstr "%{name} stond twee keer in Alnasl, via twee koppelcodes. Eén van gemaak
 msgid "(%{done} of %{of} finished)"
 msgstr "(%{done} van %{of} afgelopen)"
 
-#: lib/alnasl_web/words.ex:1610
+#: lib/alnasl_web/words.ex:1617
 #, elixir-autogen, elixir-format
 msgid "A connect code for %{server} reaches %{name}, which Alnasl already has through another code. No second copy was made."
 msgstr "Een koppelcode voor %{server} bereikt %{name}, dat Alnasl al via een andere code heeft. Er is geen tweede exemplaar gemaakt."
@@ -5829,7 +5829,7 @@ msgstr "Er wordt niets dubbel gemaakt. Is deze code bedoeld om de andere te verv
 msgid "This code reaches %{tournament}, which Alnasl already has through %{other} (code %{hint})."
 msgstr "Deze code bereikt %{tournament}, dat Alnasl al heeft via %{other} (code %{hint})."
 
-#: lib/alnasl_web/words.ex:1634
+#: lib/alnasl_web/words.ex:1641
 #, elixir-autogen, elixir-format
 msgid "Two copies of one tournament could not be made one: %{reason}"
 msgstr "Twee exemplaren van één toernooi konden niet tot één gemaakt worden: %{reason}"
@@ -5855,7 +5855,7 @@ msgstr "wedstrijd %{match}, bord %{place}"
 msgid "Mac: download the new zip from the page above, stop Alnasl, and put the new Alnasl.app in place of the old one in Applications. Your data is not in the app and is used as it is."
 msgstr "Mac: download de nieuwe zip van de pagina hierboven, stop Alnasl en zet de nieuwe Alnasl.app in de plaats van de oude in Programma's. Je gegevens staan niet in de app en worden gebruikt zoals ze zijn."
 
-#: lib/alnasl_web/words.ex:1937
+#: lib/alnasl_web/words.ex:1944
 #, elixir-autogen, elixir-format
 msgid "The Mac app (Alnasl.app)"
 msgstr "De Mac-app (Alnasl.app)"
@@ -6015,7 +6015,7 @@ msgstr "Een nieuwe code"
 msgid "A hall keeps at least one owner. Make someone else owner first."
 msgstr "Een zaal houdt minstens één eigenaar. Maak eerst iemand anders eigenaar."
 
-#: lib/alnasl_web/words.ex:1516
+#: lib/alnasl_web/words.ex:1523
 #, elixir-autogen, elixir-format
 msgid "A hall was made: %{name}."
 msgstr "Er is een zaal gemaakt: %{name}."
@@ -6030,7 +6030,7 @@ msgstr "Een nieuwe zaal"
 msgid "A phone signs in with its own account, or with a sign-in code from here: a QR code that signs it in as you, once, within five minutes."
 msgstr "Een telefoon meldt zich aan met een eigen account, of met een aanmeldcode van hier: een QR-code die hem als jou aanmeldt, één keer, binnen vijf minuten."
 
-#: lib/alnasl_web/words.ex:1543
+#: lib/alnasl_web/words.ex:1550
 #, elixir-autogen, elixir-format
 msgid "A wrong password was tried from %{from}."
 msgstr "Er is een verkeerd wachtwoord geprobeerd vanaf %{from}."
@@ -6041,17 +6041,17 @@ msgstr "Er is een verkeerd wachtwoord geprobeerd vanaf %{from}."
 msgid "Accounts"
 msgstr "Accounts"
 
-#: lib/alnasl_web/words.ex:1949
+#: lib/alnasl_web/words.ex:1956
 #, elixir-autogen, elixir-format
 msgid "Adds and removes bridges, invites people, and everything an arbiter does."
 msgstr "Voegt bruggen toe en verwijdert ze, nodigt mensen uit, en alles wat een arbiter doet."
 
-#: lib/alnasl_web/words.ex:1540
+#: lib/alnasl_web/words.ex:1547
 #, elixir-autogen, elixir-format
 msgid "An admin gave an account a temporary password."
 msgstr "Een beheerder gaf een account een tijdelijk wachtwoord."
 
-#: lib/alnasl_web/words.ex:1537
+#: lib/alnasl_web/words.ex:1544
 #, elixir-autogen, elixir-format
 msgid "An admin's account was made at the first 02cloud sign-in."
 msgstr "Het account van een beheerder is gemaakt bij de eerste aanmelding met 02cloud."
@@ -6062,7 +6062,7 @@ msgstr "Het account van een beheerder is gemaakt bij de eerste aanmelding met 02
 msgid "An invitation"
 msgstr "Een uitnodiging"
 
-#: lib/alnasl_web/words.ex:1531
+#: lib/alnasl_web/words.ex:1538
 #, elixir-autogen, elixir-format
 msgid "An invitation to %{hall} was taken up (%{role})."
 msgstr "Een uitnodiging voor %{hall} is aangenomen (%{role})."
@@ -6097,7 +6097,7 @@ msgstr "E-mailadres"
 msgid "Every page asks who you are. People, roles and invitations are on the page of each hall."
 msgstr "Elke pagina vraagt wie je bent. Mensen, rollen en uitnodigingen staan op de pagina van elke zaal."
 
-#: lib/alnasl_web/words.ex:1954
+#: lib/alnasl_web/words.ex:1961
 #, elixir-autogen, elixir-format
 msgid "Follows the games and changes nothing."
 msgstr "Volgt de partijen en verandert niets."
@@ -6107,7 +6107,7 @@ msgstr "Volgt de partijen en verandert niets."
 msgid "Forgot your password? Alnasl sends no mail: an admin can give you a temporary one."
 msgstr "Wachtwoord vergeten? Alnasl stuurt geen mail: een beheerder kan je een tijdelijk wachtwoord geven."
 
-#: lib/alnasl_web/words.ex:1952
+#: lib/alnasl_web/words.ex:1959
 #, elixir-autogen, elixir-format
 msgid "Games, corrections, rounds, and the links to OpenPairings and the results site."
 msgstr "Partijen, correcties, rondes, en de koppelingen met OpenPairings en de resultatensite."
@@ -6287,7 +6287,7 @@ msgstr "Aanmelden met 02cloud is mislukt. Probeer het opnieuw, of gebruik je wac
 msgid "Signing in with 02cloud is not set up on this Alnasl."
 msgstr "Aanmelden met 02cloud is op deze Alnasl niet ingesteld."
 
-#: lib/alnasl_web/words.ex:1524
+#: lib/alnasl_web/words.ex:1531
 #, elixir-autogen, elixir-format
 msgid "Someone was invited to %{hall} as %{role}."
 msgstr "Iemand is uitgenodigd voor %{hall} als %{role}."
@@ -6355,12 +6355,12 @@ msgstr "Het aanmelden met 02cloud duurde te lang of is twee keer geopend. Probee
 msgid "The box has an owner now. Every page asks who you are from here on."
 msgstr "Het kastje heeft nu een eigenaar. Vanaf nu vraagt elke pagina wie je bent."
 
-#: lib/alnasl_web/words.ex:1520
+#: lib/alnasl_web/words.ex:1527
 #, elixir-autogen, elixir-format
 msgid "The box's first account was made. Every page asks who is there from now on."
 msgstr "Het eerste account van het kastje is gemaakt. Vanaf nu vraagt elke pagina wie er is."
 
-#: lib/alnasl_web/words.ex:1446
+#: lib/alnasl_web/words.ex:1453
 #, elixir-autogen, elixir-format
 msgid "The bridge \"%{name}\" moved to another hall, its boards with it."
 msgstr "De brug \"%{name}\" is naar een andere zaal verplaatst, met haar borden."
@@ -6452,12 +6452,12 @@ msgstr "Je rol in deze zaal laat dat niet toe."
 msgid "Your role in this hall lets you follow the games, not change them."
 msgstr "Met je rol in deze zaal volg je de partijen, maar verander je ze niet."
 
-#: lib/alnasl_web/words.ex:1943
+#: lib/alnasl_web/words.ex:1950
 #, elixir-autogen, elixir-format
 msgid "arbiter"
 msgstr "arbiter"
 
-#: lib/alnasl_web/words.ex:1942
+#: lib/alnasl_web/words.ex:1949
 #, elixir-autogen, elixir-format
 msgid "owner"
 msgstr "eigenaar"
@@ -6474,7 +6474,7 @@ msgstr "gelezen"
 msgid "until %{date}"
 msgstr "tot %{date}"
 
-#: lib/alnasl_web/words.ex:1944
+#: lib/alnasl_web/words.ex:1951
 #, elixir-autogen, elixir-format
 msgid "viewer"
 msgstr "kijker"
@@ -6658,7 +6658,7 @@ msgstr "Een OpenPairings-account koppelen"
 msgid "Connected: %{about}. %{count} tournament(s) in Alnasl now."
 msgstr "Gekoppeld: %{about}. Nu %{count} toernooi(en) in Alnasl."
 
-#: lib/alnasl_web/words.ex:1567
+#: lib/alnasl_web/words.ex:1574
 #, elixir-autogen, elixir-format
 msgid "Connecting an account on %{server} did not finish: it could not be asked."
 msgstr "Een account koppelen op %{server} is niet gelukt: de server kon niet gevraagd worden."
@@ -6776,7 +6776,7 @@ msgstr "Deze zaal heeft nog %{what} - haal die eerst weg."
 msgid "Type the name of the hall to confirm: %{name}"
 msgstr "Typ de naam van de zaal om te bevestigen: %{name}"
 
-#: lib/alnasl_web/words.ex:1517
+#: lib/alnasl_web/words.ex:1524
 #, elixir-autogen, elixir-format
 msgid "A hall was deleted: %{name}."
 msgstr "Er is een zaal verwijderd: %{name}."
@@ -6894,7 +6894,7 @@ msgstr "tafel %{from}"
 msgid "tables %{from} to %{to}"
 msgstr "tafels %{from} tot %{to}"
 
-#: lib/alnasl_web/words.ex:1648
+#: lib/alnasl_web/words.ex:1655
 #, elixir-autogen, elixir-format
 msgid "%{name} is no longer played in %{hall}."
 msgstr "%{name} wordt niet meer gespeeld in %{hall}."
@@ -7844,7 +7844,7 @@ msgstr "zelf afgevinkt"
 msgid "not connected now"
 msgstr "nu niet verbonden"
 
-#: lib/alnasl_web/words.ex:1551
+#: lib/alnasl_web/words.ex:1558
 #, elixir-autogen, elixir-format
 msgid "%{from} tried the PIN too often and was made to wait."
 msgstr "%{from} probeerde de PIN te vaak en moest wachten."
@@ -9109,7 +9109,7 @@ msgstr "Een brug is hernoemd tot \"%{name}\"."
 msgid "A bridge's name is one to 80 characters."
 msgstr "De naam van een brug is 1 tot 80 tekens lang."
 
-#: lib/alnasl_web/words.ex:1750
+#: lib/alnasl_web/words.ex:1757
 #, elixir-autogen, elixir-format
 msgid "A game was deleted: %{white} - %{black}, %{moves} moves, result %{result}."
 msgstr "Een partij is verwijderd: %{white} - %{black}, %{moves} zetten, uitslag %{result}."
@@ -9599,7 +9599,7 @@ msgstr "Een ander kastje draait deze zaal nu."
 msgid "Another box runs this hall now. This box reads no boards and sends nothing, so that the two cannot disagree."
 msgstr "Een ander kastje draait deze zaal nu. Dit kastje leest geen borden en stuurt niets, zodat de twee het niet oneens kunnen zijn."
 
-#: lib/alnasl_web/words.ex:1504
+#: lib/alnasl_web/words.ex:1511
 #, elixir-autogen, elixir-format
 msgid "Another box runs this hall now. This box stopped reading the boards."
 msgstr "Een ander kastje draait deze zaal nu. Dit kastje is gestopt met de borden lezen."
@@ -9637,7 +9637,7 @@ msgstr "Cloud"
 msgid "Cloud and spare"
 msgstr "Cloud en reserve"
 
-#: lib/alnasl_web/words.ex:1499
+#: lib/alnasl_web/words.ex:1506
 #, elixir-autogen, elixir-format
 msgid "Copying the hall from the cloud failed (%{why}); this box stays a spare."
 msgstr "De zaal uit de cloud kopiëren mislukte (%{why}); dit kastje blijft reserve."
@@ -9856,22 +9856,22 @@ msgstr "Die code is al gebruikt of verlopen. Maak een nieuwe."
 msgid "That is not a pairing link or code."
 msgstr "Dat is geen koppellink of code."
 
-#: lib/alnasl_web/words.ex:1476
+#: lib/alnasl_web/words.ex:1483
 #, elixir-autogen, elixir-format
 msgid "The active box went silent; this spare took the hall."
 msgstr "Het actieve kastje werd stil; dit reservekastje nam de zaal over."
 
-#: lib/alnasl_web/words.ex:1461
+#: lib/alnasl_web/words.ex:1468
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" took its hall over."
 msgstr "Het kastje \"%{name}\" nam zijn zaal over."
 
-#: lib/alnasl_web/words.ex:1452
+#: lib/alnasl_web/words.ex:1459
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" was paired with this hall."
 msgstr "Het kastje \"%{name}\" werd aan deze zaal gekoppeld."
 
-#: lib/alnasl_web/words.ex:1456
+#: lib/alnasl_web/words.ex:1463
 #, elixir-autogen, elixir-format
 msgid "The box \"%{name}\" was removed from its hall; its key no longer works."
 msgstr "Het kastje \"%{name}\" werd uit zijn zaal verwijderd; zijn sleutel werkt niet meer."
@@ -9886,7 +9886,7 @@ msgstr "Het kastje heeft zijn zaal in de cloud verlaten."
 msgid "The cloud did not answer. Is the box online?"
 msgstr "De cloud antwoordde niet. Is het kastje online?"
 
-#: lib/alnasl_web/words.ex:1473
+#: lib/alnasl_web/words.ex:1480
 #, elixir-autogen, elixir-format
 msgid "The cloud handed the hall to this box."
 msgstr "De cloud gaf de zaal aan dit kastje."
@@ -9901,12 +9901,12 @@ msgstr "De cloud zei nee."
 msgid "The hall could not be copied here. This box stays a spare."
 msgstr "De zaal kon niet naar hier gekopieerd worden. Dit kastje blijft reserve."
 
-#: lib/alnasl_web/words.ex:1464
+#: lib/alnasl_web/words.ex:1471
 #, elixir-autogen, elixir-format
 msgid "The hall was handed to the box \"%{name}\"."
 msgstr "De zaal werd overgedragen aan het kastje \"%{name}\"."
 
-#: lib/alnasl_web/words.ex:1511
+#: lib/alnasl_web/words.ex:1518
 #, elixir-autogen, elixir-format
 msgid "The queue for the cloud is full (%{cap} events); the whole state goes up when the line is back."
 msgstr "De wachtrij voor de cloud is vol (%{cap} gebeurtenissen); de hele toestand gaat mee zodra de lijn terug is."
@@ -9931,7 +9931,7 @@ msgstr "Dit kastje is niet gekoppeld aan een zaal."
 msgid "This box is still paired with another hall. Remove it there first."
 msgstr "Dit kastje is nog gekoppeld aan een andere zaal. Verwijder het daar eerst."
 
-#: lib/alnasl_web/words.ex:1470
+#: lib/alnasl_web/words.ex:1477
 #, elixir-autogen, elixir-format
 msgid "This box left its hall in the cloud."
 msgstr "Dit kastje heeft zijn zaal in de cloud verlaten."
@@ -9946,7 +9946,7 @@ msgstr "Dit kastje draait de zaal nu."
 msgid "This box stands by as a spare now."
 msgstr "Dit kastje staat nu klaar als reserve."
 
-#: lib/alnasl_web/words.ex:1469
+#: lib/alnasl_web/words.ex:1476
 #, elixir-autogen, elixir-format
 msgid "This box stands by as a spare."
 msgstr "Dit kastje staat klaar als reserve."
@@ -9956,17 +9956,17 @@ msgstr "Dit kastje staat klaar als reserve."
 msgid "This box stands by: it reads no boards and sends nothing. When the active box has been silent too long, or you press Take over, it copies the hall from the cloud and runs it. Plug the boards into this box first."
 msgstr "Dit kastje staat klaar: het leest geen borden en stuurt niets. Als het actieve kastje te lang stil is, of je op Overnemen drukt, kopieert het de zaal uit de cloud en draait het haar. Steek eerst de borden in dit kastje."
 
-#: lib/alnasl_web/words.ex:1480
+#: lib/alnasl_web/words.ex:1487
 #, elixir-autogen, elixir-format
 msgid "This box took the hall over: %{games} games and %{boards} boards copied."
 msgstr "Dit kastje nam de zaal over: %{games} partijen en %{boards} borden gekopieerd."
 
-#: lib/alnasl_web/words.ex:1467
+#: lib/alnasl_web/words.ex:1474
 #, elixir-autogen, elixir-format
 msgid "This box was paired with the hall \"%{hall}\" in the cloud."
 msgstr "Dit kastje werd gekoppeld aan de zaal \"%{hall}\" in de cloud."
 
-#: lib/alnasl_web/words.ex:1507
+#: lib/alnasl_web/words.ex:1514
 #, elixir-autogen, elixir-format
 msgid "This box was removed from its hall in the cloud and runs on its own."
 msgstr "Dit kastje werd uit zijn zaal in de cloud verwijderd en draait alleen."
@@ -10154,7 +10154,7 @@ msgstr "Wat het aantikken doet"
 msgid "White to move. Tap a piece, then where it goes."
 msgstr "Wit aan zet. Tik een stuk aan, dan waar het heen gaat."
 
-#: lib/alnasl_web/words.ex:1546
+#: lib/alnasl_web/words.ex:1553
 #, elixir-autogen, elixir-format
 msgid "%{from} tried passwords too often and was made to wait."
 msgstr "%{from} probeerde te vaak een wachtwoord en moest wachten."
@@ -10470,12 +10470,12 @@ msgstr "Je bereikt Alnasl vanaf een andere machine. Typ de PIN: de arbiter vindt
 msgid "With accounts, every browser signs in and nobody is asked for the PIN. It is kept all the same, and shown here to the box's admins."
 msgstr "Met accounts meldt elke browser zich aan en wordt niemand om de PIN gevraagd. Hij blijft toch bestaan, en wordt hier aan de beheerders van het kastje getoond."
 
-#: lib/alnasl_web/words.ex:1493
+#: lib/alnasl_web/words.ex:1500
 #, elixir-autogen, elixir-format
 msgid "Replicating the database stopped (exit %{status}); trying again."
 msgstr "Het kopiëren van de database stopte (exit %{status}); het wordt opnieuw geprobeerd."
 
-#: lib/alnasl_web/words.ex:1487
+#: lib/alnasl_web/words.ex:1494
 #, elixir-autogen, elixir-format
 msgid "The replica was newer than the cloud for %{games} games; those came from it."
 msgstr "De kopie was voor %{games} partijen verder dan de cloud; die komen uit de kopie."
@@ -10522,77 +10522,77 @@ msgstr "het toont nergens een stelling uit de partij"
 msgid "the game does not replay"
 msgstr "de partij laat zich niet naspelen"
 
-#: lib/alnasl_web/words.ex:1803
+#: lib/alnasl_web/words.ex:1810
 #, elixir-autogen, elixir-format
 msgid "A command from OpenPairings could not be carried out: %{why}"
 msgstr "Een opdracht uit OpenPairings kon niet worden uitgevoerd: %{why}"
 
-#: lib/alnasl_web/words.ex:1792
+#: lib/alnasl_web/words.ex:1799
 #, elixir-autogen, elixir-format
 msgid "Arbiter via OpenPairings: %{what}. Done."
 msgstr "Arbiter via OpenPairings: %{what}. Gedaan."
 
-#: lib/alnasl_web/words.ex:1796
+#: lib/alnasl_web/words.ex:1803
 #, elixir-autogen, elixir-format
 msgid "Arbiter via OpenPairings: %{what}. Not done: %{why}"
 msgstr "Arbiter via OpenPairings: %{what}. Niet gedaan: %{why}"
 
-#: lib/alnasl_web/words.ex:1822
+#: lib/alnasl_web/words.ex:1829
 #, elixir-autogen, elixir-format
 msgid "finish the game on the box"
 msgstr "de partij op het kastje afsluiten"
 
-#: lib/alnasl_web/words.ex:1811
+#: lib/alnasl_web/words.ex:1818
 #, elixir-autogen, elixir-format
 msgid "keep the guessed moves"
 msgstr "de geraden zetten houden"
 
-#: lib/alnasl_web/words.ex:1818
+#: lib/alnasl_web/words.ex:1825
 #, elixir-autogen, elixir-format
 msgid "link the board to a game"
 msgstr "het bord aan een partij koppelen"
 
-#: lib/alnasl_web/words.ex:1821
+#: lib/alnasl_web/words.ex:1828
 #, elixir-autogen, elixir-format
 msgid "look at the board afresh"
 msgstr "het bord opnieuw bekijken"
 
-#: lib/alnasl_web/words.ex:1820
+#: lib/alnasl_web/words.ex:1827
 #, elixir-autogen, elixir-format
 msgid "restart the board"
 msgstr "het bord herstarten"
 
-#: lib/alnasl_web/words.ex:1814
+#: lib/alnasl_web/words.ex:1821
 #, elixir-autogen, elixir-format
 msgid "set the board's memory aside"
 msgstr "het geheugen van het bord opzijzetten"
 
-#: lib/alnasl_web/words.ex:1815
+#: lib/alnasl_web/words.ex:1822
 #, elixir-autogen, elixir-format
 msgid "set the position"
 msgstr "de stelling instellen"
 
-#: lib/alnasl_web/words.ex:1816
+#: lib/alnasl_web/words.ex:1823
 #, elixir-autogen, elixir-format
 msgid "take moves back"
 msgstr "zetten terugnemen"
 
-#: lib/alnasl_web/words.ex:1812
+#: lib/alnasl_web/words.ex:1819
 #, elixir-autogen, elixir-format
 msgid "take the guessed moves back"
 msgstr "de geraden zetten terugnemen"
 
-#: lib/alnasl_web/words.ex:1817
+#: lib/alnasl_web/words.ex:1824
 #, elixir-autogen, elixir-format
 msgid "turn the board round"
 msgstr "het bord omdraaien"
 
-#: lib/alnasl_web/words.ex:1819
+#: lib/alnasl_web/words.ex:1826
 #, elixir-autogen, elixir-format
 msgid "unlink the board"
 msgstr "het bord ontkoppelen"
 
-#: lib/alnasl_web/words.ex:1813
+#: lib/alnasl_web/words.ex:1820
 #, elixir-autogen, elixir-format
 msgid "use the board's memory"
 msgstr "het geheugen van het bord gebruiken"
@@ -11406,12 +11406,12 @@ msgstr "%{board}: %{n} zetten, bord %{no} van ronde %{r} in %{t}"
 msgid "%{hall} is playing %{x}. Replace it with %{y} there?"
 msgstr "In %{hall} speelt %{x}. Daar vervangen door %{y}?"
 
-#: lib/alnasl_web/words.ex:1671
+#: lib/alnasl_web/words.ex:1678
 #, elixir-autogen, elixir-format
 msgid "%{hall} played more than one tournament that had nothing to do with the others. It keeps %{kept}; %{aside} is set aside, games and all."
 msgstr "In %{hall} speelde meer dan één toernooi dat niets met de andere te maken had. De zaal houdt %{kept}; %{aside} is opzijgezet, met alle partijen."
 
-#: lib/alnasl_web/words.ex:1663
+#: lib/alnasl_web/words.ex:1670
 #, elixir-autogen, elixir-format
 msgid "%{hall} plays %{to} now. %{from} is set aside there, games and all."
 msgstr "In %{hall} speelt nu %{to}. %{from} is daar opzijgezet, met alle partijen."
@@ -11426,7 +11426,7 @@ msgstr "In %{hall} speelt nu %{y}."
 msgid "%{hall} plays %{y} now; its boards moved there. %{x} is set aside: its games, PGN and recordings stay, and Setup can switch back."
 msgstr "In %{hall} speelt nu %{y}; de borden zijn mee verhuisd. %{x} is opzijgezet: partijen, PGN en opnames blijven, en Instellingen kan terugschakelen."
 
-#: lib/alnasl_web/words.ex:1655
+#: lib/alnasl_web/words.ex:1662
 #, elixir-autogen, elixir-format
 msgid "%{name} arrived for %{hall}, which plays something else. It waits in Setup until someone says what the hall plays."
 msgstr "%{name} is aangekomen voor %{hall}, waar iets anders speelt. Het wacht in Instellingen tot iemand zegt wat de zaal speelt."
@@ -11468,7 +11468,7 @@ msgstr "Aangekomen terwijl de zaal iets anders speelde; nu niet."
 msgid "Close them without a result and start fresh"
 msgstr "Sluit ze af zonder uitslag en begin opnieuw"
 
-#: lib/alnasl_web/words.ex:1680
+#: lib/alnasl_web/words.ex:1687
 #, elixir-autogen, elixir-format
 msgid "Could not check which tournament each hall plays: %{reason}"
 msgstr "Kon niet nagaan welk toernooi elke zaal speelt: %{reason}"
@@ -11663,12 +11663,12 @@ msgstr "Om met de hand te updaten, voer je dit uit op het kastje:"
 msgid "Type the PIN: from another machine it is asked again before installing."
 msgstr "Typ de pincode: vanaf een andere machine wordt hij opnieuw gevraagd voor er geïnstalleerd wordt."
 
-#: lib/alnasl_web/words.ex:1774
+#: lib/alnasl_web/words.ex:1781
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started from %{from}, with games in progress."
 msgstr "Update naar %{version} gestart vanaf %{from}, terwijl er gespeeld werd."
 
-#: lib/alnasl_web/words.ex:1780
+#: lib/alnasl_web/words.ex:1787
 #, elixir-autogen, elixir-format
 msgid "Update to %{version} started from %{from}."
 msgstr "Update naar %{version} gestart vanaf %{from}."
@@ -11923,7 +11923,7 @@ msgstr "%{piece} op %{square} opgetild en teruggezet (%{seconds} s). Zet %{move}
 msgid "%{piece} on %{square} lifted and put back (%{seconds} s). Move %{move}, White to move."
 msgstr "%{piece} op %{square} opgetild en teruggezet (%{seconds} s). Zet %{move}, wit aan zet."
 
-#: lib/alnasl_web/words.ex:1881
+#: lib/alnasl_web/words.ex:1888
 #, elixir-autogen, elixir-format
 msgid "Lifted and put back"
 msgstr "Opgetild en teruggezet"
@@ -13922,3 +13922,8 @@ msgstr "De zet is legaal en wordt aan de partij toegevoegd zodra het andere stuk
 #, elixir-autogen, elixir-format
 msgid "The pieces still stand from the game before this one (round %{round}). This game starts when they have been set up again."
 msgstr "De stukken staan nog van de vorige partij (ronde %{round}). Deze partij begint als ze opnieuw zijn opgezet."
+
+#: lib/alnasl_web/words.ex:1444
+#, elixir-autogen, elixir-format
+msgid "Something that came in for the board \"%{name}\" could not be taken in and was set aside. Compare its moves with the board."
+msgstr "Iets wat voor het bord \"%{name}\" binnenkwam, kon niet worden verwerkt en is opzijgelegd. Vergelijk de zetten met het bord."

@@ -1439,6 +1439,13 @@ defmodule AlnaslWeb.Words do
   defp log("bridge.removed", d),
     do: gettext("The bridge \"%{name}\" was removed; its boards with it.", name: d["name"])
 
+  defp log("bridge.event_set_aside", d),
+    do:
+      gettext(
+        "Something that came in for the board \"%{name}\" could not be taken in and was set aside. Compare its moves with the board.",
+        name: d["name"]
+      )
+
   defp log("door.unlocked", d), do: gettext("The PIN was given from %{from}.", from: d["from"])
 
   defp log("bridge.moved", d),

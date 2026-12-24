@@ -46,7 +46,7 @@ defmodule Alnasl.Bridges do
 
   alias Alnasl.{Boards, Halls, Log, Repo, Settings}
   alias Alnasl.Boards.Board
-  alias Alnasl.Bridges.{Bridge, Join}
+  alias Alnasl.Bridges.{Bridge, Join, Waiting}
 
   @topic "bridges"
   @join_minutes 15
@@ -292,6 +292,7 @@ defmodule Alnasl.Bridges do
     |> Repo.update!()
 
     for row <- rows, do: Boards.delete(row)
+    Waiting.drop(bridge.id)
     Log.add(:info, "bridge.removed", %{name: bridge.name}, %{})
     notify()
     :ok
@@ -301,6 +302,37 @@ defmodule Alnasl.Bridges do
 
   @doc "The `port` of the row of the board the bridge calls `name`."
   def port(%Bridge{id: id}, name), do: "bridge-#{id}:#{name}"
+
+  @doc "The other way round: `{bridge id, name}`, or `nil` for a port that is not a bridge's."
+  def named("bridge-" <> rest) do
+    with [id, name] <- String.split(rest, ":", parts: 2),
+         {id, ""} <- Integer.parse(id) do
+      {id, name}
+    else
+      _other -> nil
+    end
+  end
+
+  def named(_port), do: nil
+
+  @doc false
+  # An event of the bridge's board `name` that it fell over on every time
+  # (`Alnasl.Bridges.Waiting`). The arbiter hears of it: a move may be missing.
+  def set_aside(id, name) do
+    port = "bridge-#{id}:#{name}"
+
+    row =
+      Repo.one(
+        from b in Board,
+          where: b.driver == "remote" and b.port == ^port,
+          order_by: [desc: b.enabled],
+          limit: 1
+      )
+
+    Log.add(:error, "bridge.event_set_aside", %{name: (row && row.name) || name}, %{
+      board_id: row && row.id
+    })
+  end
 
   @doc "The rows of a bridge's boards."
   def rows(%Bridge{} = bridge) do
@@ -321,9 +353,9 @@ defmodule Alnasl.Bridges do
   told, `:offline` when it is not connected - it will report the board
   again when it is.
   """
-  def forget_board(%Boards.Board{driver: "remote", port: "bridge-" <> rest}) do
-    with [id, name] <- String.split(rest, ":", parts: 2),
-         {id, ""} <- Integer.parse(id),
+  def forget_board(%Boards.Board{driver: "remote", port: port}) do
+    with {id, name} <- named(port),
+         _dropped = Waiting.drop(id, name),
          {:ok, _command} <- command(id, "forget_board", %{"board" => name}) do
       # Events the bridge queued before it heard are dropped, not made into
       # a row again: the socket says when it has taken that in.
