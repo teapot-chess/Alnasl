@@ -2028,6 +2028,11 @@ defmodule AlnaslWeb.GameLive do
                 class="flag"
               >{Words.dead(square)}</span>
               <span
+                :for={{square, _piece} = ghost <- @view.snap[:phantoms] || []}
+                id={"game-ghost-#{square}"}
+                class="flag"
+              >{Words.phantom(ghost)}</span>
+              <span
                 :for={{square, _piece, _read} = entry <- @view.snap[:confused] || []}
                 id={"game-confused-#{square}"}
                 class="flag plain"
@@ -3237,7 +3242,7 @@ defmodule AlnaslWeb.GameLive do
 
               <div class="row mt-3">
                 <.button
-                  :if={@may_arbiter and @board}
+                  :if={(@may_arbiter and @board) && @new_kind}
                   id="new-game"
                   variant={
                     if @view.snap[:game_status] == "finished" and @new_kind == :replace,

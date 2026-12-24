@@ -14,6 +14,18 @@ defmodule AlnaslWeb.BoardLogWords do
   def text(%{kind: "log", data: %{event: event}}), do: Words.log(event)
   def text(%{kind: kind, data: data}), do: line(kind, data)
 
+  @doc """
+  Where in the game a line is, as the PGN counts: "after 4.d3", and for the
+  line of a move the move itself. Empty without a game.
+  """
+  def move(%{kind: "move", move: %{} = move}), do: numbered(move)
+  def move(%{move: %{} = move}), do: gettext("after %{move}", move: numbered(move))
+  def move(%{move: :start}), do: gettext("before move 1")
+  def move(_entry), do: ""
+
+  defp numbered(%{no: no, side: :w, san: san}), do: "#{no}.#{san}"
+  defp numbered(%{no: no, san: san}), do: "#{no}...#{san}"
+
   @doc "The name of a category, for the filter."
   def cat(:all), do: gettext("All")
   def cat(:move), do: gettext("Moves")

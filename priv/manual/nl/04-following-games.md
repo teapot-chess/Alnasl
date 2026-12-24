@@ -115,6 +115,16 @@ De arbiter antwoordt op de pagina van het bord, na een vraag:
 
 "Start vanuit deze stelling" vóór de eerste zet blijft de manier om bewust een handicappartij te beginnen.
 
+## Een spookstuk {#ghost-piece}
+
+Sommige borden, vooral oude, lezen af en toe een stuk op een veld waar niets staat. Kan dat stuk er niet staan, bijvoorbeeld omdat die kant dan meer pionnen heeft dan bij het begin, dan laat Alnasl het veld weg en volgt het de partij zonder dat stuk. De pagina van het bord, de tegel in Live en de telefoon tonen "Spookstuk op g3 (pion), kijk dit bord na" zolang het bord het leest.
+
+- Het spook verdwijnt: het veld wordt weer gelezen en de waarschuwing verdwijnt.
+- Een echt stuk komt op het veld: het wordt gelezen als zichzelf. Een stuk van precies dezelfde soort ziet er net zo uit als het spook, dus die zet telt als de klok ingedrukt wordt of als het antwoord gespeeld is.
+- Drie spoken tegelijk worden niet gevolgd: dat bord heeft iemand nodig.
+
+Een stuk te veel dat er wél *kan* staan is iets anders: een geslagen pion die terug op het bord gezet is, een tweede dame terwijl er een pion weg is. Alnasl gokt niet. Na enkele seconden is het bord niet synchroon en noemt de melding het stuk en het veld. Neem het stuk weg, of, als er geen staat, til de stukken eromheen op en zet ze weer neer.
+
 ## Spelen zonder klok {#no-clock}
 
 Heeft een bord van de ronde geen klok, dan zegt Live dat ("2 borden hebben geen klok") met een knop, "Spelen zonder klok", voor het toernooi. Staat die aan, dan begint een bord zonder klok zijn partij op het beginuur van de ronde uit OpenPairings, of meteen als OpenPairings geen uur voor de ronde geeft; de tegel zegt dan "Speelt zonder klok". Een bord met een andere stelling dan de beginstelling begint vanuit die stelling, zoals een klok het gestart zou hebben - behalve een verkeerd opgestelde beginstelling (zie [hierboven](#wrong-start)), die rood blijft tot ze rechtgezet is. Druk nog eens op de knop om weer op klokken te wachten.

@@ -190,6 +190,7 @@ defmodule AlnaslWeb.PhoneState do
 
     [alarm, clock]
     |> Enum.concat(Enum.map(s[:dead] || [], &Words.dead/1))
+    |> Enum.concat(Enum.map(s[:phantoms] || [], &Words.phantom/1))
     |> Enum.concat(Enum.map(s[:confused] || [], &Words.confused/1))
     |> Enum.concat(Enum.map(s[:unseen] || [], &Words.unseen/1))
     |> Enum.filter(&is_binary/1)

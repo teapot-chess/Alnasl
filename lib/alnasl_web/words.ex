@@ -249,6 +249,14 @@ defmodule AlnaslWeb.Words do
          plies
        )}
 
+  def state_help(:out_of_sync, {:extra, %{square: square}} = named),
+    do:
+      {alarm(named),
+       gettext(
+         "Everything else stands as in the game. If there is a piece on %{square}, take it off. If there is none, the board reads one that is not there: lift the pieces around it and set them down again. The board carries on by itself once it is gone.",
+         square: Position.square_name(square)
+       )}
+
   def state_help(:out_of_sync, :piece_missing),
     do:
       {gettext("A piece is missing from the board"),
@@ -402,6 +410,20 @@ defmodule AlnaslWeb.Words do
         piece: kind(kind)
       )
 
+  def alarm({:extra, %{square: square, piece: {:w, kind}}}),
+    do:
+      gettext("White %{piece} read on %{square}, which the game does not have",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
+
+  def alarm({:extra, %{square: square, piece: {_black, kind}}}),
+    do:
+      gettext("Black %{piece} read on %{square}, which the game does not have",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
+
   def alarm(_other), do: nil
 
   @doc "A piece lifted and put back at one move, once or many times (`Alnasl.Touches.gather/1`)."
@@ -495,6 +517,17 @@ defmodule AlnaslWeb.Words do
   """
   def dead(square),
     do: gettext("Square %{square} seems dead", square: Position.square_name(square))
+
+  @doc """
+  A piece the board reads that cannot be there (`{square, piece}`): the
+  game goes on without it, for as long as it is read.
+  """
+  def phantom({square, {_colour, kind}}),
+    do:
+      gettext("Ghost %{piece} on %{square}, check this board",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
 
   @doc """
   A piece the board does not show, taken to stand where it stood
@@ -936,6 +969,25 @@ defmodule AlnaslWeb.Words do
     do:
       gettext(
         "Square %{square} has stopped reading what stands on it. It is not read any more: what the game puts there is taken to be there. Check the board after the game.",
+        square: d["square"]
+      )
+
+  defp log("piece.phantom", d),
+    do:
+      gettext(
+        "The board reads a %{piece} on %{square} that cannot be there. It is ignored and the game goes on without it. Check the board.",
+        piece: touched(d["colour"], d["piece"]),
+        square: d["square"]
+      )
+
+  defp log("piece.phantom_gone", _d),
+    do: gettext("The ghost piece is gone: every square is read again.")
+
+  defp log("piece.extra", d),
+    do:
+      gettext(
+        "The board reads a %{piece} on %{square} that the game does not have. Nothing is added until it is gone.",
+        piece: touched(d["colour"], d["piece"]),
         square: d["square"]
       )
 

@@ -147,6 +147,7 @@ defmodule AlnaslWeb.AttentionComponents do
   def title(:move_missing, _board), do: gettext("Move missing?")
   def title(:missing, _board), do: gettext("A piece is missing")
   def title(:dead, _board), do: gettext("A square seems dead")
+  def title(:phantom, _board), do: gettext("A ghost piece")
   def title(:unseen, _board), do: gettext("A piece is not read")
   def title(:draft, _board), do: gettext("The board remembers it differently")
 
@@ -183,6 +184,7 @@ defmodule AlnaslWeb.AttentionComponents do
   end
 
   def sentence(:dead, board), do: AlnaslWeb.Words.dead(hd(board.dead))
+  def sentence(:phantom, board), do: AlnaslWeb.Words.phantom(hd(board.phantoms))
   def sentence(:unseen, board), do: AlnaslWeb.Words.unseen(hd(board.unseen))
 
   def sentence(:draft, _board),

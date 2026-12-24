@@ -115,6 +115,16 @@ The arbiter answers on the board's page, after a question:
 
 "Start from this position" before the first move remains the way to start an odds game on purpose.
 
+## A ghost piece {#ghost-piece}
+
+Some boards, old ones mostly, now and then read a piece on a square where nothing stands. When that piece cannot be there, because its side would have more pawns than it began with, say, Alnasl leaves the square out and follows the game without it. The board's page, the Live tile and the phone show "Ghost pawn on g3, check this board" for as long as the board reads it.
+
+- The ghost goes away: the square is read again and the warning goes.
+- A real piece lands on the square: it is read as itself. A piece of the very same kind looks no different from the ghost, so that move is taken when the clock is pressed or when the answer is played.
+- Three ghosts at once are not followed: that board needs somebody.
+
+A piece too many that *could* be there is another matter: a captured pawn set back on the board, a second queen while a pawn is missing. Alnasl does not guess. The board goes out of sync after some seconds and the alarm names the piece and the square. Take the piece off, or, if there is none, lift the pieces around it and set them down again.
+
 ## Playing without a clock {#no-clock}
 
 When a board of the round has no clock, Live says so ("2 boards have no clock") with a switch, "Play without a clock", for the tournament. With it on, a board without a clock starts its game at the round's start time from OpenPairings, or at once when OpenPairings gives no time for the round; its tile then says "Playing without a clock". A board set up with another position than the starting one starts from it, as a clock would have started it - except a starting position set up wrong (see [above](#wrong-start)), which stays red until it is put right. Press the switch again to wait for clocks instead.

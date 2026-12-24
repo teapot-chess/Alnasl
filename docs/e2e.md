@@ -7,7 +7,8 @@ first to the last across the pages it lives on, Back, Skip, and starting it
 again from the account menu; and the small-screen layout (`compact_test.exs`)
 at 800x480, 1024x600 and 720x720: nothing wider than the screen, the tour
 under the top bar and on the screen at every stop, and a game's board, clocks
-and moves in view at once. What the tour *contains* per role is
+and moves in view at once; and the board debug log keeping its place when its
+search is cleared (`debug_search_test.exs`). What the tour *contains* per role is
 `test/alnasl_web/live/tour_test.exs`; this is whether a person can walk it.
 
 They use [phoenix_test_playwright](https://hexdocs.pm/phoenix_test_playwright):
