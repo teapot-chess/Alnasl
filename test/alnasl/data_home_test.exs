@@ -272,4 +272,62 @@ defmodule Alnasl.DataHomeTest do
       assert uninstall =~ "Your data is untouched"
     end
   end
+
+  # The updater runs as root in a folder the service's user owns. The function
+  # itself is run here, on Linux, whose `cp` and `stat` it is written for.
+  if :os.type() == {:unix, :linux} do
+    describe "the copy the Linux updater makes of the database" do
+      setup do
+        dir = Path.join(System.tmp_dir!(), "alnasl-update-#{System.unique_integer([:positive])}")
+        data = Path.join(dir, "data")
+        File.mkdir_p!(data)
+        File.write!(Path.join(dir, "secret"), "not yours")
+        on_exit(fn -> File.rm_rf(dir) end)
+        {:ok, dir: dir, data: data}
+      end
+
+      defp keep_database(data) do
+        [function] = Regex.run(~r/^keep_database\(\) \{\n.*?^\}$/ms, read("rel/linux/update.sh"))
+        script = ~s(set -eu\nsay\(\) { echo "$*"; }\n#{function}\nkeep_database 9.9.9\n)
+        {out, 0} = System.cmd("sh", ["-c", script], env: [{"DATA_DIR", data}])
+        out
+      end
+
+      defp copies(data), do: Path.wildcard(Path.join(data, "backups/before-9.9.9-*/*"))
+
+      test "takes the database and what SQLite keeps beside it", %{data: data} do
+        for name <- ~w(alnasl.db alnasl.db-wal), do: File.write!(Path.join(data, name), name)
+        assert keep_database(data) =~ "the database as it was is in"
+
+        assert Enum.map(copies(data), &{Path.basename(&1), File.read!(&1)}) ==
+                 [{"alnasl.db", "alnasl.db"}, {"alnasl.db-wal", "alnasl.db-wal"}]
+      end
+
+      test "follows no link beside the database", %{dir: dir, data: data} do
+        File.write!(Path.join(data, "alnasl.db"), "db")
+        File.ln_s!(Path.join(dir, "secret"), Path.join(data, "alnasl.db-x"))
+        keep_database(data)
+        assert Enum.map(copies(data), &Path.basename/1) == ["alnasl.db"]
+      end
+
+      test "copies nothing when the database is a link", %{dir: dir, data: data} do
+        File.ln_s!(Path.join(dir, "secret"), Path.join(data, "alnasl.db"))
+        assert keep_database(data) =~ "not a plain file"
+        refute File.exists?(Path.join(data, "backups"))
+      end
+
+      test "writes nowhere else when the backups folder is a link", %{dir: dir, data: data} do
+        elsewhere = Path.join(dir, "elsewhere")
+        File.mkdir_p!(elsewhere)
+        File.write!(Path.join(data, "alnasl.db"), "db")
+        File.ln_s!(elsewhere, Path.join(data, "backups"))
+        assert keep_database(data) =~ "not a plain folder"
+        assert File.ls!(elsewhere) == []
+      end
+
+      test "says nothing where there is no database yet", %{data: data} do
+        assert keep_database(data) == ""
+      end
+    end
+  end
 end

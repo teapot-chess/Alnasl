@@ -23,6 +23,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 - [Fix] **Moves a bridge sends twice are not played twice.** After a restart a bridge sends again whatever it is not sure was taken. Alnasl then looked in its own recording for the moves it seemed to have missed, found the same readings there twice, and could take the way back to the earlier position for moves: a game that had ended at 5...Be7 went on with 6.Bb5 Na7. A recording that goes back to an earlier position is no longer read as a game that went on.
 
+### Security
+
+- [Security] **The Linux updater follows no links.** Before an update it copies the database aside, as root, in a folder that belongs to Alnasl's own user, and it copied whatever a link there pointed at. Somebody who already had Alnasl could have had the rest of the machine with it. Links are now left where they lie, and the updater mentions it.
+
 ## [0.38.0] - 2026-12-24
 
 ### Security
