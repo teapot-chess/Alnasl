@@ -21,7 +21,7 @@ What happened, in sentences, with filters: board connected, moves recovered, out
 
 ## Full debug {#full-debug}
 
-For when a board does something odd and "it does something odd" is not enough. Turn on **Full debug** on the Boards page, on a board's own page or in **Setup > Advanced**; it is off until then. It works the same on a Raspberry Pi in the hall and on the web, and needs no restart. The menu gets a **Debug** page, and each board's page gets its [debug log](#board-debug-log).
+For when a board does something odd and "it does something odd" is not enough. Open **Debug** in the menu and turn it on there; it is off until then. The same switch is on the Boards page, on a board's own page and in **Setup > Advanced**. It works the same on a Raspberry Pi in the hall and on the web, and needs no restart. The Debug page comes to life, and each board's page gets its [debug log](#board-debug-log).
 
 On the Debug page, pick a board. It does not need a game: any board that is connected will do. Two columns run along with it, newest at the bottom:
 

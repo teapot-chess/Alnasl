@@ -19,6 +19,10 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-25
+
+- [Change] **Debug is always in the menu**, for whoever may arbitrate, and the switch is on the page. It used to appear only after Full debug had been turned on somewhere else, which made it an excellent hiding place.
+
 ## [0.39.0] - 2026-12-25
 
 ### Finding out what a board is up to

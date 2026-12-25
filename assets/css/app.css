@@ -1688,6 +1688,10 @@ code,
   margin-right: auto;
 }
 
+.empty > .row {
+  justify-content: center;
+}
+
 /* An empty list in a grid of cards takes the whole row, not one card's. */
 .dests > .empty {
   grid-column: 1 / -1;

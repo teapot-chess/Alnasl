@@ -39,7 +39,7 @@ badge, not a link: the outbox it led to is full mode's.
 | Page | Why it waits for full mode |
 | --- | --- |
 | Delivery (`/outbox`) | The delivery queue, its destinations and switches. The status pill already says whether results arrive |
-| Log, Recordings | Looking back at what happened, for whoever investigates. The Debug page is not on this list: it is behind a switch of its own, and whoever turns Full debug on wants to see it, in either mode |
+| Log, Recordings | Looking back at what happened, for whoever investigates. The Debug page is not on this list: it is in the menu in either mode, with a switch of its own (Full debug), because a switch nobody can find is no switch |
 | Finding a board on a phone (`/boards/find`) | The walk through the hall with a phone; the Boards page's own "Show me" stays |
 | Fair play (`/fair-play`, `/halls/:id/fair-play`) | Screening is the hall owner's specialist tool. Its owner-only rule (`Alnasl.FairPlay.Access`) is untouched: standard mode only takes it out of the menu, it never lets anybody in |
 | Support (`/support`) | For the support admins of a server |

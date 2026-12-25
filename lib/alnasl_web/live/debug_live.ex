@@ -1,8 +1,9 @@
 defmodule AlnaslWeb.DebugLive do
   @moduledoc """
   What one board says and what Alnasl makes of it, as it happens: with a game
-  on it or without. In the menu while Full debug is on
-  (`Alnasl.BoardLog.enabled?/0`), for whoever may arbitrate in the hall.
+  on it or without. In the menu of whoever may arbitrate in the hall; while
+  Full debug is off (`Alnasl.BoardLog.enabled?/0`) it has the switch and
+  nothing else.
 
   Nothing here touches the board or the game. The board's process hands on
   what passes through it (`Alnasl.BoardFeed`), this page makes rows of it

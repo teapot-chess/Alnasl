@@ -381,8 +381,7 @@ defmodule AlnaslWeb.Hall do
   # Another browser of a box without accounts switched simple mode.
   defp info({:setting, "ui_mode"}, socket), do: {:cont, AlnaslWeb.Mode.follow(socket)}
 
-  # Full debug switched, here or in another browser: the Debug page comes
-  # into the menu, or leaves it.
+  # Full debug switched, here or in another browser.
   defp info({:setting, "board_debug_log"}, socket) do
     scope = %{socket.assigns.current_scope | debug?: Alnasl.BoardLog.enabled?()}
     {:cont, assign(socket, current_scope: scope)}

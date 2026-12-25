@@ -1,6 +1,6 @@
 defmodule AlnaslWeb.DebugTest do
   @moduledoc """
-  The Debug page: in the menu only with Full debug on and only for arbiters,
+  The Debug page: in the menu for arbiters only, with Full debug on or off,
   live on a board with a game and on one without, quiet about bytes until
   asked, and over an old recording a line at a time.
   """
@@ -202,7 +202,7 @@ defmodule AlnaslWeb.DebugTest do
     end
   end
 
-  test "in simple mode too: whoever turns Full debug on wants to see it", %{conn: conn} do
+  test "in simple mode too", %{conn: conn} do
     Settings.put("ui_mode", "simple")
     board = ready()
     {:ok, home, _html} = live(conn, ~p"/boards")
@@ -253,7 +253,7 @@ defmodule AlnaslWeb.DebugTest do
   end
 
   describe "Full debug off" do
-    test "no place in the menu, no bytes on the air, and a way to turn it on", %{conn: conn} do
+    test "still in the menu, no bytes on the air, and a way to turn it on", %{conn: conn} do
       board = ready()
       BoardFeed.subscribe(board.id)
       {:ok, home, _html} = live(conn, ~p"/boards")
@@ -262,7 +262,10 @@ defmodule AlnaslWeb.DebugTest do
       {:ok, view, _html} = live(conn, ~p"/debug/#{board.id}")
       view |> element("#debug-turn-off") |> render_click()
       eventually_html(view, fn _ -> has_element?(view, "#debug-off") end)
-      eventually_html(home, fn _ -> not has_element?(home, "#nav a[href='/debug']") end)
+      eventually_html(home, fn _ -> not has_element?(home, "#boards-debug-toggle.on") end)
+      assert has_element?(home, "#nav a[href='/debug']")
+      {:ok, fresh, _html} = live(conn, ~p"/")
+      assert has_element?(fresh, "#nav a[href='/debug']")
       refute has_element?(view, "#feed-table")
 
       # Off is off: the board plays on and nothing is sent.
