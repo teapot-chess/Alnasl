@@ -227,7 +227,7 @@ defmodule Alnasl.MixProject do
       # bridge that brings a hall's boards here from elsewhere. Pinned by tag,
       # as OpenPairings pins Ainalrami: a new Arkab reaches Alnasl when this
       # line says so, not when somebody pushes.
-      {:arkab, github: "teapot-chess/Arkab", ref: "72d25fde5b286e971e0873ac176d7c8d314f4d1a"}
+      {:arkab, github: "teapot-chess/Arkab", tag: "v0.7.12"}
     ] ++ uart()
   end
 
