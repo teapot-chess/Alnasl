@@ -19,6 +19,8 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.39.2] - 2026-12-25
+
 - [Fix] **No two boards called "Board 3".** A board nobody names is called after the lowest number that is free. It used to be one more than the number of boards, so after taking the first of three away the next one was the second "Board 3", which helps nobody who is looking for Board 3.
 
 ## [0.39.1] - 2026-12-25
