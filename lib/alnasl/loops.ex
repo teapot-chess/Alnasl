@@ -125,7 +125,7 @@ defmodule Alnasl.Loops do
     end
   end
 
-  defp default_name, do: "Board #{length(Boards.list()) + 1}"
+  defp default_name, do: Boards.free_name(&"Board #{&1}")
 
   @doc "A row for each of `addresses` on `port`, connected. Returns the rows."
   def adopt(port, addresses) do

@@ -409,8 +409,8 @@ defmodule AlnaslWeb.BoardsLive do
       case String.trim(params["name"] || "") do
         "" ->
           if(driver == "simulator",
-            do: gettext("Simulator %{n}", n: count + 1),
-            else: gettext("Board %{n}", n: count + 1)
+            do: Boards.free_name(&gettext("Simulator %{n}", n: &1)),
+            else: Boards.free_name(&gettext("Board %{n}", n: &1))
           )
 
         name ->

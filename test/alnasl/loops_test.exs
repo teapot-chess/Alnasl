@@ -117,6 +117,29 @@ defmodule Alnasl.LoopsTest do
     end
   end
 
+  describe "a board nobody named" do
+    # Three boards, the first removed: the next one was a second "Board 3".
+    test "gets the lowest number no board has, and the others keep theirs" do
+      [first, second, third] =
+        for n <- 1..3 do
+          {:ok, :single, [board]} = Loops.add("NOTHING-#{n}")
+          {:ok, board} = Alnasl.Tables.set_table(board, n)
+          board
+        end
+
+      assert Enum.map([first, second, third], & &1.name) == ["Board 1", "Board 2", "Board 3"]
+      Boards.delete(first)
+
+      assert for(b <- [second, third], b = Boards.get(b.id), do: {b.name, b.table_no}) ==
+               [{"Board 2", 2}, {"Board 3", 3}]
+
+      {:ok, :single, [spare]} = Loops.add("NOTHING-4")
+      assert spare.name == "Board 1"
+      {:ok, :single, [more]} = Loops.add("NOTHING-5")
+      assert more.name == "Board 4"
+    end
+  end
+
   describe "a loop that was added as one board" do
     test "is read as a loop by itself, without one single-board command" do
       line("FAKE-S1", [old_board(), new_board()])

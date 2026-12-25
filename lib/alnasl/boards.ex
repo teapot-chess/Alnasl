@@ -39,6 +39,16 @@ defmodule Alnasl.Boards do
   def list, do: Board |> order_by([b], [b.board_no, b.id]) |> Repo.all()
 
   @doc """
+  A name for a board nobody named: `name.(n)` for the lowest `n` no board has.
+  Not one more than there are boards: with the first of three removed, that
+  named the next one after the third.
+  """
+  def free_name(name) when is_function(name, 1) do
+    taken = MapSet.new(list(), & &1.name)
+    1 |> Stream.iterate(&(&1 + 1)) |> Stream.map(name) |> Enum.find(&(&1 not in taken))
+  end
+
+  @doc """
   Which way `board`'s clock probably stands, from the OTHER boards of its
   hall whose clocks have said so (`clock_turned`): `true` (its "white" half
   is Black's), `false`, or `nil` when the hall shows no pattern.

@@ -776,7 +776,7 @@ defmodule AlnaslWeb.PhoneActions do
     with :ok <- allowed(scope, BoardsLive, "add", %{}, %{}) do
       name =
         case if(is_binary(params["name"]), do: String.trim(params["name"]), else: "") do
-          "" -> gettext("Board %{n}", n: length(Boards.list()) + 1)
+          "" -> Boards.free_name(&gettext("Board %{n}", n: &1))
           name -> String.slice(name, 0, 60)
         end
 
