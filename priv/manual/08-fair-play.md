@@ -112,7 +112,7 @@ Games played without the boards, or a whole event from elsewhere, can be screene
 
 1. Choose the `.pgn` file (plain text, at most 10 MB and 2,000 games; unpack a zipped one first).
 2. Pick the tournament it belongs to, or **None** for a report of its own. Attached to a tournament, its players are matched with the tournament's (by FIDE ID, then by name, whichever way round it is written) and its games count in the tournament's report.
-3. Give it a name if the file's event name will not do, and press **Upload and analyse**.
+3. Give it a name if the file's event name will not do, and press **Upload and analyse**. Every game is played through first, which takes a large file a minute or more; the page counts along. Stay on it until it is done.
 
 The ratings come from the `WhiteElo` and `BlackElo` tags. A player without one is not scored, and the upload says so; Alnasl never guesses a rating. Clocks (`[%clk]`) are used when the file has them. The round comes from the `Round` tag ("5" or "5.12" for round 5, board 12).
 
@@ -159,9 +159,11 @@ An owner who is not the Chief Arbiter of the event should hand the matter to the
 
 The analysis of a tournament, and the list of who opened its reports, are deleted **30 days after the tournament's last round** (the last time any game of it was finished or changed). A job removes them once a day. The administrator of the installation can change the number of days (`ALNASL_FAIR_PLAY_RETENTION_DAYS`).
 
+For a tournament from OpenPairings, the last round is the last one there. While rounds are still to come nothing is deleted, however long the pause between them; a tournament that is never finished goes a year after its last game. The hall's own tournament has nobody who says how many rounds there are: there the 30 days count from the last game so far.
+
 A case that is going to the FIDE Fair Play Commission may need the data longer. On the tournament's report, under **How long this is kept**, give a number of days after the last round, **at most 365**, and **a reason**. The reason is kept with it. When that date has passed, everything goes.
 
-An uploaded PGN attached to a tournament is kept as long as the tournament. One on its own counts its 30 days from the moment it was uploaded, and can be kept longer in the same way. A share of one report goes with the report. Shares of the whole hall, and the lines about them in the hall's own record, are deleted a year after they ended.
+An uploaded PGN attached to a tournament is kept as long as the tournament; for a tournament without games on the boards, that is 30 days after the last upload or share. One on its own counts its 30 days from the moment it was uploaded, and can be kept longer in the same way. A share of one report goes with the report. Shares of the whole hall, and the lines about them in the hall's own record, are deleted a year after they ended.
 
 Switching fair play off stops the analysis of new moves. It does not delete what is there; the retention does that.
 

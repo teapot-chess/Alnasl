@@ -81,6 +81,13 @@ defmodule Alnasl.Simulator.Script do
   nobody plays on is a dead sensor nobody needs to know about. `:log` has
   `{ply, :dead_square}` and `:dead` says which square.
 
+  ## A piece that is not there
+
+  `:phantom` (`{ply, plies}`) has the board read a pawn on an empty square
+  from before `ply`, for that many plies: a ninth pawn, of a side that still
+  has its eight (when neither has, nothing happens). A piece that comes to
+  stand there is read as itself. `:log` has `{ply, :phantom}`.
+
   ## Fast play
 
   `profile(:bullet)` is a set of options for a game played against the
@@ -136,6 +143,7 @@ defmodule Alnasl.Simulator.Script do
     # For how many plies a piece of the `:between` fault is left crooked.
     between_plies: {1, 4},
     dead_square: nil,
+    phantom: nil,
     promotion_capture: nil,
     promote_as: nil
   }
@@ -201,6 +209,7 @@ defmodule Alnasl.Simulator.Script do
       # reads `as` while `piece` stands on it (see "Crosstalk").
       crosstalk: [],
       dead: nil,
+      phantom: nil,
       # The promotion that the `:promotion_capture` game has taken at once.
       taken_at: taken_at,
       # The positions of the game, so that a square can be chosen for what
@@ -308,7 +317,7 @@ defmodule Alnasl.Simulator.Script do
 
   defp ply(st, pos, move, number) do
     o = st.o
-    st = maybe_die(st, number)
+    st = st |> maybe_die(number) |> maybe_phantom(number)
 
     st =
       case Enum.find(o.unplug, fn {at, _plies} -> at == number end) do
@@ -684,6 +693,31 @@ defmodule Alnasl.Simulator.Script do
   end
 
   defp maybe_die(st, _number), do: st
+
+  # The `:phantom` fault: a pawn too many, until it goes as it came.
+  defp maybe_phantom(%{o: %{phantom: {at, _plies}}, phantom: nil} = st, number)
+       when at == number do
+    men = Tuple.to_list(st.b)
+    whole = for colour <- [:w, :b], Enum.count(men, &(&1 == {colour, :p})) == 8, do: {colour, :p}
+    empty = for square <- 8..55, elem(st.b, square) == nil, do: square
+
+    if whole == [] do
+      st
+    else
+      {piece, st} = pick(st, whole)
+      {square, st} = pick(st, empty)
+
+      %{st | phantom: %{square: square, piece: piece}}
+      |> note(number, :phantom)
+      |> emit({:position, st.b})
+    end
+  end
+
+  defp maybe_phantom(%{o: %{phantom: {at, plies}}, phantom: %{}} = st, number)
+       when number == at + plies,
+       do: emit(%{st | phantom: nil}, {:position, st.b})
+
+  defp maybe_phantom(st, _number), do: st
 
   # A piece stands on the square now, and the first move to touch it takes
   # it away (and not, say, captures it, which a stuck square shows exactly
@@ -1182,6 +1216,12 @@ defmodule Alnasl.Simulator.Script do
       end)
 
     %{st | crosstalk: talk, ev: [{t, {:position, read}} | rest]}
+  end
+
+  defp emit(%{phantom: %{square: square, piece: piece} = phantom} = st, {:position, board}) do
+    read = if elem(board, square) == nil, do: put_elem(board, square, piece), else: board
+    st = emit(%{st | phantom: nil}, {:position, read})
+    %{st | phantom: phantom}
   end
 
   defp emit(%{dead: %{square: square, reading: reading} = dead} = st, {:position, board}) do

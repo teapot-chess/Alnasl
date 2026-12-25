@@ -17,7 +17,7 @@ defmodule AlnaslWeb.PhoneState do
   def state(%Scope{} = scope) do
     boards = boards(scope)
     snapshots = Enum.zip(boards, boards |> page_snapshots())
-    walk = Finder.state()
+    walk = Finder.state(Halls.filter_id(scope))
 
     %{
       boards: Enum.map(snapshots, fn {board, s} -> board_summary(board, s) end),
@@ -118,9 +118,56 @@ defmodule AlnaslWeb.PhoneState do
       "white" => s[:white],
       "black" => s[:black],
       "game_no" => s[:game_no],
+      "raw_fen" => raw_fen(s),
+      "diff_squares" => diff_squares(s),
       "notes" => notes(s)
     }
     |> then(&Map.merge(table, &1))
+  end
+
+  # The raw physical sensor reading as a FEN string (for Manubrium to compare
+  # raw board sensors against the tracked game position).
+  defp raw_fen(%{raw: raw} = s) when is_binary(raw) do
+    case Position.from_text(raw) do
+      {:ok, board} ->
+        turn =
+          case s[:fen] && Alnasl.Chess.parse_fen(s.fen) do
+            {:ok, %{turn: t}} -> t
+            _none -> if(match?(%{running: :black}, s[:clock]), do: :b, else: :w)
+          end
+
+        Position.fen(board, turn)
+
+      _bad ->
+        nil
+    end
+  end
+
+  defp raw_fen(_snapshot), do: nil
+
+  # Algebraic square names where the raw sensor reading differs from the
+  # tracked ("certain") board position.
+  defp diff_squares(%{raw: raw} = s) when is_binary(raw) do
+    certain = s[:certain] || (is_binary(s[:fen]) && fen_board_text(s.fen))
+
+    with true <- is_binary(certain),
+         {:ok, read} <- Position.from_text(raw),
+         {:ok, expected} <- Position.from_text(certain) do
+      expected
+      |> Position.diff(read)
+      |> Enum.map(&Position.square_name/1)
+    else
+      _none -> []
+    end
+  end
+
+  defp diff_squares(_snapshot), do: []
+
+  defp fen_board_text(fen) do
+    case Position.from_fen(fen) do
+      nil -> nil
+      board -> Position.to_text(board)
+    end
   end
 
   # A start set up wrong: what is wrong with it, and whether the game may be
@@ -143,6 +190,7 @@ defmodule AlnaslWeb.PhoneState do
 
     [alarm, clock]
     |> Enum.concat(Enum.map(s[:dead] || [], &Words.dead/1))
+    |> Enum.concat(Enum.map(s[:phantoms] || [], &Words.phantom/1))
     |> Enum.concat(Enum.map(s[:confused] || [], &Words.confused/1))
     |> Enum.concat(Enum.map(s[:unseen] || [], &Words.unseen/1))
     |> Enum.filter(&is_binary/1)

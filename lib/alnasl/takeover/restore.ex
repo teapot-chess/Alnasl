@@ -137,13 +137,14 @@ defmodule Alnasl.Takeover.Restore do
 
   @fields Map.new(
             ~w(name label state version document round remote_round auto_start keep_matches
-               server_url slug)a,
+               server_url slug broadcast_delay_seconds)a,
             &{Atom.to_string(&1), &1}
           )
 
   # The other box's tournament ids to this box's.
   defp tournaments(state) do
     own = state["own_tournament"]
+    include_secrets? = Alnasl.Takeover.Snapshot.include_secrets?()
 
     for t <- Map.get(state, "tournaments", []), is_map(t), into: %{} do
       local = if t["id"] == own, do: Tournaments.default(), else: match(t)
@@ -152,23 +153,30 @@ defmodule Alnasl.Takeover.Restore do
         for {field, atom} <- @fields, Map.has_key?(t, field), into: %{} do
           {atom, t[field]}
         end
+        |> then(fn map ->
+          if include_secrets? and is_binary(t["relay_key"]) and t["relay_key"] != "",
+            do: Map.put(map, :relay_key, t["relay_key"]),
+            else: map
+        end)
         |> Map.put(:document_at, at(t["document_at"]))
         |> Map.update(:server_url, "", &(&1 || ""))
         |> Map.update(:slug, "", &(&1 || ""))
         |> Map.update(:round, local.round, &(&1 || local.round))
+        |> Map.update(:broadcast_delay_seconds, 0, &(&1 || 0))
 
       updated = local |> Ecto.Changeset.change(changes) |> Repo.update!()
+      Tournaments.clear_cache(updated.id)
       {t["id"], updated.id}
     end
   end
 
   defp match(%{"kind" => "linked", "remote_id" => remote_id} = t) when is_integer(remote_id) do
-    Repo.one(
-      from x in Tournament,
-        where: x.kind == "linked" and x.remote_id == ^t["remote_id"] and x.name == ^t["name"],
-        order_by: x.id,
-        limit: 1
-    ) ||
+    here = from x in Tournament, where: x.kind == "linked" and x.remote_id == ^remote_id
+
+    # Without a name (the pairing program has not said it yet) the id decides.
+    here = if name = t["name"], do: from(x in here, where: x.name == ^name), else: here
+
+    Repo.one(from x in here, order_by: x.id, limit: 1) ||
       Repo.insert!(%Tournament{
         kind: "linked",
         remote_id: t["remote_id"],
@@ -282,7 +290,7 @@ defmodule Alnasl.Takeover.Restore do
 
   @game_fields Map.new(
                  ~w(white black start_fen plies status result suggestion paused source clock seq
-                    remote_game remote_white remote_black pairing_flag local)a,
+                    remote_game remote_white remote_black pairing_flag local missing official)a,
                  &{Atom.to_string(&1), &1}
                )
 
@@ -299,6 +307,7 @@ defmodule Alnasl.Takeover.Restore do
             {atom, g[field]}
           end
           |> Map.put(:finished_at, at(g["finished_at"]))
+          |> Map.put(:start_chosen, g["start_chosen"] == true)
           |> Map.update(:status, "live", &(&1 || "live"))
           |> Map.update(:plies, "[]", &(&1 || "[]"))
 
@@ -333,6 +342,12 @@ defmodule Alnasl.Takeover.Restore do
           table_no: b["table_no"],
           flipped: b["flipped"] == true
         }
+
+        # A state from before the box said so leaves what is known here.
+        place =
+          if Map.has_key?(b, "clock_turned"),
+            do: Map.put(place, :clock_turned, b["clock_turned"]),
+            else: place
 
         case Enum.find(rows, &(&1.serial == b["serial"] and Halls.of(&1) == own)) do
           %Board{} = row ->

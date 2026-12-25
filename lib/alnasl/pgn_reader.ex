@@ -40,11 +40,14 @@ defmodule Alnasl.PgnReader do
       for line <- tag_lines,
           [_, name, value] <- [Regex.run(~r/^\s*\[(\w+)\s+"(.*)"\]\s*$/, line)],
           into: %{},
-          do: {name, value}
+          do: {name, unescape(value)}
 
     {moves, clocks, result} = movetext(Enum.join(rest, "\n"))
     %{headers: headers, moves: moves, clocks: clocks, result: result || headers["Result"] || "*"}
   end
+
+  # In a tag `\"` is a quote and `\\` a backslash.
+  defp unescape(value), do: String.replace(value, ~r/\\(["\\])/, "\\1")
 
   @token ~r/\{[^}]*\}|;[^\n]*|\(|\)|[^\s(){};]+/
 

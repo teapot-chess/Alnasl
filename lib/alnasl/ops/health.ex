@@ -39,6 +39,18 @@ defmodule Alnasl.Ops.Health do
   # What a bridge needs on this side (`AlnaslWeb.BridgeSocket`,
   # `Alnasl.Driver.Remote`, `Alnasl.Boards`).
   @bridge_processes [Alnasl.BridgeRegistry, Alnasl.RemoteRegistry, Alnasl.BoardSupervisor]
+  @boot_clock_key {__MODULE__, :boot_clock}
+  @max_clock_drift_seconds 60
+
+  @doc "Records the monotonic and wall-clock reference at application start."
+  def record_boot_clock do
+    :persistent_term.put(
+      @boot_clock_key,
+      {System.monotonic_time(:second), System.system_time(:second)}
+    )
+
+    :ok
+  end
 
   @doc "The report: `%{status: \"ok\" | \"degraded\", version: ..., checks: %{...}}`."
   def report do
@@ -47,8 +59,37 @@ defmodule Alnasl.Ops.Health do
     %{
       status: if(database == "ok", do: "ok", else: "degraded"),
       version: version(),
-      checks: %{database: database, backup: Atom.to_string(backup()), bridge: bridge()}
+      checks: %{
+        database: database,
+        backup: Atom.to_string(backup()),
+        bridge: bridge(),
+        clock: clock()
+      }
     }
+  end
+
+  @doc """
+  Monotonic vs wall-clock sanity check: verifies the wall clock is plausible
+  (year >= 2025, catching an unsynced RTC) and has not drifted more than
+  #{@max_clock_drift_seconds} seconds relative to BEAM monotonic time since boot.
+  """
+  def clock do
+    now_mono = System.monotonic_time(:second)
+    now_wall = System.system_time(:second)
+    boot = :persistent_term.get(@boot_clock_key, {now_mono, now_wall})
+    clock_status(boot, now_mono, now_wall)
+  end
+
+  @doc false
+  def clock_status({boot_mono, boot_wall}, now_mono, now_wall) do
+    year = now_wall |> DateTime.from_unix!(:second) |> Map.get(:year)
+    drift = abs(now_wall - boot_wall - (now_mono - boot_mono))
+
+    cond do
+      year < 2025 -> "unsynced"
+      drift > @max_clock_drift_seconds -> "skewed"
+      true -> "ok"
+    end
   end
 
   defp database do

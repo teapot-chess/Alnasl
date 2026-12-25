@@ -17,12 +17,15 @@ defmodule Alnasl.BoardLog do
   log on in the middle of a mystery should show the mystery, not start
   watching from then on.
 
-  A line is `%{id, at, cat, kind, data, tech, level}`: `cat` is one of
+  A line is `%{id, at, cat, kind, data, tech, level, move}`: `cat` is one of
   #{inspect(~w(connection position move clock result sent other)a)}, `kind`
   says which sentence it is (made where it is shown, in the reader's
   language: `AlnaslWeb.BoardLogWords`), `data` its facts, `tech` what a
   person who knows DGT boards wants to see (bytes, FEN, squares), never
-  translated.
+  translated. `move` is the last move of the game when the line was written
+  (`mark/2`), which is how a line is found in the PGN: `%{no, side, san}`,
+  `:start` before the first move, nil without a game. The line of a move
+  carries that move itself.
   """
 
   use GenServer
@@ -30,6 +33,9 @@ defmodule Alnasl.BoardLog do
   @table :alnasl_board_log
   @counts :alnasl_board_log_counts
   @keep 500
+  # When debug mode is off, cap full board snapshots in ETS to the newest 50
+  # entries per board so 700 boards do not bloat RAM.
+  @snap_keep_off 50
   # Trimmed in steps, not at every line.
   @slack 50
 
@@ -63,6 +69,7 @@ defmodule Alnasl.BoardLog do
   def add(board_id, cat, kind, data, tech, level, snap)
       when is_integer(board_id) and cat in @cats do
     id = System.unique_integer([:monotonic, :positive])
+    {move, data} = Map.pop(data, :move_of)
 
     entry = %{
       id: id,
@@ -72,12 +79,18 @@ defmodule Alnasl.BoardLog do
       data: data,
       tech: tech,
       level: level,
+      move: move || marked(board_id),
       snap: snap
     }
 
     :ets.insert(@table, {{board_id, id}, entry})
     count = :ets.update_counter(@counts, board_id, 1, {board_id, 0})
     if count > @keep + @slack, do: trim(board_id, count - @keep)
+
+    if snap != nil and not enabled?() and count > @snap_keep_off + 10 do
+      trim_snaps(board_id, @snap_keep_off)
+    end
+
     Phoenix.PubSub.broadcast(Alnasl.PubSub, topic(board_id), {:board_log, board_id, entry})
     entry
   rescue
@@ -85,6 +98,42 @@ defmodule Alnasl.BoardLog do
   end
 
   def add(_board_id, _cat, _kind, _data, _tech, _level, _snap), do: nil
+
+  @doc "Notes how far the game on a board is (`move/2`): its next lines say so."
+  def mark(board_id, move) do
+    :ets.insert(@counts, {{:move, board_id}, move})
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp marked(board_id) do
+    case :ets.lookup(@counts, {:move, board_id}) do
+      [{_key, move}] -> move
+      [] -> nil
+    end
+  end
+
+  @doc """
+  The last of a game's `plies`, numbered as a PGN has it: from the position
+  it was played in, so a game from a set-up position counts from there.
+  """
+  def move(_start_fen, []), do: :start
+
+  def move(start_fen, plies) do
+    {before, last} =
+      case Enum.take(plies, -2) do
+        [last] -> {start_fen, last}
+        [before, last] -> {before[:fen], last}
+      end
+
+    with [_board, turn, _castling, _ep, _half, no] <- String.split(before || ""),
+         {no, ""} <- Integer.parse(no) do
+      %{no: no, side: if(turn == "b", do: :b, else: :w), san: last.san}
+    else
+      _no_fen -> nil
+    end
+  end
 
   @doc """
   Copies a line of the arbiter's log that is about a board (`Alnasl.Log.add/4`).
@@ -214,5 +263,23 @@ defmodule Alnasl.BoardLog do
       :"$end_of_table" ->
         :ok
     end
+  end
+
+  # Keeps full `snap` maps only on the newest `keep_snaps` entries when debug
+  # mode is off, clearing older snapshots in-place so the log lines remain.
+  defp trim_snaps(board_id, keep_snaps) do
+    entries = list(board_id, @keep)
+
+    entries
+    |> Enum.drop(keep_snaps)
+    |> Enum.each(fn
+      %{id: id, snap: snap} = entry when not is_nil(snap) ->
+        :ets.insert(@table, {{board_id, id}, %{entry | snap: nil}})
+
+      _already_nil ->
+        :ok
+    end)
+  rescue
+    ArgumentError -> :ok
   end
 end

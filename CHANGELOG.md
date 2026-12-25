@@ -17,6 +17,108 @@ A version is released when its number is in `mix.exs` **and** it has a
 section here (`## [0.2.0] - 2026-11-03`): the release's page on GitHub is that
 section, word for word. See [docs/releasing.md](docs/releasing.md).
 
+## [Unreleased]
+
+### Moves from the hall
+
+- [Fix] **Moves a bridge sends twice are not played twice.** After a restart a bridge sends again whatever it is not sure was taken. Alnasl then looked in its own recording for the moves it seemed to have missed, found the same readings there twice, and could take the way back to the earlier position for moves: a game that had ended at 5...Be7 went on with 6.Bb5 Na7. A recording that goes back to an earlier position is no longer read as a game that went on.
+
+## [0.38.0] - 2026-12-24
+
+### Security
+
+- [Security] **Built with Erlang/OTP 29.2.1.** Until now 29.0.5, whose TLS client could be made to accept a server that shows no certificate (CVE-2026-89422, critical, fixed in 29.1.1): somebody on the same network could pose as the results site, OpenPairings or Lichess and read the keys sent there. This goes for the Windows, Mac and Linux builds and the server image, which also moves to Elixir 1.20.5 and a newer Debian 12.
+
+### Moves from the hall
+
+- [Fix] **A move is confirmed to the bridge only once it is saved.** Since 0.37.0 a move that came in while its board was starting, restarting or down was confirmed all the same; the bridge then threw its copy away, and nobody had the move. It is now saved first, and the board takes it in, in order, when it is back. One board that is down also no longer makes the rest of the hall wait ten seconds at a time. A reading a board falls over on three times is set aside, and the log says so.
+
+### Signing in
+
+- [Change] **A new sign-in page for the web edition.** Beside the form stands a round of blitz chess as Alnasl shows it: a piece moves on the board in the hall and is on the big screen and on a phone at the same moment, and the arbiter's phone says which board needs a look and which result waits to be confirmed. The games are real ones, the players invented. On a phone the first board stands above the form, reduced motion keeps the picture still, and every theme has its own colours in it. A box in a hall keeps its plain sign-in page.
+- [Change] **One button to sign in, also with 02cloud.** An address of 02cloud's own domain (`ALNASL_KEYCLOAK_DOMAINS`, `zerotwo.cloud` unless set) turns "Sign in" into "Sign in with 02cloud" while it is typed, and needs no password here. The separate 02cloud button is gone; an invitation keeps its own.
+- [Feature] **A way in when 02cloud does not answer.** An address of its domain can sign in with a password too: the link under the button leads to a page that leaves 02cloud out. An admin who has no password gets a temporary one on the server itself, with `bin/alnasl eval 'Alnasl.Accounts.emergency("you@example.org")'`. The command that was meant for this never worked: it asked a database it had not opened.
+
+### Sending
+
+- [Fix] **A board that is not on the results page no longer stops the other boards.** A spare board with a free game, a board the arbiter hid or a round that was not published yet made the live moves of the whole tournament wait, up to a minute at a time. Now only that board waits, and its moves are kept. The Delivery page says which boards wait, and the log says it once.
+- [Fix] **One tournament's trouble no longer holds up the others.** A refused relay key or a withdrawn connect code stopped the live moves (and the reports to OpenPairings) of every tournament for 30 seconds at a time. The pause is that tournament's own now; only an unreachable server, or Lichess saying "too many requests", pauses the whole destination.
+- [Fix] **More than 64 boards with a broadcast delay all reach Lichess.** The first 64 boards were looked at each time and the rest never got a turn.
+- [Fix] **64 waiting games of a withdrawn code no longer stop every report to OpenPairings.** The batch is taken per tournament.
+- [Change] **"Send the games" to Lichess is a tournament's own switch.** Unticking it for one tournament stopped the broadcast of all of them, and an arbiter could do that although the switch on the Delivery page is an administrator's. The switch on Delivery still stops everything. An installation that had sending switched off keeps it off, as each tournament's own setting.
+- [Change] **A shorter broadcast delay is asked about first**, since the moves held back go online at once. What is typed in "Custom delay" no longer jumps back to the old number while it is being typed.
+
+### Following the game
+
+- [Feature] **A ghost piece no longer stops the game.** Some old boards read a pawn on a square where nobody put one, and the game stood still from that move on, waiting for an explanation that was not coming. A piece that cannot be there (a ninth white pawn, say) is now ignored and the game goes on without it, with "Ghost pawn on g3, check this board" on Live, on the board's page and on the phone until it goes away. A real piece that lands on that square is read as itself.
+- [Change] **A piece too many is called by its name.** A piece the game does not have, but that somebody may have put there, such as a captured pawn set back on the board, still stops the game. The alarm now says which piece and where, instead of "the board does not match the game".
+- [Feature] **The board debug log says which move each line belongs to**: "after 4.d3", numbered as in the PGN. In the copied text too.
+- [Fix] **The board debug log keeps its place.** Clear the search and the line it found is still where it was, with what happened around it. It used to go back to the newest line, which is the one place you had not been looking. New lines no longer push a scrolled list along either.
+- [Fix] **A board that was switched off before it had a game has its page back.** It gave an error instead.
+- [Fix] **A board that starts again in the middle of a game no longer falls over its own last move.** A move that was saved without a time made it trip when the board was put back to the position before it.
+
+### Arbiters
+
+- [Fix] **Two arbiters who both start round 4 start round 4**, not round 5.
+- [Fix] **Undo takes back the move that was on the screen, or nothing.** Pressed on two pages it took back two moves; and "Take them back" for guessed moves could take a real move that had been played since.
+- [Fix] **A board that is switched off is named as the reason.** Undo said the move was taken back, a legal move was called illegal and a good position a bad one, while the board was simply not connected.
+- [Fix] **Moving a board to a number another board plays is asked first on the board's page too**, naming the board that would be cut off, as the Boards page does.
+- [Fix] **"Number in order" keeps each board on its own tournament's round.**
+- [Fix] **An emptied "Round in play" field leaves the round as it is** instead of setting it to 1. The same for the two number fields beside it.
+- [Fix] **Undoing a step of numbering by touch gives the other board its number back.**
+- [Fix] **The last round's game no longer plays itself again in the next round.** Pair round 2 with the pieces of round 1 still on the board, and Alnasl took the position for a game it had missed the start of, read round 1 back from its own recording and sent it as round 2: live, under way, with two other people's names on it. A game that was already on the board before is now left alone, the log says the pieces have to be set up again, and a clock being set over them starts nothing either. A game that was under way when its board was linked is still caught up, as it should be. A board's own memory gets the same question.
+- [Fix] **Castling slowly is not check.** With the king on g1 and the rook still on h1, the log said in red that the king had been left in check. It had not. The board now says that the rook is still to move, and complains only after a minute of nobody doing so. En passant with the taken pawn still standing got the same accusation, and the same apology.
+- [Change] **A piece lifted eleven times is one line, not eleven.** The move list on a board's page counts a piece's lifts at one move: how many, from when to when, and the longest. The Log still has every one of them, for whoever enjoys that.
+
+### PGN
+
+- [Fix] **A PGN in the older Windows character set is read** on the PGN page; one accented name used to make the page start over.
+- [Fix] **Attaching a PGN no longer wipes a result entered in OpenPairings.** The page says so when the two differ.
+- [Fix] **"Attach all" asks again after a board is changed** instead of using the board from before.
+- [Fix] **A start position in which a king could be taken is refused** instead of crashing the page, and so is a round number of twenty digits.
+- [Fix] **Names with a quote or a line break survive** writing a PGN and reading it back.
+
+### Spare box
+
+- [Fix] **After a takeover the spare's own connect code takes the tournament over**, instead of adding a second, empty one beside it.
+- [Fix] **A takeover keeps what the arbiter had settled**: a clock read the other way round, a piece known to be missing, a chosen start position, a result from OpenPairings.
+- [Fix] **A linked tournament without a name no longer stops the takeover.**
+
+### Server edition
+
+- [Fix] **An arbiter of a hall can number its boards by touch**, and each hall has a run of its own. It needed a role in the server's own hall, and there was one run for the whole server.
+- [Fix] **A hall no longer sees another hall's refused games on Delivery, nor the answers of its bridges.**
+- [Fix] **One sender can no longer fill the support inbox.** The limit counts an IPv6 /48 network as one sender, and `/support` has a button to delete an upload.
+
+### Fair play
+
+- [Fix] **Nothing is deleted while rounds are still to come.** The 30 days counted from the last round so far, so a club event with five weeks between rounds lost round 1's analysis before round 2. A tournament never finished in OpenPairings goes a year after its last game.
+- [Fix] **An upload or a share for a tournament without games on the boards stays its 30 days** instead of going at the next clean-up.
+- [Fix] **A large upload no longer freezes the page.** The games are played through in the background, and the page counts along.
+
+### Other
+
+- [Fix] **A new round is fetched after a stop at the wrong moment.** "Seen this version" was stored before the version was taken in.
+- [Fix] **The Boards page fits a phone** when serial ports are found.
+- [Security] **`plug` 1.21.0** (EEF-CVE-2026-155471, low: another user of the same computer could read a file while it was being uploaded). It also lowers Plug's own limits on what a request may weigh; Alnasl keeps the ones it had, which a spare box's state needs.
+- [Change] **The server needs a third less memory, and its pages less than half the processor.** The Round, Boards and game pages asked the database the same two or three questions again for every board, several thousand times a second with ten pages open; they now ask once. The game page also played its whole game through again every second the clock ran; now only when a move is played. On a server each database connection keeps 4 MB in memory, not 64 (`ALNASL_SQLITE_CACHE_MB`), and the image loads libraries when they are used. A hall box keeps its settings.
+- [Feature] **`ALNASL_FAIR_PLAY=off` for a server that must not analyse games.** No Stockfish is started or installed there, whatever a hall has switched on, and the fair-play pages say so. Reports made earlier can still be read, and are deleted when their time is up.
+
+## [0.37.1] - 2026-12-21
+
+- [Change] **Sort Boards by table/board number by default.** `/boards` now orders boards by table number (falling back to linked board number, with unnumbered boards at the bottom) instead of arrival order, with a `By table` / `Arrival order` toggle in the toolbar.
+- [Feature] **Automatic OpenPairings sync when linking an uncached pairing.** Assigning a table number or linking a board to a round/board whose pairing is not yet cached triggers a debounced non-blocking refresh from OpenPairings so player names populate automatically.
+- [Change] **Clearer Table vs Round pairing hints.** Added helper descriptions on `/boards` and the Board settings tab distinguishing the physical hall table sticker from a one-round pairing override.
+
+## [0.37.0] - 2026-12-20
+
+- [Feature] **FIDE anti-cheating broadcast delay engine.** Added `broadcast_delay_seconds` per tournament (with `0 (Live)`, `5 min (300s)`, `15 min (900s)`, `30 min (1800s)`, and custom presets in Setup > Tournaments and Setup > Publishing) and `Alnasl.BroadcastDelay` filtering moves, results, and live clocks against `now - delay`. Enforced across `Alnasl.Outbox` / OpenResults, `Alnasl.Destination.LichessBroadcast` (with automatic maturity follow-up scheduling), public/viewer and `?delayed=1` PGN downloads in `FileController`, and new public HTTP-pollable `GET /broadcast/round/:round/live.pgn` and `GET /broadcast/:tournament_id/round/:round/live.pgn` endpoints. `OpenPairings` reporting and arbiter UIs remain real-time.
+- [Feature] **Sector filtering, bulk arbiter actions, and atomic spare board replacement.** Added `From board` / `To board` range and player/board search filters on Live (`RoundLive`), Boards (`BoardsLive`), and the live wall (`WallComponents`). Added bulk confirmation of uncontested suggested results in the active sector on Live, bulk pause/resume sending on Boards, and atomic `Boards.replace_board/3` (wired to the Board tab in `GameLive`) transferring game link, table number, orientation, and clock polarity to a spare board without losing moves.
+- [Feature] **Arbiter audit trail attribution.** Added an `actor` column to `events` (`Alnasl.Log.Event`), forwarded the signed-in user's email (or `"local"` on accountless boxes) across LiveView events and `BoardServer` calls, and displayed actors on `/log`.
+- [Feature] **Prometheus NOC metrics and phone raw sensor exposure.** Added `GET /metrics` (`AlnaslWeb.MetricsController`, restricted to loopback or authenticated admins/owners) exposing live board, outbox, BEAM memory/process, and broadcast delay gauges. Exposed `raw_fen` and `diff_squares` in `AlnaslWeb.PhoneState` for raw-vs-tracked board comparison.
+- [Change] **SQLite, ETS, and hot-path scale improvements.** Configured SQLite with `synchronous: :normal`, `temp_store: :memory`, and `cache_size: -64_000`; added `mode: :immediate` write transactions to `Outbox.enqueue/3` and `Bridges.redeem/3`; added ETS read-through caches in `Alnasl.Settings` and `Alnasl.Tournaments`; moved disk PGN writing off `BoardServer` into an async debounced `Alnasl.PgnWriter`; updated `Outbox.superseded?/1` to supersede older full-game move rows for fast outage drain; added periodic retention pruning (`Alnasl.Housekeeper`); capped ETS debug snapshots when debug mode is off; and raised default `capture_cap_mb` from 500 MB to 4096 MB.
+- [Change] **LiveView, PubSub, takeover, and resilience scale fixes.** Raised `BoardSupervisor` `max_restarts` to `1000`, isolated single-board failures in `BridgeSocket` without dropping the bridge WebSocket, replaced fixed 3 s driver reconnect timers in `BoardServer` with exponential backoff + jitter (`2..30 s`), subscribed `GameLive` to per-board `"board:<id>"` PubSub topics when linked, batched `Tables.checks/4` and section recomputation once per 300 ms tick in `RoundLive`, stopped `BoardsLive` from running `Boards.discover/1` on every 400 ms tick, raised `TakeoverController` state limit from 4 MB to 32 MB with optional `relay_key` preservation, and added a monotonic/wall-clock sanity check to `Alnasl.Ops.Health`.
+
 ## [0.36.2] - 2026-12-20
 
 - [Feature] **State time-travel scrubber in the Debug Workbench.** Every `BoardServer` debug log event now captures a lightweight runtime board snapshot (raw 64-square sensor frame, tracker state, FEN, diffs, sensor flags, and clocks). The Debug tab adds a timeline scrubber (`|◀`, `◀`, slider, `▶`, `Live ▶|`) that steps through either captured `BoardLog` events or game plies, updating the 8×8 matrix, wire vectors, and telemetry cards for the selected historical state; clicking any log line jumps straight to that state.

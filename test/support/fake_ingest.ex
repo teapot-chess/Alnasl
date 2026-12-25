@@ -37,7 +37,8 @@ defmodule Alnasl.FakeIngest do
           requests: [],
           answers: [],
           snapshot: snapshot(4),
-          fail_next: 0
+          fail_next: 0,
+          hidden: []
         }
       end,
       name: __MODULE__
@@ -74,6 +75,9 @@ defmodule Alnasl.FakeIngest do
   @doc "The next `n` requests fail as unreachable, then the server is back."
   def fail_next(n), do: Agent.update(__MODULE__, &%{&1 | fail_next: n})
 
+  @doc "The boards, as `{round, board}`, that are not on the results page: `409 board_not_published`."
+  def hide(places), do: Agent.update(__MODULE__, &%{&1 | hidden: places})
+
   def game(round, board), do: Agent.get(__MODULE__, & &1.games[{round, board}])
   def games, do: Agent.get(__MODULE__, & &1.games)
 
@@ -87,7 +91,7 @@ defmodule Alnasl.FakeIngest do
     do:
       Agent.update(
         __MODULE__,
-        &%{&1 | games: %{}, requests: [], answers: [], mode: :ok, fail_next: 0}
+        &%{&1 | games: %{}, requests: [], answers: [], mode: :ok, fail_next: 0, hidden: []}
       )
 
   @doc "Puts a game on the server behind Alnasl's back."
@@ -148,6 +152,9 @@ defmodule Alnasl.FakeIngest do
 
         match?({:answer, _, _}, mode) ->
           {elem(mode, 1), elem(mode, 2)}
+
+        {body["round"], body["board"]} in Agent.get(__MODULE__, & &1.hidden) ->
+          {409, error("board_not_published", "that board is not in the published document")}
 
         true ->
           ingest(body)

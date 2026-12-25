@@ -15,6 +15,9 @@ defmodule AlnaslWeb.WallComponents do
   attr :sections, :list, required: true, doc: "Live's sections, with their tiles"
   attr :loose, :list, default: [], doc: "connected boards linked to no game"
   attr :filter, :string, default: "all"
+  attr :board_from, :integer, default: nil
+  attr :board_to, :integer, default: nil
+  attr :board_search, :string, default: ""
   attr :mode, :string, default: "raw"
   attr :names?, :boolean, default: true
   attr :cols, :string, default: "auto"
@@ -33,10 +36,28 @@ defmodule AlnaslWeb.WallComponents do
 
     filtered_sections =
       for section <- assigns.sections do
-        %{section | tiles: Enum.filter(section.tiles, &matches_filter?(&1, assigns.filter))}
+        %{
+          section
+          | tiles:
+              Enum.filter(
+                section.tiles,
+                &(matches_filter?(&1, assigns.filter) and
+                    matches_sector?(
+                      &1,
+                      assigns.board_from,
+                      assigns.board_to,
+                      assigns.board_search
+                    ))
+              )
+        }
       end
 
-    visible_loose = if assigns.filter == "all", do: assigns.loose, else: []
+    visible_loose =
+      if assigns.filter == "all" and is_nil(assigns.board_from) and is_nil(assigns.board_to) do
+        Enum.filter(assigns.loose, &loose_match?(&1, assigns.board_search))
+      else
+        []
+      end
 
     shown_count =
       (filtered_sections |> Enum.map(&length(&1.tiles)) |> Enum.sum()) + length(visible_loose)
@@ -140,6 +161,53 @@ defmodule AlnaslWeb.WallComponents do
                 {label}
               </button>
             </div>
+
+            <form id="wall-sector-form" phx-change="wall_sector_filter" class="row tight">
+              <label for="wall-board-from" class="sr-only">{gettext("From board")}</label>
+              <input
+                id="wall-board-from"
+                type="number"
+                min="1"
+                max="9999"
+                name="wall_sector[from]"
+                value={@board_from}
+                placeholder={gettext("From")}
+                class="input num-m"
+              />
+              <label for="wall-board-to" class="sr-only">{gettext("To board")}</label>
+              <input
+                id="wall-board-to"
+                type="number"
+                min="1"
+                max="9999"
+                name="wall_sector[to]"
+                value={@board_to}
+                placeholder={gettext("To")}
+                class="input num-m"
+              />
+              <label for="wall-board-search" class="sr-only">
+                {gettext("Search player or board")}
+              </label>
+              <input
+                id="wall-board-search"
+                type="search"
+                name="wall_sector[q]"
+                value={@board_search}
+                placeholder={gettext("Search")}
+                phx-debounce="200"
+                class="input"
+              />
+              <.button
+                :if={@board_from != nil or @board_to != nil or @board_search != ""}
+                id="wall-sector-clear"
+                small
+                type="button"
+                variant="ghost"
+                phx-click="clear_wall_sector_filter"
+              >
+                {gettext("Clear")}
+              </.button>
+            </form>
 
             <div class="wall-toggles">
               <button
@@ -397,6 +465,43 @@ defmodule AlnaslWeb.WallComponents do
   defp matches_filter?(tile, "playing"), do: mark(tile) in [:live, :rebuilt]
   defp matches_filter?(tile, "finished"), do: mark(tile) == :done
   defp matches_filter?(_tile, _other), do: true
+
+  defp matches_sector?(tile, from, to, q) do
+    from_ok = is_nil(from) or tile.no >= from
+    to_ok = is_nil(to) or tile.no <= to
+    q_ok = tile_query_match?(tile, q)
+    from_ok and to_ok and q_ok
+  end
+
+  defp tile_query_match?(_tile, q) when q in [nil, ""], do: true
+
+  defp tile_query_match?(tile, q) do
+    needle = String.downcase(q)
+
+    [
+      Integer.to_string(tile.no),
+      tile[:label],
+      tile[:white],
+      tile[:black],
+      tile[:board_name]
+    ]
+    |> Enum.any?(fn
+      val when is_binary(val) -> String.contains?(String.downcase(val), needle)
+      _other -> false
+    end)
+  end
+
+  defp loose_match?(_board, q) when q in [nil, ""], do: true
+
+  defp loose_match?(board, q) do
+    needle = String.downcase(q)
+
+    [board[:name], board[:serial], board[:port]]
+    |> Enum.any?(fn
+      val when is_binary(val) -> String.contains?(String.downcase(val), needle)
+      _other -> false
+    end)
+  end
 
   defp fmt_signal(ok, missed) when is_integer(ok) and is_integer(missed) and ok + missed > 0 do
     pct = Float.round(ok * 100.0 / (ok + missed), 0) |> trunc()

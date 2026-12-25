@@ -45,6 +45,9 @@ defmodule Alnasl.Tournaments.Tournament do
     field :lichess_round_id, :string
     field :lichess_token, :string, redact: true
     field :lichess_round, :integer
+    # Not sent to Lichess for now, though it has a round there.
+    field :lichess_off, :boolean, default: false
+    field :broadcast_delay_seconds, :integer, default: 0
     # The hall it comes from (`Alnasl.Halls`): the one whose code brought
     # it, or whose own tournament it is. Where it is played - which halls,
     # which tables - is its placements' (`Alnasl.Placements`). Set by the
@@ -58,6 +61,10 @@ defmodule Alnasl.Tournaments.Tournament do
     tournament
     |> cast(attrs, fields(), empty_values: [])
     |> validate_number(:round, greater_than: 0, less_than: 1000)
+    |> validate_number(:broadcast_delay_seconds,
+      greater_than_or_equal_to: 0,
+      less_than_or_equal_to: 86_400
+    )
   end
 
   defp fields do
@@ -79,7 +86,9 @@ defmodule Alnasl.Tournaments.Tournament do
       :relay_key,
       :lichess_round_id,
       :lichess_token,
-      :lichess_round
+      :lichess_round,
+      :lichess_off,
+      :broadcast_delay_seconds
     ]
   end
 end

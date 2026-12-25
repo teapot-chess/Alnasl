@@ -118,6 +118,24 @@ defmodule Alnasl.Tables do
   def remapped?(_board), do: false
 
   @doc """
+  `remapped?/1` for all of `boards` at once: `%{board id => home board}` of
+  the ones that are, `nil` for one whose table stands for no board. The
+  tournaments and their placements are read once, not once a board.
+  """
+  def remaps(boards) do
+    boards
+    |> Enum.filter(&(&1.table_no != nil and &1.board_no != nil))
+    |> Enum.group_by(&Map.get(&1, :tournament_id))
+    |> Enum.flat_map(fn {tid, rows} ->
+      tournament = Tournaments.get(tid)
+      placements = Alnasl.Placements.list(tournament)
+      for row <- rows, do: {row, home_in(row, tournament, placements, Halls.of(row))}
+    end)
+    |> Enum.reject(fn {row, home} -> home == row.board_no end)
+    |> Map.new(fn {row, home} -> {row.id, home} end)
+  end
+
+  @doc """
   Puts a board in a tournament: it follows that tournament's round, on the
   board its table stands for there (not linked, when it has no table
   number). Its game in the tournament it leaves stays as it is - unless a
@@ -277,9 +295,13 @@ defmodule Alnasl.Tables do
   @doc """
   Numbers the boards in the order they were added (not by the number a
   board answers to on a loop, which says nothing of where it stands): table
-  and board `first`, `first + 1`, ...
+  and board `first`, `first + 1`, ... `round` is the round of the tournament
+  the page shows (`tournament_id`, or the first one's); a board of another
+  tournament plays that one's round.
   """
-  def number_in_order(round, first \\ 1, hall_id \\ nil) do
+  def number_in_order(round, first \\ 1, hall_id \\ nil, tournament_id \\ nil) do
+    tournament_id = tournament_id || Tournaments.default_id()
+
     hall_id
     |> in_hall()
     |> Enum.sort_by(& &1.id)
@@ -290,7 +312,12 @@ defmodule Alnasl.Tables do
       end
 
       {:ok, board} = Boards.update(Boards.get!(board.id), %{table_no: number})
-      Boards.link(board, round, number)
+
+      Boards.link(
+        board,
+        if(board.tournament_id == tournament_id, do: round, else: round_of(board)),
+        number
+      )
     end)
   end
 

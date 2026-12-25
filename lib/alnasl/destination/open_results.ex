@@ -23,12 +23,18 @@ defmodule Alnasl.Destination.OpenResults do
   def deliver, do: Outbox.deliver_batch(25)
 
   @impl true
+  def deliver_each(skip), do: Outbox.deliver_each(25, skip)
+
+  @impl true
   # Where a tournament's games go is the tournament's, not a setting:
   # `Alnasl.Destination.settings_changed/0` wakes the sender for those.
   def setting_keys, do: []
 
   @impl true
   def coalesce_ms, do: 0
+
+  @impl true
+  def forget_waits, do: Outbox.forget_waits()
 
   @impl true
   def default_enabled?, do: true

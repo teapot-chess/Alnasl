@@ -80,4 +80,11 @@ defmodule AlnaslWeb.Scope do
   def dom(tournament_id, board_no) do
     if own?(tournament_id), do: "#{board_no}", else: "t#{tournament_id}-#{board_no}"
   end
+
+  @doc "Audit trail actor label for a scope: the signed-in user's email, or `\"local\"`."
+  def actor(%Alnasl.Accounts.Scope{user: %{email: email}}) when is_binary(email) and email != "",
+    do: email
+
+  def actor(%Alnasl.Accounts.Scope{open?: true}), do: "local"
+  def actor(_other), do: "local"
 end

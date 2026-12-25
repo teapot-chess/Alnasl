@@ -13,6 +13,8 @@ defmodule Alnasl.Application do
     end
 
     tidy_release_tmp()
+    load_own_modules()
+    Alnasl.Ops.Health.record_boot_clock()
 
     children =
       children(
@@ -54,6 +56,9 @@ defmodule Alnasl.Application do
       # Always: the box is an appliance, not a deployment with a migration step.
       {Ecto.Migrator,
        repos: Application.fetch_env!(:alnasl, :ecto_repos), skip: skip_migrations?()},
+      Alnasl.Cache,
+      Alnasl.PgnWriter,
+      Alnasl.Housekeeper,
       {Phoenix.PubSub, name: Alnasl.PubSub},
       {Registry, keys: :unique, name: Alnasl.BoardRegistry},
       # The bridges' links, and the boards that arrive over them.
@@ -86,7 +91,7 @@ defmodule Alnasl.Application do
       ) ++
       [
         {DynamicSupervisor,
-         name: Alnasl.BoardSupervisor, strategy: :one_for_one, max_restarts: 100, max_seconds: 60},
+         name: Alnasl.BoardSupervisor, strategy: :one_for_one, max_restarts: 1000, max_seconds: 60},
         Alnasl.Finder,
         Alnasl.LauncherDetails
       ] ++
@@ -130,6 +135,19 @@ defmodule Alnasl.Application do
     end
 
     :ok
+  end
+
+  # A release that loads code when it is first used (RELEASE_MODE=interactive,
+  # which the image sets) leaves out what the libraries carry and nobody here
+  # calls: some 100 MB. Alnasl's own modules are all loaded all the same, as
+  # in any other release: a word from the database becomes an atom only if the
+  # module that knows it is there (`String.to_existing_atom/1`).
+  defp load_own_modules do
+    if System.get_env("RELEASE_NAME") && :code.get_mode() == :interactive do
+      # One after the other: all at once holds every file in memory at the
+      # same time, and 35 MB of that is never given back.
+      :alnasl |> Application.spec(:modules) |> Enum.each(&Code.ensure_loaded!/1)
+    end
   end
 
   # Tests migrate through the `mix test` alias, under the sandbox.

@@ -15,6 +15,12 @@ defmodule Alnasl.BoardHistory.Capture do
   only when it ends exactly on the board as it stands now. Anything less is
   a reason, not a game.
 
+  A bridge that sends the same readings twice (it does after a restart, for
+  what it does not know was taken) has them recorded twice: the pieces jump
+  back to an earlier position, and the shortest way there was once taken
+  for six moves nobody played. A line that needs such moves is refused
+  (`:goes_back`).
+
   ## What it is for
 
   2026-11-23, tournament 311: a select stepped through on the Boards page
@@ -41,7 +47,13 @@ defmodule Alnasl.BoardHistory.Capture do
   @max_bytes 64_000_000
   @tail_ms 5_500
 
-  @type why :: :no_capture | :no_start | :no_moves | :does_not_reach
+  @type why ::
+          :no_capture
+          | :no_start
+          | :no_moves
+          | :does_not_reach
+          | :goes_back
+          | {:earlier_game, term()}
 
   @doc """
   The game on board `board_id` as its captures have it: `{:ok, sans}` from
@@ -50,7 +62,11 @@ defmodule Alnasl.BoardHistory.Capture do
   Options: `:target` (required: the board as it stands, the way the box
   sees it), `:flipped?` (the board is turned round, for readings written
   before the capture says so), `:tracker` (the tracker's settings),
-  `:root` (the captures directory).
+  `:root` (the captures directory), `:earlier` (`fn links, since -> game | nil`:
+  the game before this one whose moves the recording holds, given the `cfg`
+  lines in force since the last starting position and when that was, in wall
+  clock ms). When it names one, nothing is read back: the pieces were never
+  set up again, so what the recording has is that game and not this one.
   """
   @spec recover(term(), keyword()) :: {:ok, [String.t()]} | {:error, why()}
   def recover(board_id, opts) do
@@ -58,10 +74,58 @@ defmodule Alnasl.BoardHistory.Capture do
     root = opts[:root] || Paths.captures()
 
     with {:ok, lines} <- lines(Path.join(root, "board-#{board_id}")),
-         {:ok, events} <- from_last_start(lines, opts[:flipped?] || false),
-         {:ok, sans} <-
-           replay(standing(events, target), opts[:tracker] || Settings.tracker_opts()) do
-      if reaches?(sans, target), do: {:ok, sans}, else: {:error, :does_not_reach}
+         {:ok, events, since} <- from_last_start(lines, opts[:flipped?] || false),
+         nil <- earlier(opts[:earlier], lines, since),
+         events = standing(events, target),
+         {:ok, plies} <- replay(events, opts[:tracker] || Settings.tracker_opts()) do
+      sans = Enum.map(plies, & &1.san)
+
+      cond do
+        not reaches?(sans, target) -> {:error, :does_not_reach}
+        goes_back?(plies, sans, events) -> {:error, :goes_back}
+        true -> {:ok, sans}
+      end
+    else
+      {:earlier, game} -> {:error, {:earlier_game, game}}
+      {:error, why} -> {:error, why}
+    end
+  end
+
+  # Moves worked out rather than seen, from a board to one that had stood
+  # there before it: the readings went back, the game did not go on. (A
+  # reading missed on the way forward ends on a board nobody saw earlier.)
+  defp goes_back?(plies, sans, events) do
+    first_seen =
+      for({_t, {:position, board}} <- events, do: board)
+      |> Enum.with_index()
+      |> Enum.reverse()
+      |> Map.new()
+
+    {:ok, played} = Chess.replay(Chess.start_fen(), sans)
+    boards = [Position.start() | Enum.map(played, &Position.from_fen(&1.fen))]
+
+    plies
+    |> Enum.zip(Enum.zip(boards, tl(boards)))
+    |> Enum.chunk_by(fn {ply, _boards} -> unseen?(ply) end)
+    |> Enum.any?(fn [{ply, {from, _}} | _] = run ->
+      {_ply, {_, to}} = List.last(run)
+      # Both have to be in the recording: a number is less than `nil`.
+      unseen?(ply) and is_map_key(first_seen, to) and is_map_key(first_seen, from) and
+        first_seen[to] < first_seen[from]
+    end)
+  end
+
+  defp unseen?(ply), do: :recovered in ply.flags or :guessed in ply.flags
+
+  defp earlier(nil, _lines, _since), do: nil
+
+  defp earlier(find, lines, since) do
+    {before, later} =
+      lines |> Enum.filter(&(&1["k"] == "cfg")) |> Enum.split_while(&(&1["t"] <= since))
+
+    case find.(Enum.take(before, -1) ++ later, since) do
+      nil -> nil
+      game -> {:earlier, game}
     end
   end
 
@@ -214,7 +278,7 @@ defmodule Alnasl.BoardHistory.Capture do
 
       i ->
         [{%{"t" => t0}, _} | _] = rest = Enum.drop(timed, i)
-        {:ok, Enum.map(rest, fn {%{"t" => t}, event} -> {t - t0, event} end)}
+        {:ok, Enum.map(rest, fn {%{"t" => t}, event} -> {t - t0, event} end), t0}
     end
   end
 
@@ -267,9 +331,9 @@ defmodule Alnasl.BoardHistory.Capture do
 
     {session, _out} = Session.run(Session.new(opts), events, tail_ms: @tail_ms)
 
-    case Enum.map(session.tracker.plies, & &1.san) do
+    case session.tracker.plies do
       [] -> {:error, :no_moves}
-      sans -> {:ok, sans}
+      plies -> {:ok, plies}
     end
   end
 

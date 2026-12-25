@@ -41,6 +41,13 @@ defmodule AlnaslWeb.Router do
   # and no log line per poll. Public by design, and says almost nothing.
   get "/healthz", AlnaslWeb.HealthController, :show, log: false
 
+  # Standard HTTP-pollable delayed PGN broadcast feed (`live.pgn`). Public
+  # by design and always filtered by the tournament's `broadcast_delay_seconds`.
+  scope "/broadcast", AlnaslWeb do
+    get "/round/:round/live.pgn", BroadcastController, :round
+    get "/:tournament_id/round/:round/live.pgn", BroadcastController, :round
+  end
+
   scope "/", AlnaslWeb do
     pipe_through :door
 
@@ -257,6 +264,20 @@ defmodule AlnaslWeb.Router do
       metrics: AlnaslWeb.Telemetry,
       live_session_name: :system_dashboard,
       on_mount: [AlnaslWeb.SystemAccess]
+  end
+
+  # Prometheus NOC metrics (`AlnaslWeb.MetricsController`). Fetches session so
+  # authenticated admins/owners can scrape remotely; direct loopback scrapes
+  # work without a session.
+  pipeline :metrics do
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :fetch_current_scope
+  end
+
+  scope "/", AlnaslWeb do
+    pipe_through :metrics
+    get "/metrics", MetricsController, :show, log: false
   end
 
   # The box's own helpers asking whether a round is on (the nightly OS

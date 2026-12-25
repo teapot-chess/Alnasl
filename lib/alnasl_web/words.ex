@@ -150,12 +150,6 @@ defmodule AlnaslWeb.Words do
         "The results site has paused all sending. It goes on by itself when that is lifted."
       )
 
-  def link_error({:http, 409, "board_not_published"}),
-    do:
-      gettext(
-        "The results site does not show this round yet. The moves go as soon as it is published."
-      )
-
   def link_error({:http, status, _code}),
     do: gettext("The results site answers with an error of its own (%{status}).", status: status)
 
@@ -241,6 +235,11 @@ defmodule AlnaslWeb.Words do
            "Nothing was added to the game. Put the piece back and the board carries on by itself. If a move was made before it that the board did not see, add that move below."
          )}
 
+  def state_help(state, {:half_made, _move} = half) when state in [:settling, :out_of_sync],
+    do:
+      {alarm(half),
+       gettext("The move is legal, and is added to the game as soon as the other piece is done.")}
+
   def state_help(:out_of_sync, {:set_up_again, plies}),
     do:
       {gettext("The board is set up for a new game"),
@@ -248,6 +247,14 @@ defmodule AlnaslWeb.Words do
          "The pieces stand in the starting position, but this game already has a move. If a new game is starting on this board, start a new game below. If the pieces were knocked over, put the position back.",
          "The pieces stand in the starting position, but this game already has %{count} moves. If a new game is starting on this board, start a new game below. If the pieces were knocked over, put the position back.",
          plies
+       )}
+
+  def state_help(:out_of_sync, {:extra, %{square: square}} = named),
+    do:
+      {alarm(named),
+       gettext(
+         "Everything else stands as in the game. If there is a piece on %{square}, take it off. If there is none, the board reads one that is not there: lift the pieces around it and set them down again. The board carries on by itself once it is gone.",
+         square: Position.square_name(square)
        )}
 
   def state_help(:out_of_sync, :piece_missing),
@@ -381,6 +388,18 @@ defmodule AlnaslWeb.Words do
         to: Position.square_name(to)
       )
 
+  def alarm({:half_made, %{kind: :ep, other: other}}),
+    do:
+      gettext("En passant: the pawn on %{square} is still to be taken off",
+        square: Position.square_name(other)
+      )
+
+  def alarm({:half_made, %{other: other}}),
+    do:
+      gettext("Castling: the rook on %{square} is still to move",
+        square: Position.square_name(other)
+      )
+
   def alarm({:set_up_again, _plies}), do: gettext("The board is set up for a new game")
 
   def alarm({:not_there, %{square: square, piece: {_colour, kind}, san: san}}),
@@ -391,7 +410,52 @@ defmodule AlnaslWeb.Words do
         piece: kind(kind)
       )
 
+  def alarm({:extra, %{square: square, piece: {:w, kind}}}),
+    do:
+      gettext("White %{piece} read on %{square}, which the game does not have",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
+
+  def alarm({:extra, %{square: square, piece: {_black, kind}}}),
+    do:
+      gettext("Black %{piece} read on %{square}, which the game does not have",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
+
   def alarm(_other), do: nil
+
+  @doc "A piece lifted and put back at one move, once or many times (`Alnasl.Touches.gather/1`)."
+  def touches(%{count: 1, first: event}), do: log(event)
+
+  def touches(%{first: event} = touch) do
+    d = Alnasl.Log.data(event)
+
+    facts = [
+      piece: String.capitalize(touched(d["colour"], d["piece"])),
+      square: d["square"],
+      times: touch.count,
+      from: time(event.at),
+      to: time(touch.last.at),
+      seconds: max(1, round(touch.ms / 1000)),
+      move: d["move"]
+    ]
+
+    case d["turn"] do
+      "b" ->
+        gettext(
+          "%{piece} on %{square} lifted and put back %{times} times (%{from} to %{to}, longest %{seconds} s). Move %{move}, Black to move.",
+          facts
+        )
+
+      _white ->
+        gettext(
+          "%{piece} on %{square} lifted and put back %{times} times (%{from} to %{to}, longest %{seconds} s). Move %{move}, White to move.",
+          facts
+        )
+    end
+  end
 
   @doc "Why a move is not legal, as a sentence."
   def why(:blocked), do: gettext("Something stands in its way.")
@@ -453,6 +517,17 @@ defmodule AlnaslWeb.Words do
   """
   def dead(square),
     do: gettext("Square %{square} seems dead", square: Position.square_name(square))
+
+  @doc """
+  A piece the board reads that cannot be there (`{square, piece}`): the
+  game goes on without it, for as long as it is read.
+  """
+  def phantom({square, {_colour, kind}}),
+    do:
+      gettext("Ghost %{piece} on %{square}, check this board",
+        piece: kind(kind),
+        square: Position.square_name(square)
+      )
 
   @doc """
   A piece the board does not show, taken to stand where it stood
@@ -656,6 +731,9 @@ defmodule AlnaslWeb.Words do
   defp capture_reason("no_start"), do: gettext("no starting position was recorded")
   defp capture_reason("no_moves"), do: gettext("no moves were recorded after it")
   defp capture_reason("does_not_reach"), do: gettext("it does not end where the board stands")
+
+  defp capture_reason("goes_back"), do: gettext("it goes back to an earlier position")
+
   defp capture_reason(other), do: to_string(other)
 
   @doc "Why a LiveChess board is on no pairing (`Alnasl.LiveChessMatch`)."
@@ -763,6 +841,19 @@ defmodule AlnaslWeb.Words do
 
   defp log("board.moved", d),
     do: gettext("The game moved from \"%{from}\" to \"%{to}\".", from: d["from"], to: d["to"])
+
+  defp log("tournament.broadcast_delay", %{"seconds" => 0} = d),
+    do:
+      gettext("Broadcast delay switched off (live) for %{tournament}.",
+        tournament: d["tournament"] || ""
+      )
+
+  defp log("tournament.broadcast_delay", d),
+    do:
+      gettext("Broadcast delay set to %{n} seconds for %{tournament}.",
+        n: d["seconds"],
+        tournament: d["tournament"] || ""
+      )
 
   defp log("board.flipped", %{"flipped" => true, "auto" => true}),
     do: gettext("The board is plugged in turned round; it is read the other way up.")
@@ -884,6 +975,25 @@ defmodule AlnaslWeb.Words do
         square: d["square"]
       )
 
+  defp log("piece.phantom", d),
+    do:
+      gettext(
+        "The board reads a %{piece} on %{square} that cannot be there. It is ignored and the game goes on without it. Check the board.",
+        piece: touched(d["colour"], d["piece"]),
+        square: d["square"]
+      )
+
+  defp log("piece.phantom_gone", _d),
+    do: gettext("The ghost piece is gone: every square is read again.")
+
+  defp log("piece.extra", d),
+    do:
+      gettext(
+        "The board reads a %{piece} on %{square} that the game does not have. Nothing is added until it is gone.",
+        piece: touched(d["colour"], d["piece"]),
+        square: d["square"]
+      )
+
   defp log("piece.unseen", %{"read" => read} = d) when is_binary(read),
     do:
       gettext(
@@ -962,6 +1072,19 @@ defmodule AlnaslWeb.Words do
         )
     end
   end
+
+  defp log("board.left_from_before", d),
+    do:
+      gettext(
+        "The pieces still stand from the game before this one (round %{round}). This game starts when they have been set up again.",
+        round: d["round"]
+      )
+
+  defp log("move.half_made", %{"kind" => "ep"} = d),
+    do: gettext("En passant: the pawn on %{square} is still to be taken off", square: d["square"])
+
+  defp log("move.half_made", d),
+    do: gettext("Castling: the rook on %{square} is still to move", square: d["square"])
 
   defp log("piece.accounted", _d),
     do: gettext("The piece that was not seen is accounted for.")
@@ -1230,6 +1353,12 @@ defmodule AlnaslWeb.Words do
         "The results site shows no more live games for this tournament; this game is tried again with its next move."
       )
 
+  defp log("outbox.not_shown", _d),
+    do:
+      gettext(
+        "The results page does not show this board. Its moves are kept until it does; the other boards go on."
+      )
+
   defp log("outbox.discarded", d),
     do:
       gettext("%{n} moves that could not be sent were discarded.",
@@ -1340,6 +1469,13 @@ defmodule AlnaslWeb.Words do
         serial: d["serial"]
       )
 
+  defp log("board.replaced", %{"from" => from, "to" => to}),
+    do:
+      gettext("Board \"%{from}\" was replaced with spare board \"%{to}\".",
+        from: from,
+        to: to
+      )
+
   defp log("board.replaced", d),
     do:
       gettext(
@@ -1357,6 +1493,13 @@ defmodule AlnaslWeb.Words do
 
   defp log("bridge.removed", d),
     do: gettext("The bridge \"%{name}\" was removed; its boards with it.", name: d["name"])
+
+  defp log("bridge.event_set_aside", d),
+    do:
+      gettext(
+        "Something that came in for the board \"%{name}\" could not be taken in and was set aside. Compare its moves with the board.",
+        name: d["name"]
+      )
 
   defp log("door.unlocked", d), do: gettext("The PIN was given from %{from}.", from: d["from"])
 

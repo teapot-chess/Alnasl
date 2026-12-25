@@ -61,7 +61,7 @@ Answers, all JSON:
 | `400` | `{"error": "empty"}` | no body, or an empty file |
 | `413` | `{"error": "too_large"}` | over 2 MB (2,097,152 bytes) |
 | `415` | `{"error": "not_text"}` | not valid UTF-8, contains a NUL byte, or sent as JSON or a urlencoded form |
-| `429` | `{"error": "rate_limited"}`, `retry-after: 3600` | five uploads from this address in the last hour |
+| `429` | `{"error": "rate_limited"}`, `retry-after: 3600` | five uploads from this address (IPv6: this /48 network) in the last hour |
 | `404` | `{"error": "not_found"}` | support is off on this server |
 
 The code is six digits, leading zeros included, and no other upload still
@@ -76,7 +76,8 @@ support admins can open one.
 * The sender's address only as a keyed hash, for the rate limit.
 
 Thirty days after it arrived an upload is no longer shown, and the next
-upload or the next visit to `/support` deletes it.
+upload or the next visit to `/support` deletes it. A support admin can
+delete one sooner with the button beside it in the list.
 
 Anybody can post to the upload address: a box has no secret to sign with,
 since its image is public. So everything that arrives is a stranger's text.
@@ -86,7 +87,9 @@ never as a page.
 
 ## Behind a proxy
 
-The rate limit counts by the sender's address. Behind a Cloudflare tunnel
+The rate limit counts by the sender's address; for IPv6 a whole /48
+network counts as one, since one connection can have that many addresses
+of its own. Behind a Cloudflare tunnel
 every request reaches Alnasl from the loopback address, so the sender is
 read from `cf-connecting-ip` - but only on a request from the loopback
 address, since anybody who could reach the port directly could write that
@@ -94,6 +97,6 @@ header too. Behind another proxy that does not set it, every sender looks
 like the proxy and the limit is shared; keep the port itself off the
 internet either way.
 
-The body limit of a multipart form is Plug's (8 MB) before Alnasl's own
-2 MB check refuses it; a raw body is read no further than one byte past
-2 MB.
+A multipart form is read up to the limit every request has (36 MB, see
+`AlnaslWeb.Endpoint`) before Alnasl's own 2 MB check refuses it; a raw body
+is read no further than one byte past 2 MB.

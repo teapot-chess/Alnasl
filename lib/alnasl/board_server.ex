@@ -99,6 +99,8 @@ defmodule Alnasl.BoardServer do
   # Polls missed in a row before the board counts as not heard.
   @deaf_after 3
   @topic "boards"
+  @reconnect_min_ms 2_000
+  @reconnect_max_ms 30_000
 
   def start_link(%Board{} = board) do
     GenServer.start_link(__MODULE__, board, name: via(board.id))
@@ -135,6 +137,21 @@ defmodule Alnasl.BoardServer do
   end
 
   def subscribe, do: Phoenix.PubSub.subscribe(Alnasl.PubSub, @topic)
+  def unsubscribe, do: Phoenix.PubSub.unsubscribe(Alnasl.PubSub, @topic)
+
+  def topic(id), do: "board:#{id}"
+  def subscribe(id), do: Phoenix.PubSub.subscribe(Alnasl.PubSub, topic(id))
+  def unsubscribe(id), do: Phoenix.PubSub.unsubscribe(Alnasl.PubSub, topic(id))
+
+  @doc """
+  Exponential backoff with jitter (`2_000..30_000` ms) for driver reconnects.
+  """
+  def reconnect_delay_ms(attempt) when is_integer(attempt) and attempt >= 0 do
+    base = min(@reconnect_min_ms * Integer.pow(2, min(attempt, 5)), @reconnect_max_ms)
+    span = max(div(base, 5), 1)
+    jitter = :rand.uniform(span) - div(span, 2)
+    base |> Kernel.+(jitter) |> max(@reconnect_min_ms) |> min(@reconnect_max_ms)
+  end
 
   @doc """
   Returns once everything sent to the board before this call has been
@@ -208,6 +225,9 @@ defmodule Alnasl.BoardServer do
       # nothing (`from_capture/2`): `{game_id, board}`, so the same question
       # is not asked of the same files twice.
       capture_tried: nil,
+      # The game before this one still stands on the board: `{game_id, the
+      # position it ended in}`. Nothing begins from those pieces.
+      left_from: nil,
       # Out of sync, and the captures already asked once this time.
       capture_episode?: false,
       # Since when each thing about this board has needed a person
@@ -216,6 +236,7 @@ defmodule Alnasl.BoardServer do
       # Who is playing, from a bridge's LiveChess board (`{:game, facts}`),
       # and what `Alnasl.LiveChessMatch` made of it: `%{facts, match}`.
       livechess: nil,
+      reconnect_attempt: 0,
       dirty?: false
     }
 
@@ -249,14 +270,18 @@ defmodule Alnasl.BoardServer do
 
       {:error, reason} ->
         Log.add(:error, "board.driver_failed", %{reason: inspect(reason)}, ref(state))
-        Process.send_after(self(), :restart_driver, 3_000)
-        %{state | driver: nil}
+        schedule_driver_restart(state)
     end
   rescue
     error ->
       Log.add(:error, "board.driver_failed", %{reason: Exception.message(error)}, ref(state))
-      Process.send_after(self(), :restart_driver, 3_000)
-      %{state | driver: nil}
+      schedule_driver_restart(state)
+  end
+
+  defp schedule_driver_restart(state) do
+    delay = reconnect_delay_ms(state.reconnect_attempt)
+    Process.send_after(self(), :restart_driver, delay)
+    %{state | driver: nil, reconnect_attempt: state.reconnect_attempt + 1}
   end
 
   # The game this board is linked to, and a session caught up with it.
@@ -413,6 +438,7 @@ defmodule Alnasl.BoardServer do
       round: board.round,
       board: board.board_no,
       game: game && game.game_no,
+      game_id: game && game.id,
       start_fen: game && game.start_fen
     }
   end
@@ -447,7 +473,9 @@ defmodule Alnasl.BoardServer do
 
     if state.dirty? do
       state = note_attention(state)
-      Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, {:board, state.board.id})
+      msg = {:board, state.board.id}
+      Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, msg)
+      Phoenix.PubSub.broadcast(Alnasl.PubSub, topic(state.board.id), msg)
       {:noreply, %{state | dirty?: false}}
     else
       {:noreply, state}
@@ -466,8 +494,8 @@ defmodule Alnasl.BoardServer do
       Log.add(:error, "board.driver_failed", %{reason: inspect(reason, limit: 5)}, ref(state))
     end
 
-    Process.send_after(self(), :restart_driver, 3_000)
-    {:noreply, dirty(%{state | driver: nil, connected?: false})}
+    state = schedule_driver_restart(%{state | connected?: false})
+    {:noreply, dirty(state)}
   end
 
   # Setup changed the tracker's settings ("Bullet / fast play", or a number
@@ -548,7 +576,12 @@ defmodule Alnasl.BoardServer do
         do: state,
         else: %{wait_for_memory(state) | memory_heard: nil}
 
-    dirty(%{state | connected?: true, last_seen: DateTime.utc_now(:second)})
+    dirty(%{
+      state
+      | connected?: true,
+        reconnect_attempt: 0,
+        last_seen: DateTime.utc_now(:second)
+    })
   end
 
   defp driver_event(state, :disconnected, _t) do
@@ -732,7 +765,10 @@ defmodule Alnasl.BoardServer do
         tracker: Settings.tracker_opts()
       )
 
-    case result do
+    case not_the_one_before(result, game, known) do
+      {:earlier_game, before} ->
+        left_from(state, before)
+
       {:extend, plies} ->
         {game, confirmed} = Games.confirm_guessed(game, agreed)
         log_confirmed(state, confirmed)
@@ -785,6 +821,35 @@ defmodule Alnasl.BoardServer do
         if reason == :no_anchor, do: elem(from_capture(state, :memory), 1), else: state
     end
   end
+
+  # A board not set up again since the game before this one remembers that
+  # game, and a game without a move would take the lot.
+  defp not_the_one_before({:extend, plies} = result, game, []) do
+    case Games.earlier_line(game, Enum.map(plies, & &1.san)) do
+      nil -> result
+      before -> {:earlier_game, before}
+    end
+  end
+
+  defp not_the_one_before(result, _game, _known), do: result
+
+  # The pieces are still those of the game before. Said once a game.
+  defp left_from(%{left_from: {id, _board}, game: %{id: id}} = state, _before), do: state
+
+  defp left_from(state, before) do
+    Log.add(:info, "board.left_from_before", %{round: before.round}, ref(state))
+    {fen, _squares} = Games.position(before)
+    dirty(%{state | left_from: {state.game.id, Position.from_fen(fen)}})
+  end
+
+  # Still standing as that game left it, give or take the two kings. Any
+  # further from it and somebody has been setting something up.
+  defp left_standing?(%{left_from: {id, final}, game: %{id: id}, seen: seen}) do
+    off = length(Position.diff(seen, final))
+    off <= 4 and off < length(Position.diff(seen, Position.start()))
+  end
+
+  defp left_standing?(_state), do: false
 
   # Nothing a memory could add: one was replayed against this game, the
   # board has been heard since without a hole, nothing waits for a memory,
@@ -839,10 +904,14 @@ defmodule Alnasl.BoardServer do
       Alnasl.BoardHistory.Capture.recover(state.board.id,
         target: state.seen,
         flipped?: state.board.flipped,
-        tracker: Settings.tracker_opts()
+        tracker: Settings.tracker_opts(),
+        earlier: &Games.earlier_in(state.game, &1, &2)
       )
 
     case result do
+      {:error, {:earlier_game, before}} ->
+        {:error, left_from(state, before)}
+
       # A board plugged in a move or two into its game is the tracker's own
       # late start, which catches it up and marks it so.
       {:ok, sans} when why == :linked and length(sans) <= @late_start_plies ->
@@ -1003,6 +1072,10 @@ defmodule Alnasl.BoardServer do
           ref(state)
         )
 
+        state
+
+      # A clock set for the next game over the pieces of the last one.
+      left_standing?(state) ->
         state
 
       # A king and queen swapped is not where anybody means to begin.
@@ -1544,6 +1617,7 @@ defmodule Alnasl.BoardServer do
   defp apply_events(state, [], _t), do: state
 
   defp apply_events(state, events, t) do
+    mark(state)
     wall = System.os_time(:millisecond)
 
     {state, queue} =
@@ -1622,6 +1696,10 @@ defmodule Alnasl.BoardServer do
             log_dead(state, squares)
             {state, queue}
 
+          {:phantoms, pieces} ->
+            log_phantoms(state, pieces)
+            {state, queue}
+
           {:warning, :move_missing, presses, plies} ->
             Log.add(:warn, "clock.move_missing", %{presses: presses, plies: plies}, ref(state))
             {%{state | warning: :move_missing}, queue}
@@ -1686,6 +1764,20 @@ defmodule Alnasl.BoardServer do
     Log.add(:warn, "square.dead", %{square: Position.square_name(List.last(squares))}, ref(state))
   end
 
+  # A piece the board reads that cannot be there, or the last of them gone.
+  defp log_phantoms(state, []), do: Log.add(:info, "piece.phantom_gone", %{}, ref(state))
+
+  defp log_phantoms(state, pieces) do
+    %{square: square, piece: {colour, kind}} = List.last(pieces)
+
+    Log.add(
+      :warn,
+      "piece.phantom",
+      %{square: Position.square_name(square), colour: colour, piece: kind},
+      ref(state)
+    )
+  end
+
   # A piece went out of sight and the game went on, or it is accounted for
   # again (seen, moved or taken - the moves say which).
   defp log_unseen(state, []), do: Log.add(:info, "piece.accounted", %{}, ref(state))
@@ -1738,6 +1830,14 @@ defmodule Alnasl.BoardServer do
           ref(state)
         )
 
+      {:half_made, move} ->
+        Log.add(
+          :warn,
+          "move.half_made",
+          %{kind: move.kind, square: Position.square_name(move.other)},
+          ref(state)
+        )
+
       {:not_there, %{piece: {colour, kind}} = move} ->
         Log.add(
           :error,
@@ -1748,6 +1848,14 @@ defmodule Alnasl.BoardServer do
             square: Position.square_name(move.square),
             move: move.san
           },
+          ref(state)
+        )
+
+      {:extra, %{square: square, piece: {colour, kind}}} ->
+        Log.add(
+          :error,
+          "piece.extra",
+          %{colour: colour, piece: kind, square: Position.square_name(square)},
           ref(state)
         )
 
@@ -1909,6 +2017,10 @@ defmodule Alnasl.BoardServer do
   # --- calls -------------------------------------------------------------------
 
   @impl true
+  def handle_call({:as, actor, message}, from, state) do
+    Log.with_actor(actor, fn -> handle_call(message, from, state) end)
+  end
+
   def handle_call(:snapshot, _from, state), do: {:reply, snapshot(state), state}
 
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
@@ -1993,9 +2105,24 @@ defmodule Alnasl.BoardServer do
 
   # --- the repair tools --------------------------------------------------------
 
-  defp repair(state, :undo, _args, t) do
-    last = List.last(Tracker.sans(state.session.tracker))
-    tracked(state, t, &Tracker.undo(&1, t), "repair.undo", %{move: last})
+  defp repair(state, :undo, plies, t) do
+    if plies in [nil, length(state.session.tracker.plies)] do
+      last = List.last(Tracker.sans(state.session.tracker))
+      tracked(state, t, &Tracker.undo(&1, t), "repair.undo", %{move: last})
+    else
+      {{:error, :moved_on}, state}
+    end
+  end
+
+  # The marked moves, while they are still the last of the game.
+  defp repair(state, :take_back, {from, to}, t) do
+    if to == length(state.session.tracker.plies) do
+      Enum.reduce(from..to//1, {:ok, state}, fn _ply, {_reply, state} ->
+        repair(state, :undo, nil, t)
+      end)
+    else
+      {{:error, :moved_on}, state}
+    end
   end
 
   # "The game ended here": the moves after the first `keep` come off -
@@ -2412,6 +2539,7 @@ defmodule Alnasl.BoardServer do
   end
 
   defp apply_events_as_arbiter(state, events) do
+    mark(state)
     wall = System.os_time(:millisecond)
 
     Enum.reduce(events, state, fn event, state ->
@@ -2438,6 +2566,10 @@ defmodule Alnasl.BoardServer do
           log_dead(state, squares)
           state
 
+        {:phantoms, pieces} ->
+          log_phantoms(state, pieces)
+          state
+
         _other ->
           state
       end
@@ -2451,8 +2583,28 @@ defmodule Alnasl.BoardServer do
   # something odd: what it read, what was made of it, and why. The words
   # are `AlnaslWeb.BoardLogWords`'; here are only the facts.
 
-  defp dbg(state, cat, kind, data \\ %{}, tech \\ nil, level \\ :info),
-    do: BoardLog.add(state.board.id, cat, kind, data, tech, level, debug_snap(state))
+  # When debug mode is on, every line gets a full snapshot for the Debug
+  # Workbench scrubber. When debug mode is off, high-frequency raw `:position`
+  # updates skip snapshot allocation and `BoardLog` caps stored snapshots at 50
+  # entries per board so 700 boards do not bloat ETS RAM.
+  defp dbg(state, cat, kind, data \\ %{}, tech \\ nil, level \\ :info) do
+    snap =
+      if BoardLog.enabled?() or cat in [:move, :result, :clock, :connection] do
+        debug_snap(state)
+      else
+        nil
+      end
+
+    mark(state)
+    BoardLog.add(state.board.id, cat, kind, data, tech, level, snap)
+  end
+
+  # How far the game on the board is: what each line of the log is stamped
+  # with, those that come by way of the arbiter's log as well.
+  defp mark(%{session: %{tracker: tracker}} = state),
+    do: BoardLog.mark(state.board.id, BoardLog.move(tracker.start_fen, tracker.plies))
+
+  defp mark(state), do: BoardLog.mark(state.board.id, nil)
 
   defp debug_snap(state) do
     tracker = state.session && state.session.tracker
@@ -2479,6 +2631,7 @@ defmodule Alnasl.BoardServer do
         plies_count: length(tracker.plies),
         last_move: last && {last.from, last.to},
         dead: Tracker.dead(tracker),
+        phantoms: phantoms(tracker),
         confused:
           for(
             %{square: sq, piece: piece, read: read} <- Tracker.confused(tracker),
@@ -2505,6 +2658,7 @@ defmodule Alnasl.BoardServer do
         plies_count: 0,
         last_move: nil,
         dead: [],
+        phantoms: [],
         confused: [],
         unseen: [],
         missing: [],
@@ -2514,6 +2668,9 @@ defmodule Alnasl.BoardServer do
       })
     end
   end
+
+  defp phantoms(tracker),
+    do: for(%{square: square, piece: piece} <- Tracker.phantoms(tracker), do: {square, piece})
 
   # A reading: the squares that changed since the one before, and whether
   # it was used at all.
@@ -2625,7 +2782,8 @@ defmodule Alnasl.BoardServer do
           to: is_integer(ply[:to]) && Position.square_name(ply.to),
           piece: piece,
           flags: flags,
-          read: ply[:read]
+          read: ply[:read],
+          move_of: BoardLog.move(tracker.start_fen, Enum.take(all, index + 1))
         },
         "from FEN #{before || "?"}\nto FEN #{ply[:fen] || "?"}",
         if(:guessed in flags or :assumed in flags, do: :warn, else: :info)
@@ -2748,6 +2906,7 @@ defmodule Alnasl.BoardServer do
         # (`Games.missing/1`): `[%{square, piece, ack}]`.
         missing: Games.missing(game),
         dead: Tracker.dead(tracker),
+        phantoms: phantoms(tracker),
         confused:
           for(
             %{square: sq, piece: piece, read: read} <- Tracker.confused(tracker),
@@ -2785,6 +2944,7 @@ defmodule Alnasl.BoardServer do
         unseen: [],
         missing: [],
         dead: [],
+        phantoms: [],
         confused: [],
         clock: nil,
         # Which way it stands is found out when it is started: here only

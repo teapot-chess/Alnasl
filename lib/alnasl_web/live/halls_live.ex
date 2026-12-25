@@ -445,13 +445,8 @@ defmodule AlnaslWeb.HallsLive do
   # --- what happened elsewhere ---------------------------------------------------
 
   @impl true
-  def handle_info({:bridges, {:reply, _bridge, _id, true, _error}}, socket),
-    do: {:noreply, assign(socket, bridge_message: gettext("The bridge did it."))}
-
-  def handle_info({:bridges, {:reply, _bridge, _id, false, error}}, socket),
-    do:
-      {:noreply,
-       assign(socket, bridge_message: gettext("The bridge said no: %{why}.", why: error))}
+  def handle_info({:bridges, {:reply, bridge_id, _id, ok?, error}}, socket),
+    do: {:noreply, BridgeComponents.answered(socket, bridge_id, ok?, error)}
 
   def handle_info({tag, _what}, socket) when tag in [:bridges, :halls, :board, :takeover_cloud],
     do: {:noreply, reload(socket)}

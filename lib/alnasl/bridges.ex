@@ -46,7 +46,7 @@ defmodule Alnasl.Bridges do
 
   alias Alnasl.{Boards, Halls, Log, Repo, Settings}
   alias Alnasl.Boards.Board
-  alias Alnasl.Bridges.{Bridge, Join}
+  alias Alnasl.Bridges.{Bridge, Join, Waiting}
 
   @topic "bridges"
   @join_minutes 15
@@ -102,47 +102,50 @@ defmodule Alnasl.Bridges do
   def redeem(code, %{"v" => v, "bridge" => uid, "name" => name} = identity, now)
       when is_binary(code) and is_binary(uid) and uid != "" and is_binary(name) do
     if Arkab.Protocol.accepts?(v) do
-      Repo.transaction(fn ->
-        with %Join{} = join <- Repo.get_by(Join, code: String.upcase(code)),
-             nil <- join.used_at,
-             :gt <- DateTime.compare(join.expires_at, now) do
-          key = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
+      Repo.transaction(
+        fn ->
+          with %Join{} = join <- Repo.get_by(Join, code: String.upcase(code)),
+               nil <- join.used_at,
+               :gt <- DateTime.compare(join.expires_at, now) do
+            key = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
 
-          fields = %{
-            name: String.slice(name, 0, 80),
-            software:
-              if(is_binary(identity["software"]),
-                do: String.slice(identity["software"], 0, 80),
-                else: ""
-              ),
-            key_hash: hash(key),
-            revoked_at: nil,
-            hall_id: join.hall_id || Halls.own_id()
-          }
+            fields = %{
+              name: String.slice(name, 0, 80),
+              software:
+                if(is_binary(identity["software"]),
+                  do: String.slice(identity["software"], 0, 80),
+                  else: ""
+                ),
+              key_hash: hash(key),
+              revoked_at: nil,
+              hall_id: join.hall_id || Halls.own_id()
+            }
 
-          bridge =
-            case Repo.get_by(Bridge, uid: uid) do
-              nil ->
-                Repo.insert!(struct(Bridge, Map.put(fields, :uid, uid)))
+            bridge =
+              case Repo.get_by(Bridge, uid: uid) do
+                nil ->
+                  Repo.insert!(struct(Bridge, Map.put(fields, :uid, uid)))
 
-              %Bridge{revoked_at: nil, hall_id: hall_id} when hall_id != fields.hall_id ->
-                Repo.rollback(:elsewhere)
+                %Bridge{revoked_at: nil, hall_id: hall_id} when hall_id != fields.hall_id ->
+                  Repo.rollback(:elsewhere)
 
-              old ->
-                fields = Map.put(fields, :left_boards, left_boards(old, fields.hall_id, now))
-                bridge = old |> Ecto.Changeset.change(fields) |> Repo.update!()
-                # Joined again from another hall after it was removed: its
-                # boards (if any are left from before) go with it.
-                if old.hall_id != bridge.hall_id, do: move_rows(bridge)
-                bridge
-            end
+                old ->
+                  fields = Map.put(fields, :left_boards, left_boards(old, fields.hall_id, now))
+                  bridge = old |> Ecto.Changeset.change(fields) |> Repo.update!()
+                  # Joined again from another hall after it was removed: its
+                  # boards (if any are left from before) go with it.
+                  if old.hall_id != bridge.hall_id, do: move_rows(bridge)
+                  bridge
+              end
 
-          join |> Ecto.Changeset.change(used_at: now, bridge_id: bridge.id) |> Repo.update!()
-          %{key: key, bridge: bridge}
-        else
-          _used_or_expired -> Repo.rollback(:used_or_expired)
-        end
-      end)
+            join |> Ecto.Changeset.change(used_at: now, bridge_id: bridge.id) |> Repo.update!()
+            %{key: key, bridge: bridge}
+          else
+            _used_or_expired -> Repo.rollback(:used_or_expired)
+          end
+        end,
+        mode: :immediate
+      )
       |> tap(fn
         {:ok, %{bridge: bridge}} ->
           Log.add(:info, "bridge.joined", %{name: bridge.name}, %{})
@@ -289,6 +292,7 @@ defmodule Alnasl.Bridges do
     |> Repo.update!()
 
     for row <- rows, do: Boards.delete(row)
+    Waiting.drop(bridge.id)
     Log.add(:info, "bridge.removed", %{name: bridge.name}, %{})
     notify()
     :ok
@@ -298,6 +302,37 @@ defmodule Alnasl.Bridges do
 
   @doc "The `port` of the row of the board the bridge calls `name`."
   def port(%Bridge{id: id}, name), do: "bridge-#{id}:#{name}"
+
+  @doc "The other way round: `{bridge id, name}`, or `nil` for a port that is not a bridge's."
+  def named("bridge-" <> rest) do
+    with [id, name] <- String.split(rest, ":", parts: 2),
+         {id, ""} <- Integer.parse(id) do
+      {id, name}
+    else
+      _other -> nil
+    end
+  end
+
+  def named(_port), do: nil
+
+  @doc false
+  # An event of the bridge's board `name` that it fell over on every time
+  # (`Alnasl.Bridges.Waiting`). The arbiter hears of it: a move may be missing.
+  def set_aside(id, name) do
+    port = "bridge-#{id}:#{name}"
+
+    row =
+      Repo.one(
+        from b in Board,
+          where: b.driver == "remote" and b.port == ^port,
+          order_by: [desc: b.enabled],
+          limit: 1
+      )
+
+    Log.add(:error, "bridge.event_set_aside", %{name: (row && row.name) || name}, %{
+      board_id: row && row.id
+    })
+  end
 
   @doc "The rows of a bridge's boards."
   def rows(%Bridge{} = bridge) do
@@ -318,9 +353,9 @@ defmodule Alnasl.Bridges do
   told, `:offline` when it is not connected - it will report the board
   again when it is.
   """
-  def forget_board(%Boards.Board{driver: "remote", port: "bridge-" <> rest}) do
-    with [id, name] <- String.split(rest, ":", parts: 2),
-         {id, ""} <- Integer.parse(id),
+  def forget_board(%Boards.Board{driver: "remote", port: port}) do
+    with {id, name} <- named(port),
+         _dropped = Waiting.drop(id, name),
          {:ok, _command} <- command(id, "forget_board", %{"board" => name}) do
       # Events the bridge queued before it heard are dropped, not made into
       # a row again: the socket says when it has taken that in.

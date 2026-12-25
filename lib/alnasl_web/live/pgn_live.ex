@@ -147,7 +147,7 @@ defmodule AlnaslWeb.PgnLive do
   def handle_event("upload", _params, socket) do
     texts =
       consume_uploaded_entries(socket, :pgn, fn %{path: path}, _entry ->
-        {:ok, File.read!(path)}
+        {:ok, path |> File.read!() |> Pgn.text()}
       end)
 
     case texts do
@@ -235,7 +235,9 @@ defmodule AlnaslWeb.PgnLive do
     {:noreply,
      assign(socket,
        targets: Map.put(socket.assigns.targets, int(index, 0), int(board_no, nil)),
-       confirm: nil
+       confirm: nil,
+       # Asked about the boards as they were chosen before.
+       confirm_all: nil
      )}
   end
 
@@ -313,7 +315,7 @@ defmodule AlnaslWeb.PgnLive do
 
   def handle_event("attach", _params, %{assigns: %{confirm: {i, number, _existing}}} = socket) do
     {game, _} = Enum.find(socket.assigns.games, fn {_g, index} -> index == i end)
-    {:ok, _stored} = Boards.attach_pgn(socket.assigns.tid, socket.assigns.round, number, game)
+    {:ok, stored} = Boards.attach_pgn(socket.assigns.tid, socket.assigns.round, number, game)
 
     {:noreply,
      socket
@@ -327,7 +329,7 @@ defmodule AlnaslWeb.PgnLive do
          "The game is now board %{n} of round %{r}, and is on its way to the results site.",
          n: number,
          r: socket.assigns.round
-       )
+       ) <> kept_result(List.wrap(if other_result?(game, stored), do: number))
      )
      |> load()}
   end
@@ -368,15 +370,17 @@ defmodule AlnaslWeb.PgnLive do
     do: {:noreply, assign(socket, confirm_all: nil)}
 
   def handle_event("attach_all", _params, %{assigns: %{confirm_all: [_ | _] = asked}} = socket) do
-    done =
-      Enum.reduce(asked, socket.assigns.done, fn {i, round, board, _existing}, done ->
+    {done, kept} =
+      Enum.reduce(asked, {socket.assigns.done, []}, fn {i, round, board, _existing},
+                                                       {done, kept} ->
         case Enum.find(socket.assigns.games, fn {_game, n} -> n == i end) do
           {game, _i} ->
-            {:ok, _stored} = Boards.attach_pgn(socket.assigns.tid, round, board, game)
-            Map.put(done, i, {round, board})
+            {:ok, stored} = Boards.attach_pgn(socket.assigns.tid, round, board, game)
+            kept = if other_result?(game, stored), do: [board | kept], else: kept
+            {Map.put(done, i, {round, board}), kept}
 
           nil ->
-            done
+            {done, kept}
         end
       end)
 
@@ -388,7 +392,7 @@ defmodule AlnaslWeb.PgnLive do
        gettext(
          "%{n} game(s) are now boards of their rounds, and on their way to the results site.",
          n: map_size(done) - map_size(socket.assigns.done)
-       )
+       ) <> kept_result(Enum.sort(kept))
      )
      |> load()}
   end
@@ -461,6 +465,22 @@ defmodule AlnaslWeb.PgnLive do
   end
 
   def board_numbers(_event, _params, _assigns), do: []
+
+  # The PGN names another result than the pairing program made final.
+  defp other_result?(game, stored),
+    do:
+      stored.official != nil and game.result in ["1-0", "0-1", "1/2-1/2"] and
+        game.result != stored.result
+
+  defp kept_result([]), do: ""
+
+  defp kept_result(boards) do
+    " " <>
+      gettext(
+        "The PGN has another result for board %{boards}; the result entered in OpenPairings stays.",
+        boards: Enum.join(boards, ", ")
+      )
+  end
 
   defp int(text, default) do
     case Integer.parse(to_string(text)) do

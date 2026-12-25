@@ -227,6 +227,43 @@ defmodule Alnasl.MigrationTest do
     assert %{rows: []} = Repo.query!("SELECT name FROM sqlite_master WHERE name = 'tournaments'")
   end
 
+  describe "the Lichess switch becomes each tournament's own" do
+    @lichess_off 20_261_222_200_000
+
+    defp before_lichess_off(pid) do
+      Ecto.Migrator.run(Repo, @path, :up,
+        to_exclusive: @lichess_off,
+        dynamic_repo: pid,
+        log: false
+      )
+
+      Repo.query!(
+        "INSERT INTO tournaments (kind, name, inserted_at, updated_at) VALUES ('linked', 'Open', ?, ?)",
+        [@now, @now]
+      )
+    end
+
+    defp lichess_off, do: Repo.query!("SELECT DISTINCT lichess_off FROM tournaments").rows
+
+    test "switched off: nothing is sent that was not sent before", %{pid: pid} do
+      before_lichess_off(pid)
+      setting("dest_lichess_enabled", false)
+      upgrade(pid)
+
+      assert lichess_off() == [[1]]
+      refute "dest_lichess_enabled" in settings()
+    end
+
+    test "switched on, or never touched: as it was", %{pid: pid} do
+      before_lichess_off(pid)
+      setting("dest_lichess_enabled", true)
+      upgrade(pid)
+
+      assert lichess_off() == [[0]]
+      assert "dest_lichess_enabled" in settings()
+    end
+  end
+
   describe "advanced features already in use" do
     @advanced_in_use 20_261_030_120_000
 

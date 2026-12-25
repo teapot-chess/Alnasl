@@ -48,8 +48,8 @@ defmodule AlnaslWeb.OutboxLive do
             )
         ),
       links: Alnasl.Halls.here(account, Tournaments.links()),
-      lichess_refused: LichessBroadcast.refused(),
-      pairing_refused: OpenPairings.refused(),
+      lichess_refused: LichessBroadcast.refused(ids),
+      pairing_refused: OpenPairings.refused(ids),
       tournaments: tournaments,
       staying_home: staying_home(tournaments),
       names: Map.new(Tournaments.list(), &{&1.id, Tournaments.title(&1)}),

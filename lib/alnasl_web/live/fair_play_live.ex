@@ -138,6 +138,7 @@ defmodule AlnaslWeb.FairPlayLive do
          fp_tournaments: tournaments,
          fp_error: nil,
          fp_pgn_error: nil,
+         fp_reading: nil,
          fp_problem: FairPlay.platform_problem(),
          page_title: gettext("Fair play")
        )
@@ -412,6 +413,9 @@ defmodule AlnaslWeb.FairPlayLive do
     {:noreply, socket |> assign(fp_reload: false) |> load_report(false)}
   end
 
+  def handle_info({:pgn_progress, done, total}, %{assigns: %{fp_reading: {_, _}}} = socket),
+    do: {:noreply, assign(socket, fp_reading: {done, total})}
+
   def handle_info(_other, socket), do: {:noreply, socket}
 
   # --- events ------------------------------------------------------------------
@@ -468,6 +472,9 @@ defmodule AlnaslWeb.FairPlayLive do
     end
   end
 
+  def handle_event("upload_pgn", _params, %{assigns: %{fp_reading: {_done, _total}}} = socket),
+    do: {:noreply, socket}
+
   # sobelow_skip ["Traversal.FileModule"]
   def handle_event("upload_pgn", params, socket) do
     if owner?(socket) do
@@ -487,19 +494,21 @@ defmodule AlnaslWeb.FairPlayLive do
             tournament_id: int(fields["tournament_id"])
           }
 
-          case Uploads.create(socket.assigns.current_scope, socket.assigns.fp_hall.id, attrs) do
-            {:ok, upload} ->
-              {:noreply,
-               socket
-               |> put_flash(:info, gettext("Uploaded. The games are analysed in the background."))
-               |> push_navigate(to: ~p"/fair-play/pgn/#{upload.id}")}
+          # Every game is played through: with a large file that is minutes,
+          # in which the page has to answer.
+          page = self()
+          scope = socket.assigns.current_scope
+          hall_id = socket.assigns.fp_hall.id
+          actor = Alnasl.Log.current_actor()
+          attrs = Map.put(attrs, :progress, &send(page, {:pgn_progress, &1, &2}))
 
-            {:error, :forbidden} ->
-              {:noreply, refuse(socket)}
-
-            {:error, reason} ->
-              {:noreply, assign(socket, fp_pgn_error: pgn_message(reason))}
-          end
+          {:noreply,
+           socket
+           |> assign(fp_pgn_error: nil, fp_reading: {0, nil})
+           |> start_async(:pgn, fn ->
+             Process.put(:alnasl_log_actor, actor)
+             Uploads.create(scope, hall_id, attrs)
+           end)}
 
         [] ->
           {:noreply, assign(socket, fp_pgn_error: gettext("Choose the file first."))}
@@ -675,8 +684,12 @@ defmodule AlnaslWeb.FairPlayLive do
   defp extend_message(:attached),
     do: gettext("These games belong to a tournament and are kept as long as it is.")
 
-  defp not_working_message,
-    do: gettext("Fair play is off in this hall, or has no engine. Switch it on in the settings.")
+  defp not_working_message do
+    if FairPlay.available?(),
+      do:
+        gettext("Fair play is off in this hall, or has no engine. Switch it on in the settings."),
+      else: platform_text(:off)
+  end
 
   defp pgn_message(:not_working), do: not_working_message()
 
@@ -727,6 +740,27 @@ defmodule AlnaslWeb.FairPlayLive do
   defp source_kind({:file, _path}), do: :file
 
   @impl true
+  def handle_async(:pgn, {:ok, {:ok, upload}}, socket) do
+    {:noreply,
+     socket
+     |> put_flash(:info, gettext("Uploaded. The games are analysed in the background."))
+     |> push_navigate(to: ~p"/fair-play/pgn/#{upload.id}")}
+  end
+
+  def handle_async(:pgn, {:ok, {:error, :forbidden}}, socket),
+    do: {:noreply, socket |> assign(fp_reading: nil) |> refuse()}
+
+  def handle_async(:pgn, {:ok, {:error, reason}}, socket),
+    do: {:noreply, assign(socket, fp_reading: nil, fp_pgn_error: pgn_message(reason))}
+
+  def handle_async(:pgn, {:exit, _reason}, socket) do
+    {:noreply,
+     assign(socket,
+       fp_reading: nil,
+       fp_pgn_error: gettext("The file could not be read. Nothing was stored.")
+     )}
+  end
+
   def handle_async(:install, {:ok, {:ok, setting}}, socket) do
     {:noreply,
      socket
@@ -749,6 +783,16 @@ defmodule AlnaslWeb.FairPlayLive do
   end
 
   # --- words -------------------------------------------------------------------
+
+  defp reading_words({_done, nil}),
+    do: gettext("Reading the games. Stay on this page until it is done.")
+
+  defp reading_words({done, total}),
+    do:
+      gettext("Reading the games: %{done} of %{total}. Stay on this page until it is done.",
+        done: done,
+        total: total
+      )
 
   defp skip_label(:unrated), do: gettext("no rating")
   defp skip_label(:low_rating), do: gettext("rating under 1000")
@@ -1284,9 +1328,17 @@ defmodule AlnaslWeb.FairPlayLive do
               maxlength="200"
             />
             <div class="row">
-              <.button id="fair-play-pgn-submit" type="submit" variant="primary">
+              <.button
+                id="fair-play-pgn-submit"
+                type="submit"
+                variant="primary"
+                disabled={@fp_reading != nil}
+              >
                 {gettext("Upload and analyse")}
               </.button>
+              <span :if={@fp_reading} id="fair-play-pgn-reading" class="note" role="status">
+                {reading_words(@fp_reading)}
+              </span>
             </div>
           </.form>
           <ul :if={@fp_uploads != []} id="fair-play-uploads" class="tight-list">
@@ -1405,6 +1457,12 @@ defmodule AlnaslWeb.FairPlayLive do
     </.panel>
     """
   end
+
+  defp platform_text(:off),
+    do:
+      gettext(
+        "This server does not analyse games: whoever runs it has switched that off. Reports made earlier can still be read."
+      )
 
   defp platform_text({:macos, version}),
     do:

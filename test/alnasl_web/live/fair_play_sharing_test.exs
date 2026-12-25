@@ -265,8 +265,13 @@ defmodule AlnaslWeb.FairPlaySharingTest do
       |> form("#fair-play-pgn-form", pgn: %{tournament_id: "", name: ""})
       |> render_submit()
 
+      # The games are played through beside the page, which goes on answering.
+      assert has_element?(view, "#fair-play-pgn-reading")
+      assert has_element?(view, "#fair-play-pgn-submit[disabled]")
+      send(view.pid, {:pgn_progress, 10, 20})
+      {path, _flash} = assert_redirect(view, 5_000)
       upload = Repo.one!(Alnasl.FairPlay.Upload)
-      assert_redirect(view, ~p"/fair-play/pgn/#{upload.id}")
+      assert path == ~p"/fair-play/pgn/#{upload.id}"
       assert upload.name == "Blitz"
 
       {:ok, page, _} = reach(build_conn(), ctx.owner, ctx.hall, ~p"/fair-play/pgn/#{upload.id}")

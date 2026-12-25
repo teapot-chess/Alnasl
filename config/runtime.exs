@@ -60,6 +60,7 @@ end
 # Fair-play screening (`Alnasl.FairPlay`): how many engines may run at once
 # (unset: the cores less one on a box, one on the hosted server) and how many
 # days after a tournament's last round its analysis is kept (unset: 30).
+# ALNASL_FAIR_PLAY=off: no engine on this machine, whatever a hall switches on.
 positive_int = fn name ->
   with text when is_binary(text) <- System.get_env(name),
        {n, ""} when n > 0 <- Integer.parse(String.trim(text)) do
@@ -72,6 +73,10 @@ end
 config :alnasl,
   fair_play_engines: positive_int.("ALNASL_FAIR_PLAY_ENGINES"),
   fair_play_retention_days: positive_int.("ALNASL_FAIR_PLAY_RETENTION_DAYS")
+
+if System.get_env("ALNASL_FAIR_PLAY") in ~w(off 0 false no) do
+  config :alnasl, fair_play: false
+end
 
 # A spare box takes over a hall (`Alnasl.Takeover`, docs/takeover.md).
 #
@@ -103,6 +108,10 @@ end
 
 if System.get_env("ALNASL_TAKEOVER_CLOUD") in ~w(1 true yes) do
   config :alnasl, takeover_cloud: true
+end
+
+if System.get_env("ALNASL_TAKEOVER_INCLUDE_SECRETS") in ~w(1 true yes) do
+  config :alnasl, takeover_include_secrets: true
 end
 
 # The replica (`Alnasl.Takeover.Replica`, docs/takeover.md "The replica"):
@@ -177,6 +186,13 @@ if keycloak_secret = System.get_env("ALNASL_KEYCLOAK_CLIENT_SECRET") do
     issuer: "#{keycloak_url}/realms/#{realm}",
     client_id: System.get_env("ALNASL_KEYCLOAK_CLIENT_ID") || "alnasl",
     client_secret: keycloak_secret,
+    # The mail domains whose addresses sign in there: typing one turns the
+    # sign-in page's button into "Sign in with 02cloud".
+    domains:
+      (System.get_env("ALNASL_KEYCLOAK_DOMAINS") || "zerotwo.cloud")
+      |> String.split(",", trim: true)
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+      |> Enum.reject(&(&1 == "")),
     # Unset: built from the address the browser used, so a box in a hall
     # and the server need nothing more.
     redirect_uri: System.get_env("ALNASL_KEYCLOAK_REDIRECT_URI")
@@ -247,6 +263,16 @@ if config_env() == :prod do
   File.mkdir_p!(data)
 
   config :alnasl, Alnasl.Repo, pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5")
+
+  # SQLite's page cache, in megabytes for each of those connections. The
+  # hosted server shares its machine, and a hall's whole database is a few
+  # megabytes that the operating system has in memory as well: 4 there. A box
+  # keeps what config.exs says.
+  cache_mb =
+    positive_int.("ALNASL_SQLITE_CACHE_MB") ||
+      if(System.get_env("ALNASL_NO_LOCAL_BOARDS") in ~w(1 true yes), do: 4)
+
+  if cache_mb, do: config(:alnasl, Alnasl.Repo, cache_size: -1000 * cache_mb)
 
   # The cookie-signing secret is made once and kept beside the data.
   secret_file = Path.join(data, "secret_key_base")

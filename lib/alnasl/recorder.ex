@@ -43,7 +43,7 @@ defmodule Alnasl.Recorder do
         [
           name: __MODULE__,
           root: &Paths.captures/0,
-          cap: fn -> (Settings.get("capture_cap_mb") || 500) * 1_000_000 end
+          cap: fn -> (Settings.get("capture_cap_mb") || 4096) * 1_000_000 end
         ],
         opts
       )

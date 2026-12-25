@@ -3,7 +3,7 @@ defmodule AlnaslWeb.FileController do
 
   use AlnaslWeb, :controller
 
-  alias Alnasl.{Games, Recorder}
+  alias Alnasl.{BroadcastDelay, Games, Halls, Recorder}
   alias AlnaslWeb.Scope
 
   def game(conn, %{"round" => round, "board" => board} = params) do
@@ -11,9 +11,14 @@ defmodule AlnaslWeb.FileController do
          {board, ""} <- Integer.parse(board),
          %{} = tournament <- Scope.tournament(params, conn.assigns.current_scope),
          %{} = game <- one(tournament.id, round, board, params["game"]) do
+      text =
+        if delayed?(conn, params, tournament),
+          do: BroadcastDelay.game_pgn(game, BroadcastDelay.delay_seconds(tournament)),
+          else: Games.pgn(game)
+
       download(
         conn,
-        Games.pgn(game),
+        text,
         "round-#{round}-" <> Games.pgn_name(game),
         "application/x-chess-pgn"
       )
@@ -28,9 +33,14 @@ defmodule AlnaslWeb.FileController do
         send_resp(conn, 404, "no such round")
 
       {{round, ""}, tournament} ->
+        text =
+          if delayed?(conn, params, tournament),
+            do: BroadcastDelay.round_pgn(tournament, round),
+            else: Games.round_pgn(tournament.id, round)
+
         download(
           conn,
-          Games.round_pgn(tournament.id, round),
+          text,
           "round-#{round}.pgn",
           "application/x-chess-pgn"
         )
@@ -49,11 +59,33 @@ defmodule AlnaslWeb.FileController do
         send_resp(conn, 404, "no such tournament")
 
       tournament ->
+        text =
+          if delayed?(conn, params, tournament),
+            do: BroadcastDelay.tournament_pgn(tournament),
+            else: Games.tournament_pgn(tournament.id)
+
         download(
           conn,
-          Games.tournament_pgn(tournament.id),
+          text,
           "tournament-#{tournament.id}.pgn",
           "application/x-chess-pgn"
+        )
+    end
+  end
+
+  # Arbiters get real-time PGNs unless `?delayed=1` is passed.
+  # Viewers and unauthenticated requests are always subject to broadcast delay.
+  defp delayed?(conn, params, tournament) do
+    delay = BroadcastDelay.delay_seconds(tournament)
+
+    if delay <= 0 do
+      false
+    else
+      params["delayed"] in ["1", "true"] or
+        not Alnasl.Accounts.Scope.can?(
+          conn.assigns[:current_scope],
+          :arbiter,
+          Halls.of(tournament)
         )
     end
   end

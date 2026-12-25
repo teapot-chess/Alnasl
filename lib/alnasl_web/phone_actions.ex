@@ -244,10 +244,11 @@ defmodule AlnaslWeb.PhoneActions do
   end
 
   defp run("undo", board, _scope, _params) do
-    reading(board, fn ->
-      Boards.undo(board.id)
-      ok(gettext("The last move was taken back. The board is read again when it next changes."))
-    end)
+    board.id
+    |> Boards.undo()
+    |> done(
+      gettext("The last move was taken back. The board is read again when it next changes.")
+    )
   end
 
   defp run("type_moves", board, _scope, %{"moves" => text}) when is_binary(text) do
@@ -313,7 +314,11 @@ defmodule AlnaslWeb.PhoneActions do
         {:error, not_running()}
 
       {:error, _message} ->
-        refused(gettext("That position cannot be played: each side needs one king."))
+        refused(
+          gettext(
+            "That position cannot be played with White to move: each side needs one king, and Black's must not be in check."
+          )
+        )
     end
   end
 
@@ -704,7 +709,7 @@ defmodule AlnaslWeb.PhoneActions do
 
     with :ok <- allowed(scope, BoardsLive, "link_in_order", %{}, %{}),
          %{} <- tournament || {:error, :not_found} do
-      Tables.number_in_order(tournament.round, first, Halls.filter_id(scope))
+      Tables.number_in_order(tournament.round, first, Halls.filter_id(scope), tournament.id)
       ok()
     end
   end
@@ -752,15 +757,15 @@ defmodule AlnaslWeb.PhoneActions do
           end
 
         "undo" ->
-          Finder.undo()
+          Finder.undo(Halls.filter_id(scope))
           ok()
 
         "skip" ->
-          Finder.skip()
+          Finder.skip(Halls.filter_id(scope))
           ok()
 
         "stop" ->
-          Finder.stop()
+          Finder.stop(Halls.filter_id(scope))
           ok()
       end
     end

@@ -293,9 +293,7 @@ the rest of the game.
   "Square b8 seems dead" beside the game's state and on the Round tile,
   and the log says what that means. Not an alarm per move: the warning
   stays, the game goes on, and the board is looked at after the game.
-- **Not covered.** A square that reads a piece where the game never had
-  one (a phantom, rather than a piece that stayed) is an unexplained board
-  until somebody looks. The reconstruction (rule 5) does not search
+- **Not covered.** The reconstruction (rule 5) does not search
   through dead squares: several moves at once across one is the alarm.
   And a repetition across a square that reads empty can read as the
   earlier position it repeats: in one bench game (a perpetual check with
@@ -350,6 +348,55 @@ piece arriving on it, which nothing here can tell from a pocket. The two
 silent games are the repetition above, before and after alike. In the
 benign mix the clock misses presses, so moves onto the dead square stand
 on the hold and come out red - 21 of them right, 14 not.
+
+### A piece that cannot be there
+
+The other way round: a square reads a piece where the game never had one. A
+club's old board, 2026-12-24: after 4. d3 a white pawn came to stand on g3,
+the ninth, and went away three minutes later. No move explains that board
+nor any after it, so the game ended at 4. d3 and was thirteen moves on when
+the board was itself again. The readings are a test
+(`test/fixtures/ghost_pawn_g3.txt`): 39 half-moves, all of them followed now.
+
+- **Found out.** The piece *came from nowhere* (it appeared on an empty
+  square while the rest of the board was the game, a piece of the other side
+  in the air, or one move on), it *cannot be* (more pawns or kings than the
+  game began with, or more other pieces than its missing pawns can have
+  become), and it *is no move*: the side to move has no such piece that goes
+  there and it has stood `unseen_hold_ms`, or without it the board is
+  exactly one legal move on.
+- **Then.** Its square reads empty (`exorcised/2`) for as long as the board
+  says that piece there, two such squares at most. Anything else that lands
+  there is read; when it leaves, the phantom is known by sight
+  (`haunted`, `back?/3`).
+- **Or a stuck square.** On its own side's turn, where that side could have
+  gone, it reads exactly like a stuck square, and is taken for one. When the
+  same side then moves again, that was no move: it is taken back and the
+  piece is a phantom (`not_stuck/1`).
+- **A real one on top.** A pawn that really goes to g3 cannot be told from
+  the phantom; one gone from g2 is in a hand as likely as not. The clock
+  pressed, or the answer on the board, makes it the move.
+- **Said once.** `{:phantoms, pieces}` as the list changes: "Ghost pawn on
+  g3, check this board".
+- **Not covered, on purpose.** A piece that *can* be there - a pawn when one
+  was captured, a queen when a pawn is gone - is never left out by itself:
+  it may be the game that is wrong. That stays the alarm, by name
+  (`{:extra, _}`), unless that square was caught at it before.
+
+The simulator has the fault (`phantom: {ply, plies}`, a ninth pawn), and the
+bench three suites, three passes of 69 games. Before is `phantoms: false`.
+No other suite loses a game to it. In 6,348 games without the fault a real
+piece was called a phantom in one, a bullet game that had already lost its
+way.
+
+| suite | | exact | rec ok | rec WRONG | guess ok | guess WRONG | alarm | silent |
+|---|---|---|---|---|---|---|---|---|
+| a pawn that is not there, plies 8 to 28 | before | 19 | 5 | 0 | 12 | 6 | 153 | 7 |
+| | after | 207 | 0 | 0 | 0 | 0 | 0 | 0 |
+| no clock | before | 19 | 5 | 1 | 13 | 8 | 147 | 14 |
+| | after | 193 | 10 | 0 | 4 | 0 | 0 | 0 |
+| + benign 5% | before | 20 | 3 | 0 | 10 | 4 | 157 | 8 |
+| | after | 203 | 1 | 0 | 1 | 0 | 0 | 0 |
 
 ### A promotion taken at once
 

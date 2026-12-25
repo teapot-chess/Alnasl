@@ -18,9 +18,19 @@ defmodule Alnasl.FairPlay.Retention do
   for a game that never was finished - the last time it changed
   (`updated_at`). A game still being played therefore keeps the tournament
   young, and one abandoned months ago does not keep it alive for ever.
-  A tournament with no games at all (they were deleted) has no last round,
-  and its fair-play rows are deleted at once: there is nothing left they
-  could be about. So are analysis rows whose game is gone.
+
+  The last round **so far** is not the last round. While the pairing program
+  says there are rounds to come (`going_on?/1`), nothing is deleted, however
+  long the pause: a club plays once in five weeks. A tournament that is never
+  finished there does not live for ever: after
+  `Alnasl.FairPlay.max_keep_days/0` days without a game it goes all the same.
+
+  A tournament with no games at all has no last round. What its owner put
+  there - an uploaded PGN, a share of the report given before round 1 -
+  counts from the moment it was put there, and a share that still runs is
+  left alone. With neither (its games were deleted) its fair-play rows are
+  deleted at once: there is nothing left they could be about. So are analysis
+  rows whose game is gone.
 
   Reports are computed from the rows, so deleting the rows deletes the
   reports. The job runs once a day (the first time a minute after start);
@@ -49,7 +59,7 @@ defmodule Alnasl.FairPlay.Retention do
 
   import Ecto.Query
 
-  alias Alnasl.Repo
+  alias Alnasl.{FairPlay, Repo, Tournaments}
   alias Alnasl.FairPlay.{Grant, Keep, Move, Snapshot, Upload, UploadMove, Uploads, View}
   alias Alnasl.Games.Game
 
@@ -78,6 +88,27 @@ defmodule Alnasl.FairPlay.Retention do
   end
 
   @doc """
+  Are there rounds still to come, as far as the pairing program says: it has
+  the tournament, not as finished, and the boards have not played its last
+  round yet? The hall's own tournament has nobody who says so: `false`.
+  """
+  def going_on?(tournament_id) do
+    case Tournaments.get(tournament_id) do
+      %{kind: "linked", gone: false, state: state} = tournament when state != "finished" ->
+        planned = Tournaments.info(tournament_id).planned_rounds
+        known = Enum.filter([planned, tournament.remote_round], &is_integer/1)
+
+        played =
+          Repo.one(from g in Game, where: g.tournament_id == ^tournament_id, select: max(g.round))
+
+        Enum.max(known, fn -> 0 end) > (played || 0)
+
+      _other ->
+        false
+    end
+  end
+
+  @doc """
   Deletes what has outlived its time, as of `now`. Returns
   `%{tournaments: n, uploads: n, moves: n, views: n}`: how many
   tournaments and uploads were cleared and how many rows went.
@@ -88,7 +119,7 @@ defmodule Alnasl.FairPlay.Retention do
           moves: integer(),
           views: integer()
         }
-  def purge(now \\ DateTime.utc_now(), days \\ Alnasl.FairPlay.retention_days()) do
+  def purge(now \\ DateTime.utc_now(), days \\ FairPlay.retention_days()) do
     # Analysis of games that are gone.
     {orphans, _} =
       Repo.delete_all(
@@ -177,23 +208,49 @@ defmodule Alnasl.FairPlay.Retention do
 
       true ->
         case last_round_end(tournament_id) do
-          nil -> true
-          ended -> DateTime.diff(now, ended, :second) > days * 86_400
+          nil ->
+            not shared?(tournament_id, now) and
+              older?(newest_put_there(tournament_id), now, days)
+
+          ended ->
+            older?(ended, now, days) and
+              (not going_on?(tournament_id) or older?(ended, now, FairPlay.max_keep_days()))
         end
     end
+  end
+
+  defp older?(nil, _now, _days), do: true
+  defp older?(at, now, days), do: DateTime.diff(now, at, :second) > days * 86_400
+
+  defp shared?(tournament_id, now) do
+    Repo.exists?(
+      from g in Grant,
+        where: g.tournament_id == ^tournament_id and is_nil(g.revoked_at) and g.expires_at > ^now
+    )
+  end
+
+  defp newest_put_there(tournament_id) do
+    [Upload, Grant]
+    |> Enum.map(fn schema ->
+      Repo.one(
+        from r in schema, where: r.tournament_id == ^tournament_id, select: max(r.inserted_at)
+      )
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.max(DateTime, fn -> nil end)
   end
 
   defp upload_expired?(%Upload{} = upload, now, days) do
     cond do
       upload.keep_until && DateTime.compare(upload.keep_until, now) == :gt -> false
-      true -> DateTime.diff(now, upload.inserted_at, :second) > days * 86_400
+      true -> older?(upload.inserted_at, now, days)
     end
   end
 
   # The hall's own audit lines and its ended grants of the whole hall, a
   # year after.
   defp hall_level(acc, now) do
-    cutoff = DateTime.add(now, -Alnasl.FairPlay.max_keep_days() * 86_400, :second)
+    cutoff = DateTime.add(now, -FairPlay.max_keep_days() * 86_400, :second)
 
     {views, _} =
       Repo.delete_all(

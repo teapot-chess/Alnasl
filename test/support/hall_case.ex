@@ -50,17 +50,23 @@ defmodule Alnasl.HallCase do
     Boards.subscribe()
 
     on_exit(fn ->
-      for {_, pid, _, _} <- DynamicSupervisor.which_children(Alnasl.BoardSupervisor) do
-        DynamicSupervisor.terminate_child(Alnasl.BoardSupervisor, pid)
-      end
-
-      for {_, pid, _, _} <- DynamicSupervisor.which_children(Arkab.BusSupervisor) do
-        DynamicSupervisor.terminate_child(Arkab.BusSupervisor, pid)
-      end
-
+      stop_boards()
       Alnasl.Recorder.flush()
       Application.delete_env(:alnasl, :req_options)
     end)
+
+    :ok
+  end
+
+  @doc """
+  Stops every board and every serial bus that runs. Neither knows of the test
+  that started it: left alone they play on into the next one.
+  """
+  def stop_boards do
+    for supervisor <- [Alnasl.BoardSupervisor, Arkab.BusSupervisor],
+        {_, pid, _, _} <- DynamicSupervisor.which_children(supervisor) do
+      DynamicSupervisor.terminate_child(supervisor, pid)
+    end
 
     :ok
   end

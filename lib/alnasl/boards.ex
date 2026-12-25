@@ -30,6 +30,9 @@ defmodule Alnasl.Boards do
   alias Alnasl.Boards.Board
 
   def subscribe, do: BoardServer.subscribe()
+  def unsubscribe, do: BoardServer.unsubscribe()
+  def subscribe(id), do: BoardServer.subscribe(id)
+  def unsubscribe(id), do: BoardServer.unsubscribe(id)
 
   # --- rows --------------------------------------------------------------------
 
@@ -227,14 +230,26 @@ defmodule Alnasl.Boards do
 
   defp call(id, message, default \\ {:error, :not_running}) do
     case BoardServer.whereis(id) do
-      nil -> default
-      pid -> GenServer.call(pid, message, 15_000)
+      nil ->
+        default
+
+      pid ->
+        wrapped =
+          case Log.current_actor() do
+            nil -> message
+            actor -> {:as, actor, message}
+          end
+
+        GenServer.call(pid, wrapped, 15_000)
     end
   catch
     :exit, _reason -> default
   end
 
-  defp notify(id), do: Phoenix.PubSub.broadcast(Alnasl.PubSub, "boards", {:board, id})
+  defp notify(id) do
+    Phoenix.PubSub.broadcast(Alnasl.PubSub, "boards", {:board, id})
+    Phoenix.PubSub.broadcast(Alnasl.PubSub, BoardServer.topic(id), {:board, id})
+  end
 
   # --- what the site shows -----------------------------------------------------
 
@@ -412,6 +427,14 @@ defmodule Alnasl.Boards do
 
   # --- linking -----------------------------------------------------------------
 
+  @doc "The board other than `board` that plays that board number of that round, or `nil`."
+  def occupant(%Board{id: id}, tournament_id, round, board_no) do
+    Enum.find(list(), fn other ->
+      other.id != id and other.tournament_id == tournament_id and
+        other.round == round and other.board_no == board_no
+    end)
+  end
+
   @doc """
   Links a board to board `board_no` of `round` of its tournament. A board
   that had that game lets go of it.
@@ -436,8 +459,32 @@ defmodule Alnasl.Boards do
       board_no: board_no
     })
 
-    update(board, %{round: round, board_no: board_no})
+    case update(board, %{round: round, board_no: board_no}) do
+      {:ok, linked} = ok ->
+        maybe_refresh_pairings(linked, round, board_no)
+        ok
+
+      error ->
+        error
+    end
   end
+
+  defp maybe_refresh_pairings(%Board{tournament_id: tid}, round, board_no)
+       when is_integer(tid) do
+    if Alnasl.Tournaments.board(tid, round, board_no) == nil do
+      with %{} = tournament <- Alnasl.Tournaments.get(tid),
+           %{} = link <- Alnasl.Tournaments.link_of(tournament),
+           true <- Alnasl.OpenPairings.polled?(link) do
+        Alnasl.OpenPairings.Poller.poll_link(link.id)
+      end
+    end
+
+    :ok
+  rescue
+    _error -> :ok
+  end
+
+  defp maybe_refresh_pairings(_board, _round, _board_no), do: :ok
 
   def unlink(%Board{} = board) do
     Log.add(:info, "board.unlinked", %{name: board.name}, %{
@@ -448,6 +495,96 @@ defmodule Alnasl.Boards do
 
     update(board, %{round: nil, board_no: nil})
   end
+
+  @doc """
+  Atomically replaces a broken physical board with a spare board without
+  losing any moves in the live game:
+
+  - Transfers `tournament_id`, `round`, `board_no`, `table_no`, `flipped`, and
+    `clock_turned` to `spare_id` and enables it.
+  - Clears `table_no`, `board_no`, `round` and sets `enabled: false` on `broken_id`.
+  - Stops the broken board's process and reloads/starts the spare board's process
+    so it seamlessly resumes tracking the existing game.
+  """
+  def replace_board(broken_id, spare_id, actor \\ nil)
+
+  def replace_board(id, id, _actor), do: {:error, :same_board}
+
+  def replace_board(broken_id, spare_id, actor)
+      when is_integer(broken_id) and is_integer(spare_id) do
+    result =
+      Repo.transaction(
+        fn ->
+          with %Board{} = broken <- Repo.get(Board, broken_id) || {:error, :not_found},
+               %Board{} = spare <- Repo.get(Board, spare_id) || {:error, :not_found} do
+            transfer = %{
+              tournament_id: broken.tournament_id,
+              round: broken.round,
+              board_no: broken.board_no,
+              table_no: broken.table_no,
+              flipped: broken.flipped,
+              clock_turned: broken.clock_turned,
+              enabled: true
+            }
+
+            updated_broken =
+              broken
+              |> Ecto.Changeset.change(%{
+                table_no: nil,
+                board_no: nil,
+                round: nil,
+                enabled: false
+              })
+              |> Repo.update!()
+
+            updated_spare =
+              spare
+              |> Ecto.Changeset.change(transfer)
+              |> Repo.update!()
+
+            %{
+              broken: updated_broken,
+              spare: updated_spare,
+              round: broken.round,
+              board_no: broken.board_no,
+              tournament_id: broken.tournament_id
+            }
+          else
+            {:error, reason} -> Repo.rollback(reason)
+          end
+        end,
+        mode: :immediate
+      )
+
+    case result do
+      {:ok, %{broken: broken, spare: spare, round: round, board_no: board_no} = moved} ->
+        stop(broken)
+
+        if running?(spare.id) do
+          call(spare.id, {:reload, spare})
+        else
+          start(spare)
+        end
+
+        Log.add(
+          :info,
+          "board.replaced",
+          %{from: broken.name, to: spare.name},
+          %{board_id: spare.id, round: round, board_no: board_no},
+          actor
+        )
+
+        notify(broken.id)
+        notify(spare.id)
+        if moved.tournament_id, do: Tournaments.notify(moved.tournament_id)
+        {:ok, %{broken: broken, spare: spare}}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  def replace_board(_broken_id, _spare_id, _actor), do: {:error, :invalid}
 
   @doc """
   Links the boards, in the order they are listed, to boards `first`,
@@ -510,7 +647,20 @@ defmodule Alnasl.Boards do
 
   # --- the repair tools --------------------------------------------------------
 
-  def undo(id), do: call(id, {:repair, :undo, nil})
+  @doc """
+  Takes the last move back. `plies` is how many moves the game had when that
+  was decided: with another number by now - somebody else took it back
+  already, or a move was played - nothing is done, `{:error, :moved_on}`.
+  """
+  def undo(id, plies \\ nil), do: call(id, {:repair, :undo, plies})
+
+  @doc """
+  Takes plies `from` to `to` back, which have to be the last of the game:
+  `:ok`, or `{:error, :moved_on}` and nothing done when they are not (any more).
+  """
+  def take_back(id, from, to) when is_integer(from) and is_integer(to) and from <= to,
+    do: call(id, {:repair, :take_back, {from, to}})
+
   def append(id, sans), do: call(id, {:repair, :append, sans})
   def edit(id, number, san), do: call(id, {:repair, :edit, {number, san}})
   def set_fen(id, fen), do: call(id, {:repair, :set_fen, fen})
@@ -707,7 +857,11 @@ defmodule Alnasl.Boards do
   end
 
   @doc "Sets the result of the game on a board. The arbiter's word."
-  def set_result(id, result, by \\ "arbiter"), do: call(id, {:repair, :result, {result, by}})
+  def set_result(id, result, by \\ "arbiter", actor \\ nil) do
+    if actor,
+      do: Log.with_actor(actor, fn -> call(id, {:repair, :result, {result, by}}) end),
+      else: call(id, {:repair, :result, {result, by}})
+  end
 
   # --- games without a board ---------------------------------------------------
 
@@ -716,24 +870,27 @@ defmodule Alnasl.Boards do
   a PGN, or whose board is switched off).
   """
   def set_game_result(round, board_no, result),
-    do: set_game_result(Tournaments.default_id(), round, board_no, result)
+    do: set_game_result(Tournaments.default_id(), round, board_no, result, nil)
 
-  def set_game_result(tournament_id, round, board_no, result) do
+  def set_game_result(tournament_id, round, board_no, result, actor \\ nil) do
     case linked_running(tournament_id, round, board_no) do
       nil ->
         with %{} = game <- Games.current(tournament_id, round, board_no),
              true <- (game.official == nil or result == game.result) || {:error, :official} do
-          Log.add(:info, "result.set", %{result: result, by: "arbiter"}, %{
-            round: round,
-            board_no: board_no
-          })
+          Log.add(
+            :info,
+            "result.set",
+            %{result: result, by: "arbiter"},
+            %{round: round, board_no: board_no},
+            actor
+          )
 
           game |> Games.finish(result) |> Outbox.enqueue(nil, false)
           :ok
         end
 
       board ->
-        set_result(board.id, result)
+        set_result(board.id, result, "arbiter", actor)
     end
   end
 
@@ -843,7 +1000,8 @@ defmodule Alnasl.Boards do
   @doc """
   Attaches a game from a PGN to board `board_no` of `round` - a game that was
   played but not captured. It replaces what the box and the server hold for
-  that board. A connected board linked to it lets go.
+  that board. A connected board linked to it lets go. A result that came from
+  the pairing program stays: compare the stored game's with the PGN's.
   """
   def attach_pgn(round, board_no, %{moves: _} = pgn_game),
     do: attach_pgn(Tournaments.default_id(), round, board_no, pgn_game)
@@ -879,10 +1037,12 @@ defmodule Alnasl.Boards do
       |> Games.pause(false)
       |> Games.attach(moves, result, pgn_game[:start_fen], pgn_game[:clocks] || [])
 
-    Log.add(:info, "pgn.attached", %{moves: length(moves), result: result, by: "arbiter"}, %{
-      round: round,
-      board_no: board_no
-    })
+    Log.add(
+      :info,
+      "pgn.attached",
+      %{moves: length(moves), result: game.result, by: "arbiter"},
+      %{round: round, board_no: board_no}
+    )
 
     {:ok, Outbox.enqueue(game, nil, true)}
   end

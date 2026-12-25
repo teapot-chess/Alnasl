@@ -55,6 +55,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         else: nil
 
     dead_set = MapSet.new(frame.dead)
+    phantom_set = MapSet.new(frame.phantoms, &elem(&1, 0))
     confused_map = Map.new(frame.confused, fn {sq, piece, read} -> {sq, {piece, read}} end)
 
     unseen_set =
@@ -108,6 +109,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         frame.certain,
         diff_set,
         dead_set,
+        phantom_set,
         confused_map,
         unseen_set,
         missing_set,
@@ -334,9 +336,11 @@ defmodule AlnaslWeb.BoardDebugComponents do
           </div>
           <dl class="debug-kv">
             <div>
-              <dt>{gettext("Dead / confused")}</dt>
+              <dt>{gettext("Dead / ghost / confused")}</dt>
               <dd class="mono">
-                {fmt_squares(@frame.dead)} / {length(@frame.confused)}
+                {fmt_squares(@frame.dead)} / {fmt_squares(Enum.map(@frame.phantoms, &elem(&1, 0)))} / {length(
+                  @frame.confused
+                )}
               </dd>
             </div>
             <div>
@@ -548,6 +552,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
                     cell.dark? && "sm-dark",
                     cell.diff? && "sm-diff",
                     cell.dead? && "sm-dead",
+                    cell.phantom? && "sm-dead",
                     cell.confused != nil && "sm-confused",
                     cell.unseen? && "sm-unseen",
                     cell.missing? && "sm-missing",
@@ -573,7 +578,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
 
             <div class="sensor-legend">
               <span class="sm-leg"><i class="sm-sw sm-sw-diff"></i>{gettext("Raw≠cert")}</span>
-              <span class="sm-leg"><i class="sm-sw sm-sw-dead"></i>{gettext("Dead")}</span>
+              <span class="sm-leg"><i class="sm-sw sm-sw-dead"></i>{gettext("Dead / ghost")}</span>
               <span class="sm-leg"><i class="sm-sw sm-sw-confused"></i>{gettext("Confused")}</span>
               <span class="sm-leg"><i class="sm-sw sm-sw-unseen"></i>{gettext("Unseen")}</span>
               <span class="sm-leg"><i class="sm-sw sm-sw-last"></i>{gettext("Last")}</span>
@@ -792,6 +797,8 @@ defmodule AlnaslWeb.BoardDebugComponents do
           phx-hook=".DebugFocus"
           data-ply={debug_ply(@view, @at)}
           data-looking={to_string(@at != nil)}
+          data-search={@debug_search}
+          data-filter={"#{@debug_cat} #{@debug_level}"}
         >
           <li id="debug-log-empty" class="only-empty empty">
             <span>{gettext("Nothing yet. Lift a piece.")}</span>
@@ -813,6 +820,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
           >
             <time datetime={DateTime.to_iso8601(entry.at)}>{Words.time(entry.at)}</time>
             <span class="where">{BoardLogWords.cat(entry.cat)}</span>
+            <span class="move">{BoardLogWords.move(entry)}</span>
             <span class="what">{BoardLogWords.text(entry)}</span>
             <details :if={entry.tech} class="debug-tech" open={@debug_expand_tech}>
               <summary>{gettext("Technical detail")}</summary>
@@ -825,13 +833,30 @@ defmodule AlnaslWeb.BoardDebugComponents do
           const typing = (el) =>
             el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName || ""))
 
+          // Where the list stands is held through every change of it: a line
+          // that comes in on top, and the search or a filter that takes lines
+          // away or gives them back. `held` is a line in sight and how far
+          // under the top it stands, noted at each scroll and after each
+          // change, since by the time a change is heard of the lines moved.
+          const FILTERS = ["data-search", "data-filter"]
+
           export default {
             mounted() {
               this.shown = null
               this.picked = null
+              this.held = null
               this.mark()
-              this.watch = new MutationObserver(() => this.mark())
-              this.watch.observe(this.el, {childList: true, attributes: true, attributeFilter: ["data-ply"]})
+              this.watch = new MutationObserver((changes) => {
+                this.keep(changes.map(c => c.attributeName).filter(name => FILTERS.includes(name)))
+                this.mark()
+                this.hold()
+              })
+              this.watch.observe(this.el, {
+                childList: true, attributes: true, attributeFilter: ["data-ply", ...FILTERS]
+              })
+              this.onScroll = () => this.hold()
+              this.el.addEventListener("scroll", this.onScroll, {passive: true})
+              this.hold()
               this.onKey = (event) => {
                 if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
                 if (typing(event.target) || this.el.offsetParent === null) return
@@ -859,6 +884,39 @@ defmodule AlnaslWeb.BoardDebugComponents do
               this.watch && this.watch.disconnect()
               window.removeEventListener("keydown", this.onKey)
             },
+            // The picked line when it is in sight, else the first that is.
+            hold() {
+              const box = this.el.getBoundingClientRect()
+              if (box.height === 0) return
+              const inSight = (li) => {
+                const at = li.getBoundingClientRect()
+                return at.bottom > box.top + 1 && at.top < box.bottom - 1
+              }
+              const picked = this.picked && document.getElementById(this.picked)
+              const li = picked && inSight(picked) ? picked : this.lines().find(inSight)
+              if (!li) { this.held = null; return }
+              const id = parseInt(li.dataset.entryId, 10)
+              let top = li.getBoundingClientRect().top - box.top
+              // The browser scrolls in whole pixels: what that is off by is
+              // not to add up, line after line.
+              if (this.held && this.held.id === id && Math.abs(this.held.top - top) < 1.5) top = this.held.top
+              this.held = {id, top, newest: this.el.scrollTop < 4}
+            },
+            // At the newest line it stays there, so a list nobody scrolled
+            // goes on following the board. Only a search let go of keeps the
+            // line it found there too.
+            keep(changed) {
+              const held = this.held
+              if (!held || this.el.offsetParent === null) return
+              const found = changed.includes("data-search")
+              if (held.newest && !found && !this.picked) { this.el.scrollTop = 0; return }
+              const lines = this.lines()
+              // Newest first: the line itself, or the next older one.
+              const li = lines.find(li => parseInt(li.dataset.entryId, 10) <= held.id) || lines[lines.length - 1]
+              if (!li) return
+              const at = li.getBoundingClientRect().top - this.el.getBoundingClientRect().top
+              this.el.scrollTop += at - held.top
+            },
             lines() {
               return Array.from(this.el.querySelectorAll("li.debug-line"))
                 .filter(li => li.offsetParent !== null)
@@ -871,6 +929,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
                 return
               }
               this.reveal(li)
+              this.hold()
               if (li.dataset.entryId) this.pushEvent("debug_pick_event", {id: li.dataset.entryId})
               if (li.dataset.to) this.pushEvent("goto", {ply: li.dataset.to, review: "false"})
             },
@@ -925,7 +984,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
                     const part = sel => (li.querySelector(sel) || {}).textContent || ""
                     const tech = part(".debug-tech pre")
                     const mark = li.classList.contains("current") ? "> " : ""
-                    return mark + [part("time"), part(".where"), part(".what")].map(s => s.trim()).join("  ") +
+                    return mark + [part("time"), part(".where"), part(".move"), part(".what")].map(s => s.trim()).join("  ") +
                       (tech ? "\n    " + tech.trim().replace(/\n/g, "\n    ") : "")
                   })
                   .join("\n")
@@ -1064,6 +1123,10 @@ defmodule AlnaslWeb.BoardDebugComponents do
         certain: view.certain,
         diff_squares: Enum.map(view.diff || [], &Chess.name/1),
         dead: Enum.map(snap[:dead] || [], &Chess.name/1),
+        phantoms:
+          Enum.map(snap[:phantoms] || [], fn {sq, piece} ->
+            %{square: Chess.name(sq), piece: inspect(piece)}
+          end),
         confused:
           Enum.map(snap[:confused] || [], fn {sq, piece, read} ->
             %{square: Chess.name(sq), expected: inspect(piece), read: inspect(read)}
@@ -1116,6 +1179,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
             cat: e.cat,
             level: e.level,
             kind: e.kind,
+            move: BoardLogWords.move(e),
             tech: e.tech
           }
         end)
@@ -1129,6 +1193,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
          certain,
          diff_set,
          dead_set,
+         phantom_set,
          confused_map,
          unseen_set,
          missing_set,
@@ -1147,6 +1212,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
       c = Enum.at(cert_chars, sq)
       diff? = MapSet.member?(diff_set, sq)
       dead? = MapSet.member?(dead_set, sq)
+      phantom? = MapSet.member?(phantom_set, sq)
       confused = Map.get(confused_map, sq)
       unseen? = MapSet.member?(unseen_set, sq)
       missing? = MapSet.member?(missing_set, sq)
@@ -1155,6 +1221,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
       tag =
         cond do
           dead? -> "DEAD"
+          phantom? -> "GHST"
           confused != nil -> "CONF"
           unseen? -> "UNSN"
           missing? -> "MISS"
@@ -1166,6 +1233,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         [
           "#{name}: raw=#{r || "none"}, certain=#{c}",
           if(dead?, do: "dead sensor"),
+          if(phantom?, do: "ghost piece, ignored"),
           if(confused, do: "confused (#{inspect(confused)})"),
           if(unseen?, do: "unseen piece"),
           if(missing?, do: "missing from start"),
@@ -1183,6 +1251,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         empty?: (r || c) == "." and not diff?,
         diff?: diff?,
         dead?: dead?,
+        phantom?: phantom?,
         confused: confused,
         unseen?: unseen?,
         missing?: missing?,
@@ -1217,6 +1286,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         diff: diff,
         last_move: es[:last_move],
         dead: es[:dead] || [],
+        phantoms: es[:phantoms] || [],
         confused: es[:confused] || [],
         unseen: es[:unseen] || [],
         missing: es[:missing] || [],
@@ -1246,6 +1316,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         diff: [],
         last_move: nil,
         dead: [],
+        phantoms: [],
         confused: [],
         unseen: [],
         missing: [],
@@ -1295,6 +1366,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
         diff: [],
         last_move: last_move,
         dead: [],
+        phantoms: [],
         confused: [],
         unseen: [],
         missing: [],
@@ -1328,6 +1400,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
       diff: view.diff || [],
       last_move: snap[:last_move],
       dead: snap[:dead] || [],
+      phantoms: snap[:phantoms] || [],
       confused: snap[:confused] || [],
       unseen: snap[:unseen] || [],
       missing: snap[:missing] || [],
@@ -1378,6 +1451,7 @@ defmodule AlnaslWeb.BoardDebugComponents do
   defp anomaly_count(frame) do
     length(frame.diff || []) +
       length(frame.dead || []) +
+      length(frame.phantoms || []) +
       length(frame.confused || []) +
       length(frame.unseen || []) +
       length(frame.missing || []) +

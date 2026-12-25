@@ -23,6 +23,12 @@ defmodule Alnasl.OpenPairings.Duplicates do
      once the document is in, it shares a game id with the other row's
      (`same_games?/2`): game ids are random and live as long as a pairing.
 
+  A row without a code at all - a box that took over a hall has those
+  (`Alnasl.Takeover.Restore`) - has no address to compare. It is the same
+  tournament when its hall is the code's, the id is the same, and so is the
+  version or the name; or, once the document is in, a game id. The code is
+  then that row's, with its boards and its games.
+
   The second rule is for a desktop copy reached at `127.0.0.1` and at its
   address on the hall's network. It is not trusted across halls: a listing
   is whatever its server says, so two listings of different servers name the
@@ -94,14 +100,24 @@ defmodule Alnasl.OpenPairings.Duplicates do
     else
       Enum.find(others(link), fn t ->
         t.remote_id == id and
-          (same_server?(root(t), link.root) or
-             (same_hall?(link, t) and not t.gone and is_binary(entry["version"]) and
-                entry["version"] in [t.listed_version, t.version]))
+          if t.link_id == nil,
+            do: same_hall?(link, t) and (same_version?(t, entry) or same_name?(t, entry)),
+            else:
+              same_server?(root(t), link.root) or
+                (same_hall?(link, t) and not t.gone and same_version?(t, entry))
       end)
     end
   end
 
   def holder(_link, _entry), do: nil
+
+  defp same_version?(t, %{"version" => version}) when is_binary(version),
+    do: version in [t.listed_version, t.version]
+
+  defp same_version?(_t, _entry), do: false
+
+  defp same_name?(t, %{"name" => name}) when is_binary(name) and name != "", do: t.name == name
+  defp same_name?(_t, _entry), do: false
 
   # Two codes of one server are one tournament's doors; two codes of different
   # servers only when the same hall holds both.
@@ -109,6 +125,9 @@ defmodule Alnasl.OpenPairings.Duplicates do
 
   defp trusted?(%Link{} = link, %Tournament{} = t),
     do: same_server?(root(t), link.root) or same_hall?(link, t)
+
+  defp same_hall?(%Link{} = link, %Tournament{link_id: nil} = t),
+    do: Alnasl.Halls.of(t) == Alnasl.Halls.of(link)
 
   defp same_hall?(%Link{} = link, %Tournament{} = t) do
     case Tournaments.link_of(t) do
@@ -119,7 +138,7 @@ defmodule Alnasl.OpenPairings.Duplicates do
 
   defp others(%Link{id: id}) do
     Tournament
-    |> where([t], t.kind == "linked" and t.link_id != ^id)
+    |> where([t], t.kind == "linked" and (is_nil(t.link_id) or t.link_id != ^id))
     |> order_by([t], t.id)
     |> Repo.all()
   end
@@ -169,6 +188,11 @@ defmodule Alnasl.OpenPairings.Duplicates do
       twin == nil ->
         {:apply, tournament}
 
+      # It had no code: the one this document came through is its code now.
+      twin.link_id == nil and twin.id < tournament.id ->
+        merge(tournament, twin)
+        {:apply, Tournaments.get!(twin.id)}
+
       twin.id < tournament.id ->
         merge(tournament, twin)
         :merged
@@ -183,7 +207,10 @@ defmodule Alnasl.OpenPairings.Duplicates do
 
   defp others_than(%Tournament{id: id, link_id: link_id}) do
     Tournament
-    |> where([t], t.kind == "linked" and t.id != ^id and t.link_id != ^link_id)
+    |> where(
+      [t],
+      t.kind == "linked" and t.id != ^id and (is_nil(t.link_id) or t.link_id != ^link_id)
+    )
     |> order_by([t], t.id)
     |> Repo.all()
   end
@@ -383,7 +410,8 @@ defmodule Alnasl.OpenPairings.Duplicates do
   what waits for each destination) and its outbox. A table range, a Lichess
   round, a results page the first row lacks are taken over. The code
   `later` was reached through writes the tournament down as reached
-  elsewhere, so it does not make the row again.
+  elsewhere, so it does not make the row again; when `first` has no code,
+  it is the code of `first` from now on.
   """
   def merge(%Tournament{} = later, %Tournament{} = first) do
     {boards, games, shifted} =
@@ -400,11 +428,18 @@ defmodule Alnasl.OpenPairings.Duplicates do
             do: b |> Ecto.Changeset.change(%{tournament_id: first.id}) |> Repo.update!()
 
         first = Repo.get!(Tournament, first.id)
+
+        # One code has a tournament once: `later` lets go before `first` has it.
+        if first.link_id == nil,
+          do:
+            Repo.update_all(from(t in Tournament, where: t.id == ^later.id), set: [link_id: nil])
+
         first |> Ecto.Changeset.change(taken_over(first, later)) |> Repo.update!()
         # The halls and tables it is played on go with it.
         {:ok, shifted} = Alnasl.Placements.merge(later, first)
 
-        with %Link{} = link <- Repo.get(Link, later.link_id),
+        with true <- first.link_id != nil and later.link_id != nil,
+             %Link{} = link <- Repo.get(Link, later.link_id),
              do: add_note(link, later.remote_id, first, later.name)
 
         Repo.delete!(later)
@@ -478,11 +513,15 @@ defmodule Alnasl.OpenPairings.Duplicates do
 
   defp taken_over(first, later) do
     [
+      if(first.link_id == nil and later.link_id != nil,
+        do: %{link_id: later.link_id, version: nil, gone: later.gone}
+      ),
       if(first.lichess_round_id in [nil, ""] and later.lichess_round_id not in [nil, ""],
         do: %{
           lichess_round_id: later.lichess_round_id,
           lichess_token: later.lichess_token,
-          lichess_round: later.lichess_round
+          lichess_round: later.lichess_round,
+          lichess_off: later.lichess_off
         }
       ),
       if(first.document == nil and later.document != nil,

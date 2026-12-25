@@ -112,7 +112,7 @@ Partijen die zonder de borden gespeeld zijn, of een heel toernooi van elders, ku
 
 1. Kies het `.pgn`-bestand (gewone tekst, hoogstens 10 MB en 2.000 partijen; pak een gezipt bestand eerst uit).
 2. Kies het toernooi waar het bij hoort, of **Geen** voor een eigen rapport. Hoort het bij een toernooi, dan worden de spelers gekoppeld aan die van het toernooi (op FIDE-ID, dan op naam, in welke volgorde die ook geschreven is) en tellen de partijen mee in het rapport van het toernooi.
-3. Geef het een naam als de toernooinaam in het bestand niet volstaat, en druk op **Uploaden en analyseren**.
+3. Geef het een naam als de toernooinaam in het bestand niet volstaat, en druk op **Uploaden en analyseren**. Elke partij wordt eerst nagespeeld, wat bij een groot bestand een minuut of langer duurt; de pagina telt mee. Blijf erop tot het klaar is.
 
 De ratings komen uit de tags `WhiteElo` en `BlackElo`. Een speler zonder rating krijgt geen score, en de upload zegt dat; Alnasl raadt nooit een rating. Klokken (`[%clk]`) worden gebruikt als het bestand ze heeft. De ronde komt uit de tag `Round` ("5" of "5.12" voor ronde 5, bord 12).
 
@@ -159,9 +159,11 @@ Een eigenaar die niet de hoofdarbiter van het toernooi is, geeft de zaak aan die
 
 De analyse van een toernooi, en de lijst van wie de rapporten opende, worden verwijderd **30 dagen na de laatste ronde van het toernooi** (de laatste keer dat een partij ervan beëindigd of gewijzigd werd). Eén keer per dag ruimt een taak ze op. De beheerder van de installatie kan het aantal dagen veranderen (`ALNASL_FAIR_PLAY_RETENTION_DAYS`).
 
+Voor een toernooi uit OpenPairings is de laatste ronde de laatste ronde daar. Zolang er nog rondes komen, wordt er niets verwijderd, hoe lang de pauze ertussen ook is; een toernooi dat nooit afgesloten wordt, gaat een jaar na zijn laatste partij weg. Voor het eigen toernooi van de zaal zegt niemand hoeveel rondes er zijn: daar tellen de 30 dagen vanaf de laatste partij tot nu toe.
+
 Een zaak die naar de FIDE Fair Play Commission gaat, heeft de gegevens misschien langer nodig. Geef op het rapport van het toernooi, onder **Hoe lang dit bewaard blijft**, een aantal dagen na de laatste ronde, **hoogstens 365**, en **een reden**. De reden wordt ermee bewaard. Als die datum voorbij is, gaat alles weg.
 
-Een geüploade PGN die bij een toernooi hoort, blijft even lang bewaard als het toernooi. Eén op zichzelf telt zijn 30 dagen vanaf het uploaden, en kan op dezelfde manier langer bewaard worden. Een gedeeld rapport verdwijnt met het rapport. Wat met de hele zaal gedeeld werd, en wat daarover in het eigen overzicht van de zaal staat, wordt een jaar na het einde verwijderd.
+Een geüploade PGN die bij een toernooi hoort, blijft even lang bewaard als het toernooi; voor een toernooi zonder partijen op de borden is dat 30 dagen na de laatste upload of het laatste delen. Eén op zichzelf telt zijn 30 dagen vanaf het uploaden, en kan op dezelfde manier langer bewaard worden. Een gedeeld rapport verdwijnt met het rapport. Wat met de hele zaal gedeeld werd, en wat daarover in het eigen overzicht van de zaal staat, wordt een jaar na het einde verwijderd.
 
 Fair play uitzetten stopt de analyse van nieuwe zetten. Wat er al is, wordt niet verwijderd; dat doet de bewaartermijn.
 

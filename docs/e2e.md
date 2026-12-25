@@ -7,7 +7,8 @@ first to the last across the pages it lives on, Back, Skip, and starting it
 again from the account menu; and the small-screen layout (`compact_test.exs`)
 at 800x480, 1024x600 and 720x720: nothing wider than the screen, the tour
 under the top bar and on the screen at every stop, and a game's board, clocks
-and moves in view at once. What the tour *contains* per role is
+and moves in view at once; and the board debug log keeping its place when its
+search is cleared (`debug_search_test.exs`). What the tour *contains* per role is
 `test/alnasl_web/live/tour_test.exs`; this is whether a person can walk it.
 
 They use [phoenix_test_playwright](https://hexdocs.pm/phoenix_test_playwright):
@@ -52,4 +53,4 @@ the `e2e-traces` artifact (`npx playwright show-trace <file>`).
 LiveViews the browser starts, which only works alone. Wait for `body
 .phx-connected` before the first click on a LiveView. What the server is told
 by a hook (`pushEvent`) lands a moment after the click; poll for it rather
-than asserting at once.
+than asserting at once. Boards a test starts are stopped when it ends.

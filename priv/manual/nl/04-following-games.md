@@ -69,7 +69,7 @@ Spelers die hun partij na afloop naspelen, nemen de stukken terug en proberen an
 
 ### Een uitslag ingevoerd in OpenPairings {#official-result}
 
-Zodra de arbiter de uitslag van een paring invoert in OpenPairings, wordt de partij van die paring ermee afgesloten op de box: het bord wordt er niet meer voor gelezen, zodat een partij die nagespeeld wordt of stukken die opgeruimd worden niets veranderen, en de waarschuwingen van het bord erover stoppen. De pagina toont de uitslag uit OpenPairings in plaats van wat het bord ervan dacht, en ze kan op de box niet gewijzigd worden. Een forfait sluit de partij af zoals ze staat, zonder eigen zetten; een uitgestelde partij wordt niet afgesloten. Alleen de uitslag van die paring doet het: een uitslag op een ander bord of in een andere ronde, of voor een paring die onder de partij veranderde, niet. Kwam de uitslag binnen terwijl er nog zetten gespeeld werden, dan zegt het logboek dat, in het oranje: kijk na of het het juiste bord is. Haal de uitslag weg in OpenPairings en de partij is weer open zoals ze was; er wordt niets toegevoegd tot er voor een zet gedrukt wordt.
+Zodra de arbiter de uitslag van een paring invoert in OpenPairings, wordt de partij van die paring ermee afgesloten op de box: het bord wordt er niet meer voor gelezen, zodat een partij die nagespeeld wordt of stukken die opgeruimd worden niets veranderen, en de waarschuwingen van het bord erover stoppen. De pagina toont de uitslag uit OpenPairings in plaats van wat het bord ervan dacht, en ze kan op de box niet gewijzigd worden. Een forfait sluit de partij af zoals ze staat, zonder eigen zetten; een uitgestelde partij wordt niet afgesloten. Alleen de uitslag van die paring doet het: een uitslag op een ander bord of in een andere ronde, of voor een paring die onder de partij veranderde, niet. Kwam de uitslag binnen terwijl er nog zetten gespeeld werden, dan zegt het logboek dat, in het oranje: kijk na of het het juiste bord is. Een PGN die daarna aan de partij gekoppeld wordt, brengt zijn zetten mee, niet zijn uitslag; de pagina zegt het als die twee verschillen. Haal de uitslag weg in OpenPairings en de partij is weer open zoals ze was; er wordt niets toegevoegd tot er voor een zet gedrukt wordt.
 
 ## Een partij die de klok start {#clock-starts}
 
@@ -115,6 +115,16 @@ De arbiter antwoordt op de pagina van het bord, na een vraag:
 
 "Start vanuit deze stelling" vóór de eerste zet blijft de manier om bewust een handicappartij te beginnen.
 
+## Een spookstuk {#ghost-piece}
+
+Sommige borden, vooral oude, lezen af en toe een stuk op een veld waar niets staat. Kan dat stuk er niet staan, bijvoorbeeld omdat die kant dan meer pionnen heeft dan bij het begin, dan laat Alnasl het veld weg en volgt het de partij zonder dat stuk. De pagina van het bord, de tegel in Live en de telefoon tonen "Spookstuk op g3 (pion), kijk dit bord na" zolang het bord het leest.
+
+- Het spook verdwijnt: het veld wordt weer gelezen en de waarschuwing verdwijnt.
+- Een echt stuk komt op het veld: het wordt gelezen als zichzelf. Een stuk van precies dezelfde soort ziet er net zo uit als het spook, dus die zet telt als de klok ingedrukt wordt of als het antwoord gespeeld is.
+- Drie spoken tegelijk worden niet gevolgd: dat bord heeft iemand nodig.
+
+Een stuk te veel dat er wél *kan* staan is iets anders: een geslagen pion die terug op het bord gezet is, een tweede dame terwijl er een pion weg is. Alnasl gokt niet. Na enkele seconden is het bord niet synchroon en noemt de melding het stuk en het veld. Neem het stuk weg, of, als er geen staat, til de stukken eromheen op en zet ze weer neer.
+
 ## Spelen zonder klok {#no-clock}
 
 Heeft een bord van de ronde geen klok, dan zegt Live dat ("2 borden hebben geen klok") met een knop, "Spelen zonder klok", voor het toernooi. Staat die aan, dan begint een bord zonder klok zijn partij op het beginuur van de ronde uit OpenPairings, of meteen als OpenPairings geen uur voor de ronde geeft; de tegel zegt dan "Speelt zonder klok". Een bord met een andere stelling dan de beginstelling begint vanuit die stelling, zoals een klok het gestart zou hebben - behalve een verkeerd opgestelde beginstelling (zie [hierboven](#wrong-start)), die rood blijft tot ze rechtgezet is. Druk nog eens op de knop om weer op klokken te wachten.
@@ -129,9 +139,13 @@ Op een telefoon komt het probleem eerst, dan het bord over de breedte van het sc
 
 Als bord en partij uit elkaar gelopen zijn, toont het bord op de pagina wat zeker is, met de velden die verschillen omlijnd; "Toon wat het bord leest" zet ernaast wat het bord leest. Eén geval krijgt een naam: het bord staat in de beginstelling terwijl de partij al zetten heeft. Dat is bijna altijd een nieuwe partij, opgezet op een bord dat nog aan de oude gekoppeld is; start onder **Partij** een nieuwe partij met "Nieuwe partij op dit bord", of zet de stelling terug als de stukken omgevallen zijn.
 
+Bij een rokade en bij en passant horen twee stukken. Zolang alleen het eerste verzet is, zegt de pagina welk stuk nog moet ("Rokade: de toren op h1 moet nog verzet worden"); de zet wordt toegevoegd zodra dat gebeurd is. Na een minuut zonder dat stuk geldt het bord als niet synchroon.
+
+Een bord dat aan een nieuwe ronde gekoppeld wordt terwijl de slotstelling van de vorige er nog op staat, wacht op de beginstelling. De vorige partij wordt niet voor de nieuwe aangezien.
+
 ### Opgetild en teruggezet {#lifted}
 
-Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat in de zettenlijst onder de zet waarbij het gebeurde, in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Alleen wie in de zaal mag arbitreren ziet dit. De regels horen bij de partij en blijven na een herstart bestaan.
+Een stuk dat tijdens een partij wordt opgepakt en op zijn eigen veld teruggezet, zonder dat ermee gezet is, staat in de zettenlijst onder de zet waarbij het gebeurde, in het blauw: het tijdstip, het stuk en zijn veld, hoeveel seconden het van het bord was, het zetnummer en wie aan zet was. Hetzelfde stuk dat bij dezelfde zet vaker wordt opgetild, is één regel, met het aantal keren, van wanneer tot wanneer, en de langste keer; het Log toont ze allemaal. Alleen wie in de zaal mag arbitreren ziet dit. De regels horen bij de partij en blijven na een herstart bestaan.
 
 Ze telt vanaf het moment dat de klok loopt of de eerste zet gespeeld is, tot de partij een uitslag heeft; stukken die bij het opzetten worden goedgezet, staan er niet in. Ook niet wat korter dan een derde van een seconde van het bord is, en niets zolang er meer dan drie velden tegelijk leeg zijn gemaakt: dan is iemand aan het opruimen. Een teruggenomen zet is een terugname, geen aanraking.
 
@@ -187,7 +201,7 @@ Op de pagina van het bord.
 - **Het bord klopt - hier hersynchroniseren.** Zoekt dieper en langer naar de gemiste zetten en zegt welke het toevoegde. Passen er meer reeksen, dan wordt er één genomen en als gok gemarkeerd, zodat jij het kunt nakijken. Zetten die je net met Ongedaan maken hebt teruggenomen, zet het niet terug.
 - **De zetten op het bord spelen.** Tik een stuk aan, dan het veld waar het heen gaat; alleen geldige zetten worden aangenomen, en een pion op de laatste rij vraagt welk stuk hij wordt. "Zetten achteraan toevoegen" zet elke zet in "Toe te voegen zetten, in volgorde"; "Zet n wijzigen" (zodra je onder "Een zet ongedaan maken of wijzigen" een zetnummer hebt opgegeven) zet hem in "Hoort te zijn". Er verandert niets aan de partij tot je op de knop onder het bord drukt, of op die van het formulier. "Eén zet terug" haalt de laatste zet die je erop zette er weer af.
 - **De zetten typen** van het partijformulier, zoals `Pf3 Pc6 Lb5`. Typen en aantikken vullen hetzelfde veld, dus je kunt ze door elkaar gebruiken.
-- **Laatste zet ongedaan maken** en **Een zet wijzigen.** De kopie van de toeschouwers wordt ook verbeterd.
+- **Laatste zet ongedaan maken** en **Een zet wijzigen.** De kopie van de toeschouwers wordt ook verbeterd. Heeft iemand anders de partij gewijzigd sinds de pagina getekend werd, dan neemt ongedaan maken niets terug en zegt het dat.
 - **Hier eindigde de partij.** Kies een zet in de lijst (aantikken, of met de pijltjestoetsen) en de knop verschijnt onder het bord. Elke zet daarna gaat eraf, na een vraag die zegt hoeveel, en de partij wordt opnieuw verstuurd naar de uitslagensite en het paringsprogramma; daarna volgt de uitslag, onderaan de pagina. "Zet ze terug" maakt het ongedaan, zolang de partij intussen niet veranderd is. Het werkt ook voor een afgesloten partij, en voor een partij die geen bord leest.
 - **Starten vanuit een stelling**, voor een hervatte partij, of als niets anders helpt.
 - **Versturen pauzeren.** Het bord wordt gevolgd, maar er gaat niets weg tot je hervat.

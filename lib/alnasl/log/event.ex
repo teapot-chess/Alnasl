@@ -10,5 +10,6 @@ defmodule Alnasl.Log.Event do
     field :round, :integer
     field :board_no, :integer
     field :data, :string
+    field :actor, :string
   end
 end

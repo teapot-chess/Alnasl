@@ -35,6 +35,25 @@ defmodule AlnaslWeb.SupportTest do
     upload
   end
 
+  describe "deleting" do
+    test "a support admin deletes an upload from the list, also the one that is open", %{
+      conn: conn,
+      helper: helper
+    } do
+      upload = stored("one letter")
+      other = stored("a real log")
+      {:ok, view, _} = live(log_in(conn, helper), ~p"/support?#{[code: upload.code]}")
+      assert has_element?(view, "#support-content", "one letter")
+      view |> element("#support-delete-#{upload.code}") |> render_click()
+
+      refute has_element?(view, "#support-content")
+      refute has_element?(view, "#support-delete-#{upload.code}")
+      assert has_element?(view, "#support-delete-#{other.code}")
+      assert Support.get_live(upload.code) == nil
+      assert Support.delete(upload.code) == :error
+    end
+  end
+
   describe "POST /support/upload" do
     test "a raw text body is kept, and the code comes back", %{conn: conn} do
       conn =
@@ -62,6 +81,24 @@ defmodule AlnaslWeb.SupportTest do
 
       assert %{"code" => code} = json_response(conn, 201)
       assert Support.get_live(code).filename == "diag.txt"
+    end
+
+    # Through the parser, as a box sends it: `AlnaslWeb.Endpoint` lets a file
+    # of nine megabytes in, so that the answer is Alnasl's own.
+    test "a real form: a file at the limit is kept, nine megabytes are refused" do
+      send_form = fn size ->
+        body =
+          "--b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"diag.txt\"\r\n" <>
+            "content-type: text/plain\r\n\r\n#{String.duplicate("a", size)}\r\n--b--\r\n"
+
+        build_conn()
+        |> put_req_header("content-type", "multipart/form-data; boundary=b")
+        |> post(~p"/support/upload", body)
+      end
+
+      assert %{"code" => code} = json_response(send_form.(Support.max_bytes()), 201)
+      assert byte_size(Support.get_live(code).content) == Support.max_bytes()
+      assert json_response(send_form.(9_000_000), 413) == %{"error" => "too_large"}
     end
 
     test "too large, not text, empty", %{conn: conn} do

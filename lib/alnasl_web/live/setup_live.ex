@@ -82,6 +82,7 @@ defmodule AlnaslWeb.SetupLive do
      |> assign(page_title: gettext("Setup"), checks: nil, testing?: false)
      |> assign(lichess_checks: nil, lichess_testing?: false)
      |> assign(link_tests: %{}, link_testing: nil, lichess_tid: Tournaments.default_id())
+     |> assign(delay_drafts: %{})
      |> assign(code_form: to_form(%{"code" => ""}, as: :link), code_key: 0)
      |> assign(update_step: nil, update_games: [], update_looked: nil)
      |> assign(
@@ -280,7 +281,7 @@ defmodule AlnaslWeb.SetupLive do
             "round" => lichess.lichess_round_id || "",
             "token" => "",
             "round_no" => Tournaments.lichess_round(lichess),
-            "enabled" => Destination.enabled?(LichessBroadcast)
+            "enabled" => Destination.enabled?(LichessBroadcast) and not lichess.lichess_off
           },
           as: :lichess
         ),
@@ -375,6 +376,26 @@ defmodule AlnaslWeb.SetupLive do
   end
 
   # What is in the Lichess form, as it would be saved: `{round id | :error | "", token}`.
+  # The switch over all tournaments (Delivery) goes on with the first one
+  # that is to be sent. Once somebody has switched it off there, only
+  # whoever may do that switches it on again.
+  defp lichess_goes?(socket) do
+    may? =
+      Settings.get(Destination.enabled_key(LichessBroadcast)) == nil or
+        AlnaslWeb.Permit.allowed?(
+          socket.assigns[:current_scope],
+          AlnaslWeb.OutboxLive,
+          "dest_toggle",
+          %{"id" => "lichess"},
+          socket.assigns
+        )
+
+    if may? and not Destination.enabled?(LichessBroadcast),
+      do: Destination.set_enabled(LichessBroadcast, true)
+
+    Destination.enabled?(LichessBroadcast)
+  end
+
   defp read_lichess(params, tournament) do
     text = String.trim(params["round"] || "")
 
@@ -461,21 +482,31 @@ defmodule AlnaslWeb.SetupLive do
         Tournaments.update!(socket.assigns.lichess, %{
           lichess_round_id: round,
           lichess_token: token || "",
-          lichess_round: int(params["round_no"], socket.assigns.lichess.round || 1, 1, 999)
+          lichess_round: int(params["round_no"], socket.assigns.lichess.round || 1, 1, 999),
+          lichess_off: params["enabled"] != "true"
         })
 
-        Destination.set_enabled(LichessBroadcast, params["enabled"] == "true")
         Log.add(:info, "setup.saved", %{})
-        {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load()}
+
+        socket =
+          if params["enabled"] == "true" and not lichess_goes?(socket),
+            do:
+              put_flash(
+                socket,
+                :error,
+                gettext(
+                  "Saved, but nothing goes to Lichess yet: it is switched off for every tournament on the Delivery page, and an administrator has to switch it on there."
+                )
+              ),
+            else: put_flash(socket, :info, gettext("Saved."))
+
+        {:noreply, load(socket)}
     end
   end
 
   def handle_event("clear_lichess", _params, socket) do
     Tournaments.update!(socket.assigns.lichess, %{lichess_round_id: "", lichess_token: ""})
 
-    # The switch is the destination's, not one tournament's: it goes off
-    # with the last Lichess round.
-    unless LichessBroadcast.configured?(), do: Destination.set_enabled(LichessBroadcast, false)
     Log.add(:info, "setup.saved", %{})
 
     {:noreply,
@@ -502,13 +533,17 @@ defmodule AlnaslWeb.SetupLive do
           do: params["new_game_on_setup"],
           else: "unpaired"
         ),
-      "capture_cap_mb" => int(params["capture_cap_mb"], 500, 10, 100_000),
-      "clock_heartbeat_s" => int(params["clock_heartbeat_s"], 20, 5, 600)
+      "capture_cap_mb" =>
+        int(params["capture_cap_mb"], Settings.get("capture_cap_mb"), 10, 100_000),
+      "clock_heartbeat_s" =>
+        int(params["clock_heartbeat_s"], Settings.get("clock_heartbeat_s"), 5, 600)
     }
 
     Settings.put_many(Map.merge(common, names))
 
-    Tournaments.set_round(Tournaments.default_id(), int(params["round"], 1, 1, 999))
+    # An emptied field is no answer: the boards stay where they are.
+    own = Tournaments.default()
+    Tournaments.set_round(own.id, int(params["round"], own.round, 1, 999))
     Log.add(:info, "setup.saved", %{})
     # The language may have changed: draw the page again from the top.
     {:noreply,
@@ -868,6 +903,29 @@ defmodule AlnaslWeb.SetupLive do
     end
 
     {:noreply, load(socket)}
+  end
+
+  # What is being typed in "Custom delay": kept, or the next thing that
+  # changes about a tournament would put the old number back under the cursor.
+  def handle_event(
+        "draft_broadcast_delay",
+        %{"delay" => %{"id" => id, "seconds" => seconds}},
+        socket
+      ) do
+    drafts = Map.put(socket.assigns.delay_drafts, id, String.slice(seconds, 0, 12))
+    {:noreply, assign(socket, delay_drafts: drafts)}
+  end
+
+  def handle_event("set_broadcast_delay", %{"id" => id, "seconds" => seconds}, socket) do
+    save_broadcast_delay(socket, id, seconds)
+  end
+
+  def handle_event(
+        "save_broadcast_delay",
+        %{"delay" => %{"id" => id, "seconds" => seconds}},
+        socket
+      ) do
+    save_broadcast_delay(socket, id, seconds)
   end
 
   # --- the wizard ----------------------------------------------------------------
@@ -1266,6 +1324,37 @@ defmodule AlnaslWeb.SetupLive do
     end
   end
 
+  defp save_broadcast_delay(socket, id, seconds) do
+    with {tid, ""} <- Integer.parse(to_string(id)),
+         %{} = tournament <- Tournaments.get(tid),
+         {secs, ""} when secs >= 0 and secs <= 86_400 <-
+           Integer.parse(String.trim(to_string(seconds))) do
+      Tournaments.update!(tournament, %{broadcast_delay_seconds: secs})
+
+      Log.add(:info, "tournament.broadcast_delay", %{
+        seconds: secs,
+        tournament: Tournaments.title(tournament) || ""
+      })
+
+      message =
+        if secs == 0,
+          do: gettext("Broadcast delay switched off (live)."),
+          else: gettext("Broadcast delay set to %{n} seconds.", n: secs)
+
+      drafts = Map.delete(socket.assigns.delay_drafts, to_string(tid))
+
+      {:noreply, socket |> assign(delay_drafts: drafts) |> put_flash(:info, message) |> load()}
+    else
+      _bad ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Broadcast delay must be a number between 0 and 86400 seconds.")
+         )}
+    end
+  end
+
   @impl true
   def handle_info({:run_test, url, slug, key}, socket) do
     checks =
@@ -1613,6 +1702,7 @@ defmodule AlnaslWeb.SetupLive do
   attr :placements, :any, default: nil
   attr :addable, :any, default: nil
   attr :board_counts, :any, default: nil
+  attr :delay_drafts, :map, required: true
 
   defp tournament_row(assigns) do
     ~H"""
@@ -1675,6 +1765,7 @@ defmodule AlnaslWeb.SetupLive do
           placements={@placements}
           addable={@addable}
           board_counts={@board_counts}
+          delay_drafts={@delay_drafts}
           may_arbiter={@may_arbiter}
         />
       </div>
@@ -1688,6 +1779,7 @@ defmodule AlnaslWeb.SetupLive do
   attr :placements, :any, default: nil
   attr :addable, :any, default: nil
   attr :board_counts, :any, default: nil
+  attr :delay_drafts, :map, required: true
 
   defp tournament_body(assigns) do
     ~H"""
@@ -1995,6 +2087,10 @@ defmodule AlnaslWeb.SetupLive do
       </p>
     </details>
 
+    <div :if={@may_arbiter} class="stack mt-3">
+      <.broadcast_delay_control tournament={t} prefix={"t-#{t.id}"} drafts={@delay_drafts} />
+    </div>
+
     <div class="row">
       <.button
         :if={@may_arbiter and t.kind == "linked"}
@@ -2039,6 +2135,98 @@ defmodule AlnaslWeb.SetupLive do
     </div>
     """
   end
+
+  attr :tournament, :map, required: true
+  attr :prefix, :string, required: true
+  attr :drafts, :map, required: true
+
+  defp broadcast_delay_control(assigns) do
+    current = assigns.tournament.broadcast_delay_seconds || 0
+    draft = assigns.drafts[to_string(assigns.tournament.id)]
+    assigns = assign(assigns, current: current, draft: draft)
+
+    ~H"""
+    <div id={"broadcast-delay-#{@prefix}"} class="stack">
+      <div class="row wrap">
+        <span class="note">{gettext("Broadcast delay")}:</span>
+        <div class="seg" role="group" aria-label={gettext("Broadcast delay presets")}>
+          <button
+            :for={
+              {secs, label} <- [
+                {0, gettext("0 (Live)")},
+                {300, gettext("5 min (300s)")},
+                {900, gettext("15 min (900s)")},
+                {1800, gettext("30 min (1800s)")}
+              ]
+            }
+            id={"delay-preset-#{@prefix}-#{secs}"}
+            type="button"
+            phx-click="set_broadcast_delay"
+            phx-value-id={@tournament.id}
+            phx-value-seconds={secs}
+            aria-pressed={to_string(@current == secs)}
+            data-confirm={shorter_delay(secs, @current)}
+          >
+            {label}
+          </button>
+        </div>
+      </div>
+
+      <form
+        id={"broadcast-delay-form-#{@prefix}"}
+        phx-submit="save_broadcast_delay"
+        phx-change="draft_broadcast_delay"
+        class="row"
+      >
+        <input type="hidden" name="delay[id]" value={@tournament.id} />
+        <label for={"broadcast-delay-seconds-#{@prefix}"} class="note">
+          {gettext("Custom delay (seconds)")}
+        </label>
+        <input
+          id={"broadcast-delay-seconds-#{@prefix}"}
+          type="number"
+          min="0"
+          max="86400"
+          name="delay[seconds]"
+          value={@draft || @current}
+          class="input num-m"
+        />
+        <.button
+          id={"broadcast-delay-save-#{@prefix}"}
+          small
+          type="submit"
+          data-confirm={shorter_delay(@draft, @current)}
+        >
+          {gettext("Save")}
+        </.button>
+      </form>
+    </div>
+    """
+  end
+
+  # The moves between the old delay and a shorter one go online at once, and
+  # what is online cannot be taken back: asked first.
+  defp shorter_delay(text, current) when is_binary(text) do
+    case Integer.parse(String.trim(text)) do
+      {seconds, ""} -> shorter_delay(seconds, current)
+      _not_a_number -> nil
+    end
+  end
+
+  defp shorter_delay(seconds, current) when is_integer(seconds) and seconds < current do
+    if seconds == 0,
+      do:
+        gettext(
+          "Switch the broadcast delay off? The moves held back now go online at once, and that cannot be taken back."
+        ),
+      else:
+        gettext(
+          "Shorten the broadcast delay to %{n} seconds? Moves held back now that are older than that go online at once, and that cannot be taken back.",
+          n: seconds
+        )
+  end
+
+  defp shorter_delay(_seconds, _current), do: nil
 
   # --- page --------------------------------------------------------------------
 
@@ -2178,6 +2366,7 @@ defmodule AlnaslWeb.SetupLive do
                 placements={@placements}
                 addable={@addable}
                 board_counts={@board_counts}
+                delay_drafts={@delay_drafts}
                 may_arbiter={@may_arbiter}
               />
             </ul>
@@ -2239,6 +2428,7 @@ defmodule AlnaslWeb.SetupLive do
                   placements={@placements}
                   addable={@addable}
                   board_counts={@board_counts}
+                  delay_drafts={@delay_drafts}
                   may_arbiter={@may_arbiter}
                 />
               </ul>
@@ -2656,6 +2846,23 @@ defmodule AlnaslWeb.SetupLive do
                   <span>{sentence}</span>
                 </li>
               </ul>
+            </.panel>
+
+            <.panel :if={@own_hall?} id="setup-broadcast-delay" title={gettext("Broadcast delay")}>
+              <p class="note">
+                {gettext(
+                  "Withhold moves, clocks and results from public feeds (results site, Lichess broadcast, public PGN and live.pgn) for anti-cheating delay. Arbiters and OpenPairings stay live."
+                )}
+              </p>
+              <.broadcast_delay_control
+                :if={@may_arbiter}
+                tournament={@own}
+                prefix="own"
+                drafts={@delay_drafts}
+              />
+              <p class="note mono mt-2">
+                {gettext("Delayed PGN feed:")} /broadcast/{@own.id}/round/{@own.round}/live.pgn
+              </p>
             </.panel>
 
             <.panel :if={@own_hall?} id="setup-lichess" title={gettext("Lichess broadcast")}>

@@ -25,7 +25,8 @@ defmodule Alnasl.Touches do
   @min_ms 300
   # More squares than this emptied at once is somebody tidying up.
   @most_in_air 3
-  @listed 200
+  # A bad sensor makes one a second, and they are counted (`gather/1`).
+  @listed 1_000
 
   @doc """
   One reading. `now` is `%{t, game, plies, board}`: the reading's time in ms,
@@ -98,6 +99,30 @@ defmodule Alnasl.Touches do
       },
       ref
     )
+  end
+
+  @doc """
+  One entry for each piece at each move, however often it was lifted: a
+  sensor that blinks fills the page otherwise. `events` are the newest first,
+  as `list/1` gives them; the entries are the oldest first, `%{first, last,
+  count, ms}`, `ms` the longest it was off the board.
+  """
+  def gather(events) do
+    events
+    |> Enum.reverse()
+    |> Enum.map(&{&1, Log.data(&1)})
+    |> Enum.group_by(fn {_event, d} ->
+      {d["move"], d["turn"], d["square"], d["colour"], d["piece"]}
+    end)
+    |> Enum.map(fn {_piece, [{first, _} | _] = touches} ->
+      %{
+        first: first,
+        last: touches |> List.last() |> elem(0),
+        count: length(touches),
+        ms: touches |> Enum.map(fn {_event, d} -> d["ms"] || 0 end) |> Enum.max()
+      }
+    end)
+    |> Enum.sort_by(& &1.first.id)
   end
 
   @doc "A game's touches, the newest first."

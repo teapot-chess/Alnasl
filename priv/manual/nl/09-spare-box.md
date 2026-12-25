@@ -40,7 +40,7 @@ Op het reservekastje: **Cloud en reserve**, **Overnemen**. Of in de cloud: het t
 
 Een reservekastje neemt vanzelf over als het actieve kastje te lang stil is. Is het actieve kastje alleen van het internet afgesneden en draait het de zaal nog, dan heb je een tijdje twee kastjes voor één zaal; vink **Vanzelf overnemen** uit op het reservekastje als het internet in de zaal onbetrouwbaar is, en druk zelf op Overnemen als het kastje echt dood is.
 
-Wat het reservekastje niet uit de cloud krijgt: de sleutels voor de uitslagensite, Lichess en het paringsprogramma. Die blijven op het kastje waaraan ze gegeven zijn. Verbind het reservekastje vóór het toernooi één keer met het paringsprogramma, zodat de uitslagen na een overname blijven binnenkomen.
+Wat het reservekastje niet uit de cloud krijgt: de sleutels voor de uitslagensite, Lichess en het paringsprogramma. Die blijven op het kastje waaraan ze gegeven zijn. Geef het reservekastje een eigen koppelcode van het paringsprogramma, vóór het toernooi of na de overname: het overgenomen toernooi gaat onder die code verder, met zijn partijen.
 
 ### Een tweede kopie {#replica}
 

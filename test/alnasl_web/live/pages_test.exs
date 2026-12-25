@@ -710,17 +710,17 @@ defmodule AlnaslWeb.PagesTest do
            board.moved board.flipped board.out_of_sync board.resumed move.recovered move.guessed move.assumed move.corrected
            clock.move_missing clock.wrong_side clock.side_ok clock.turned_round game.caught_up game.from_board game.started_without_clock result.suggested result.set result.reopened repair.undo repair.append repair.edit
            repair.set_fen repair.start_here game.wrong_start game.start_put_right game.start_repaired repair.resync repair.choose repair.paused repair.resumed pgn.attached outbox.offline
-           outbox.online outbox.blocked outbox.conflict outbox.server_ahead outbox.live_game_limit outbox.discarded door.unlocked door.refused door.throttled setup.saved
+           outbox.online outbox.blocked outbox.conflict outbox.server_ahead outbox.live_game_limit outbox.not_shown outbox.discarded door.unlocked door.refused door.throttled setup.saved
            destination.offline destination.online destination.blocked destination.enabled destination.disabled
            table.set table.cleared table.moved table.remapped table.remap_dropped table.swapped table.merged board.recognised
-           board.other_serial board.replaced piece.unseen piece.missing move.not_there repair.missing_ack repair.play_without piece.accounted square.dead game.new game.switched move.rewritten move.out_of_turn move.illegal
+           board.other_serial board.replaced piece.unseen piece.missing move.not_there repair.missing_ack repair.play_without piece.accounted piece.phantom piece.phantom_gone piece.extra square.dead game.new game.switched move.rewritten move.out_of_turn move.illegal move.half_made board.left_from_before
            link.added link.removed link.ok link.unreachable link.unauthorized link.unsupported link.connect_failed
            tournament.added tournament.back tournament.gone tournament.tables tournament.hall_removed table.tournament
-           tournament.elsewhere tournament.code_replaced tournament.merged tournament.merge_failed
+           tournament.elsewhere tournament.code_replaced tournament.merged tournament.merge_failed tournament.broadcast_delay
            round.started pairing.changed pairing.gone pairing.board_moved pairing.adopted
            pairing.set_aside destination.forced update.requested loop.read loop.joined
            seating.joined seating.undone table.game_carried table.game_fresh table.game_left
-           bridge.joined bridge.removed bridge.renamed bridge.moved game.deleted hall.created hall.deleted account.first account.invited
+           bridge.joined bridge.removed bridge.renamed bridge.moved bridge.event_set_aside game.deleted hall.created hall.deleted account.first account.invited
            account.joined account.made account.temporary_password account.refused account.throttled
            board.history_merged board.history_draft board.history_failed board.history_confirmed board.history_matches board.history_unmatched board.history_waiting board.history_late board.history_recovered board.history_recovery_failed draft.accepted draft.dismissed command.done command.failed
            takeover.box_paired takeover.box_removed takeover.taken_over takeover.handed_over

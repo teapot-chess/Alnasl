@@ -36,6 +36,75 @@ defmodule Alnasl.Games do
   def current(tournament_id, round, board_no),
     do: tournament_id |> history(round, board_no) |> List.last()
 
+  @doc """
+  The game before `game` that a board's recording holds, or `nil`. `links`
+  are the recording's `cfg` lines since the starting position last stood on
+  the board, `since` is when that was (wall clock ms).
+
+  A game counts as before this one when it is finished, or of an earlier
+  round of the same tournament; a game still going on in this round is a
+  board linked to another table halfway, and its moves are wanted. It is in
+  the recording when a move of it was made after that starting position -
+  not when its result was entered after it: arbiters are slower than players
+  setting up the pieces.
+  """
+  def earlier_in(%Game{} = game, links, since) do
+    links
+    |> Enum.map(&linked_game(&1, game))
+    |> Enum.uniq()
+    |> Enum.find(&(&1 && before?(&1, game) && played_since?(&1, since)))
+  end
+
+  defp linked_game(%{"game_id" => id}, _game) when is_integer(id), do: Repo.get(Game, id)
+
+  # Recorded before lines had the game's id: this game's tournament, then.
+  defp linked_game(%{"round" => round, "board" => no, "game" => game_no}, game)
+       when is_integer(round) and is_integer(no) and is_integer(game_no),
+       do: fetch(game.tournament_id, round, no, game_no)
+
+  defp linked_game(_line, _game), do: nil
+
+  defp before?(%Game{id: id}, %Game{id: id}), do: false
+  defp before?(%Game{status: "finished"}, _game), do: true
+
+  defp before?(%Game{} = other, game),
+    do: other.tournament_id == game.tournament_id and other.round < game.round
+
+  defp played_since?(other, since) do
+    case for(%{at: at} when is_integer(at) <- plies(other), do: at) do
+      # Read back whole from a recording: no move has a time.
+      [] ->
+        other.finished_at != nil and DateTime.to_unix(other.finished_at, :millisecond) >= since
+
+      times ->
+        Enum.max(times) >= since
+    end
+  end
+
+  # A game this short is an opening somebody else may play too.
+  @told_apart_plies 6
+
+  @doc """
+  The game before `game`, in the same tournament, that the line `sans` is, or
+  carries on from; `nil` when it is a line of its own. For a board's own
+  memory, which has the moves but not when they were made.
+  """
+  def earlier_line(%Game{} = game, sans) do
+    from(g in Game,
+      where:
+        g.tournament_id == ^game.tournament_id and g.id != ^game.id and g.round <= ^game.round and
+          is_nil(g.start_fen) and g.plies != "[]",
+      order_by: [desc: g.round, desc: g.id]
+    )
+    |> Repo.all()
+    |> Enum.find(fn other ->
+      line = sans(other)
+
+      before?(other, game) and
+        (line == sans or (length(line) >= @told_apart_plies and List.starts_with?(sans, line)))
+    end)
+  end
+
   @doc "One particular game of that board, by its number (from 1)."
   def fetch(tournament_id, round, board_no, game_no) do
     Repo.get_by(Game,
@@ -465,6 +534,7 @@ defmodule Alnasl.Games do
   # sobelow_skip ["Traversal.FileModule"]
   def delete(%Game{} = game) do
     Alnasl.Outbox.drop_pending(game)
+    Alnasl.PgnWriter.cancel(game.id)
     File.rm(pgn_path(game))
     Repo.delete!(game)
 
@@ -495,6 +565,7 @@ defmodule Alnasl.Games do
     else
       # What the board's process made when it was linked: an empty game.
       for empty <- there, do: Repo.delete(empty)
+      Alnasl.PgnWriter.cancel(game.id)
       File.rm(pgn_path(game))
 
       Alnasl.Outbox.drop_pending(game)
@@ -522,6 +593,7 @@ defmodule Alnasl.Games do
   """
   # sobelow_skip ["Traversal.FileModule"]
   def rehome(%Game{} = game, changes) do
+    Alnasl.PgnWriter.cancel(game.id)
     File.rm(pgn_path(game))
 
     game
@@ -537,7 +609,11 @@ defmodule Alnasl.Games do
   """
   # sobelow_skip ["Traversal.FileModule"]
   def move(%Game{} = game, board_no) do
-    if game.board_no > 0, do: File.rm(pgn_path(game))
+    if game.board_no > 0 do
+      Alnasl.PgnWriter.cancel(game.id)
+      File.rm(pgn_path(game))
+    end
+
     moved = game |> Ecto.Changeset.change(%{board_no: board_no}) |> Repo.update!()
     if board_no > 0, do: write_pgn(moved)
     moved
@@ -866,7 +942,8 @@ defmodule Alnasl.Games do
   Replaces the whole game by moves read from a PGN: a game that was not
   captured. `clocks` is what the PGN's `[%clk]` comments gave, in ms after
   each move for the side that made it (`Alnasl.PgnReader`); each ply then
-  keeps both sides' times as they stood.
+  keeps both sides' times as they stood. A result the pairing program made
+  final stays, whatever the PGN says.
   """
   def attach(%Game{} = game, sans, result, start_fen \\ nil, clocks \\ []) do
     plies = imported_plies(sans, clocks, start_fen)
@@ -877,7 +954,7 @@ defmodule Alnasl.Games do
       start_chosen: start_fen != nil,
       source: "pgn",
       status: "finished",
-      result: result,
+      result: if(game.official, do: closing_result(game.official), else: result),
       suggestion: nil,
       finished_at: DateTime.utc_now(:second)
     })
@@ -1167,10 +1244,15 @@ defmodule Alnasl.Games do
   def pgn_name(%Game{game_no: 1} = game), do: "board-#{game.board_no}.pgn"
   def pgn_name(%Game{} = game), do: "board-#{game.board_no}-game-#{game.game_no}.pgn"
 
-  # Written on every change, through a temporary file: a power cut leaves
-  # the old PGN or the new one, never half of one.
+  # Schedules an async debounced PGN write (`Alnasl.PgnWriter`), keeping disk
+  # I/O off `BoardServer` while still guaranteeing atomic tmp+rename writes.
+  defp write_pgn(%Game{} = game), do: Alnasl.PgnWriter.schedule(game)
+
+  @doc false
+  # Written through a temporary file: a power cut leaves the old PGN or the
+  # new one, never half of one.
   # sobelow_skip ["Traversal.FileModule"]
-  defp write_pgn(%Game{} = game) do
+  def write_pgn_now(%Game{} = game) do
     path = pgn_path(game)
     tmp = path <> ".tmp"
 

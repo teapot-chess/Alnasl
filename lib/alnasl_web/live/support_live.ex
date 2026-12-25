@@ -73,17 +73,35 @@ defmodule AlnaslWeb.SupportLive do
     {:noreply, push_patch(socket, to: ~p"/support?#{[code: String.trim(code)]}")}
   end
 
-  defp event("refresh", _params, socket) do
-    Support.purge_expired()
-    recent = Support.list_recent()
+  defp event("refresh", _params, socket), do: {:noreply, refresh(socket)}
 
-    {:noreply,
-     socket
-     |> assign(recent_empty?: recent == [])
-     |> stream(:recent, recent, reset: true)}
+  defp event("delete", %{"code" => code}, socket) when is_binary(code) do
+    socket =
+      case Support.delete(code) do
+        :ok ->
+          put_flash(socket, :info, gettext("Upload %{code} is deleted.", code: code))
+
+        :error ->
+          put_flash(socket, :info, gettext("Upload %{code} was gone already.", code: code))
+      end
+
+    socket = refresh(socket)
+
+    if match?(%{code: ^code}, socket.assigns.upload),
+      do: {:noreply, push_patch(socket, to: ~p"/support")},
+      else: {:noreply, socket}
   end
 
   defp event(_other, _params, socket), do: {:noreply, socket}
+
+  defp refresh(socket) do
+    Support.purge_expired()
+    recent = Support.list_recent()
+
+    socket
+    |> assign(recent_empty?: recent == [])
+    |> stream(:recent, recent, reset: true)
+  end
 
   @impl true
   def handle_info(_other, socket), do: {:noreply, socket}
@@ -175,6 +193,7 @@ defmodule AlnaslWeb.SupportLive do
                 <th>{gettext("Box")}</th>
                 <th>{gettext("Version")}</th>
                 <th>{gettext("Size")}</th>
+                <th><span class="sr-only">{gettext("Delete")}</span></th>
               </tr>
             </thead>
             <tbody id="support-recent-rows" phx-update="stream">
@@ -188,6 +207,21 @@ defmodule AlnaslWeb.SupportLive do
                 <td>{upload.box_id || "-"}</td>
                 <td>{upload.version || "-"}</td>
                 <td>{size_text(upload.size)}</td>
+                <td>
+                  <.button
+                    id={"support-delete-#{upload.code}"}
+                    small
+                    type="button"
+                    variant="danger"
+                    phx-click="delete"
+                    phx-value-code={upload.code}
+                    data-confirm={
+                      gettext("Delete upload %{code}? It cannot be brought back.", code: upload.code)
+                    }
+                  >
+                    {gettext("Delete")}
+                  </.button>
+                </td>
               </tr>
             </tbody>
           </table>

@@ -60,6 +60,39 @@ defmodule Alnasl.CaptureRecoveryTest do
     assert {:error, :does_not_reach} = Capture.recover(7, root: root, target: knocked)
   end
 
+  # A bridge sends again, after a restart, what it does not know was taken:
+  # the recording has the game, and then part of it once more.
+  test "readings recorded twice are not moves", %{root: root} do
+    sans = ~w(e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7)
+    first = CaptureFixtures.lines(sans, t0: 1_795_000_000_000)
+    [cfg | _] = first
+    end_t = List.last(first)["t"]
+    board = CaptureFixtures.board_after(Enum.take(sans, 9))
+    text = Position.to_text(board)
+
+    again =
+      first
+      |> Enum.drop(div(length(first), 3))
+      |> Enum.with_index(2)
+      |> Enum.map(fn {line, i} -> %{line | "t" => end_t + 1_000 + i * 40} end)
+
+    {before, [there | _]} = Enum.split_while(again, &(&1["b"] != text))
+    lines = first ++ [%{cfg | "t" => end_t + 1_000}] ++ before ++ [there]
+    CaptureFixtures.write_lines(root, 11, lines, "20261123-140000.jsonl")
+
+    assert {:error, :goes_back} = Capture.recover(11, root: root, target: board)
+  end
+
+  test "a reading missed on the way does not cost the game", %{root: root} do
+    sans = CaptureFixtures.game(40)
+    missed = Position.to_text(CaptureFixtures.board_after(Enum.take(sans, 30)))
+    lines = Enum.reject(CaptureFixtures.lines(sans), &(&1["b"] == missed))
+    CaptureFixtures.write_lines(root, 13, lines, "20261123-140000.jsonl")
+    target = CaptureFixtures.board_after(sans)
+
+    assert {:ok, ^sans} = Capture.recover(13, root: root, target: target)
+  end
+
   test "nothing without captures, or without a starting position in them", %{root: root} do
     assert {:error, :no_capture} = Capture.recover(8, root: root, target: Position.start())
 

@@ -50,6 +50,10 @@ defmodule AlnaslWeb.BoardDebugLogTest do
 
       assert has_element?(view, ~s(#debug-log-lines li.debug-line[data-from="1"][data-to="1"]))
 
+      # Its place in the PGN, and that of the readings before it.
+      assert has_element?(view, ~s(#debug-log-lines li[data-from="1"] .move), "1.e4")
+      assert has_element?(view, "#debug-log-lines li .move", "before move 1")
+
       # Stepping back to the start: no move is current, and the list knows
       # someone is looking back.
       render_click(view, "goto", %{"ply" => "0"})
@@ -65,6 +69,15 @@ defmodule AlnaslWeb.BoardDebugLogTest do
 
       Settings.put("board_debug_log", false)
       eventually_html(view, fn _ -> not has_element?(view, "#debug-log") end)
+    end
+
+    test "a board switched off before it had a game still has its page", %{conn: conn} do
+      {:ok, board} = Boards.create(%{name: "Table A", driver: "simulator", enabled: false})
+      Boards.link(board, 1, 3)
+
+      {:ok, view, _html} = live(conn, ~p"/round/1/board/3")
+      assert has_element?(view, "#position")
+      refute has_element?(view, "#new-game")
     end
 
     test "Setup > Advanced switches it", %{conn: conn} do

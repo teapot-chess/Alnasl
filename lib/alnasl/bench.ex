@@ -443,7 +443,11 @@ defmodule Alnasl.Bench do
         {"a dead square (reads empty) from ply 10", :dead, %{dead_square: {10, :off}}},
         {"a stuck square (keeps its piece) from ply 10", :stuck, %{dead_square: {10, :stuck}}},
         {"a stuck square + the benign faults 5%", :stuck,
-         %{faults: Map.new(benign, &{&1, 0.05}), dead_square: {10, :stuck}}}
+         %{faults: Map.new(benign, &{&1, 0.05}), dead_square: {10, :stuck}}},
+        {"a pawn that is not there, plies 8 to 28", :phantom, %{phantom: {8, 20}}},
+        {"a pawn that is not there, no clock", :phantom, %{phantom: {8, 20}, clock: false}},
+        {"a pawn that is not there + the benign faults 5%", :phantom,
+         %{faults: Map.new(benign, &{&1, 0.05}), phantom: {8, 20}}}
       ]
   end
 end

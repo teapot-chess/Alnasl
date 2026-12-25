@@ -69,7 +69,7 @@ Players who go over their game after it ended take the pieces back and try other
 
 ### A result entered in OpenPairings {#official-result}
 
-Once the arbiter enters the result of a pairing in OpenPairings, the game of that pairing is closed with it on the box: the board is no longer read for it, so a game gone over or pieces put away change nothing, and the board's warnings about it stop. The page shows the result from OpenPairings instead of the board's own idea of it, and it cannot be changed on the box. A forfeit closes the game as it stands, without moves of its own; a postponed game is not closed. Only that pairing's result does it: a result on another board or in another round, or for a pairing changed under the game, does not. If the result came in while moves were still being made, the log says so, in orange: check that it is the right board. Take the result away in OpenPairings and the game is open again as it was; nothing is added until a move is pressed for.
+Once the arbiter enters the result of a pairing in OpenPairings, the game of that pairing is closed with it on the box: the board is no longer read for it, so a game gone over or pieces put away change nothing, and the board's warnings about it stop. The page shows the result from OpenPairings instead of the board's own idea of it, and it cannot be changed on the box. A forfeit closes the game as it stands, without moves of its own; a postponed game is not closed. Only that pairing's result does it: a result on another board or in another round, or for a pairing changed under the game, does not. If the result came in while moves were still being made, the log says so, in orange: check that it is the right board. A PGN attached to the game afterwards brings its moves, not its result; the page says so when the two differ. Take the result away in OpenPairings and the game is open again as it was; nothing is added until a move is pressed for.
 
 ## A game the clock starts {#clock-starts}
 
@@ -115,6 +115,16 @@ The arbiter answers on the board's page, after a question:
 
 "Start from this position" before the first move remains the way to start an odds game on purpose.
 
+## A ghost piece {#ghost-piece}
+
+Some boards, old ones mostly, now and then read a piece on a square where nothing stands. When that piece cannot be there, because its side would have more pawns than it began with, say, Alnasl leaves the square out and follows the game without it. The board's page, the Live tile and the phone show "Ghost pawn on g3, check this board" for as long as the board reads it.
+
+- The ghost goes away: the square is read again and the warning goes.
+- A real piece lands on the square: it is read as itself. A piece of the very same kind looks no different from the ghost, so that move is taken when the clock is pressed or when the answer is played.
+- Three ghosts at once are not followed: that board needs somebody.
+
+A piece too many that *could* be there is another matter: a captured pawn set back on the board, a second queen while a pawn is missing. Alnasl does not guess. The board goes out of sync after some seconds and the alarm names the piece and the square. Take the piece off, or, if there is none, lift the pieces around it and set them down again.
+
 ## Playing without a clock {#no-clock}
 
 When a board of the round has no clock, Live says so ("2 boards have no clock") with a switch, "Play without a clock", for the tournament. With it on, a board without a clock starts its game at the round's start time from OpenPairings, or at once when OpenPairings gives no time for the round; its tile then says "Playing without a clock". A board set up with another position than the starting one starts from it, as a clock would have started it - except a starting position set up wrong (see [above](#wrong-start)), which stays red until it is put right. Press the switch again to wait for clocks instead.
@@ -129,9 +139,13 @@ On a phone the problem comes first, then the board across the screen, and a bar 
 
 When board and game have parted ways, the board on the page is what is certain, with the squares that differ outlined; "Show what the board reads" puts what the board reads beside it. One case is named: the board stands in the starting position while the game already has moves. That is nearly always a new game set up on a board still linked to the old one; start a new game with "New game on this board" under **Game**, or put the position back if the pieces were knocked over.
 
+Castling and en passant take two pieces. While only the first has been moved the page says which one is still to come ("Castling: the rook on h1 is still to move"); the move is added when it has. After a minute without it the board counts as out of sync.
+
+A board linked to a new round while the last round's final position still stands on it waits for the starting position. The last game is not taken for the new one.
+
 ### Lifted and put back {#lifted}
 
-A piece picked up during a game and returned to its own square, with no move made with it, is written in the move list under the move it came at, in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. Only people who may arbitrate in the hall see it. The lines belong to the game and survive a restart.
+A piece picked up during a game and returned to its own square, with no move made with it, is written in the move list under the move it came at, in blue: the time, the piece and its square, how many seconds it was off the board, the move number and whose move it was. The same piece lifted more than once at the same move is one line, with how many times, from when to when, and the longest; the Log lists each one. Only people who may arbitrate in the hall see it. The lines belong to the game and survive a restart.
 
 It counts from the moment the clock runs or the first move is made, until the game has a result; pieces adjusted while setting up are not listed. Neither is anything off the board for less than a third of a second, nor anything while more than three squares have been emptied at once, which is somebody tidying up. A move taken back is a takeback, not a touch.
 
@@ -187,7 +201,7 @@ On the board's page.
 - **The board is right - resync from here.** Searches deeper and longer for the moves that were missed, and says which it added. If several lines fit, one is taken and marked as a guess for you to check. Moves you have just taken back with Undo are not put back by it.
 - **Play the moves on the board.** Tap a piece, then the square it goes to; only legal moves are taken, and a pawn reaching the last rank asks which piece it becomes. "Add moves at the end" puts each move in "Moves to add, in order"; "Change move n" (once a move number is given under "Undo or change a move") puts it in "Should be". Nothing changes in the game until you press the button under the board, or the form's own button. "One move back" takes off the last move you put on.
 - **Type the moves** from the scoresheet, like `Nf3 Nc6 Bb5`. Typing and tapping fill the same field, so you can mix them.
-- **Undo last move** and **Change a move.** The spectators' copy is corrected too.
+- **Undo last move** and **Change a move.** The spectators' copy is corrected too. When somebody else has changed the game since the page was drawn, Undo takes nothing back and says so.
 - **The game ended here.** Pick a move in the list (a tap, or the arrow keys) and the button appears under the board. Every move after it comes off, after a question that says how many, and the game is sent again to the results site and the pairing program; the result is next, at the foot of the page. "Put them back" undoes it, as long as the game has not changed since. It works on a finished game too, and on one no board is reading.
 - **Start from a position**, for a resumed game, or when nothing else helps.
 - **Pause sending.** The board is followed but nothing goes out until you resume.

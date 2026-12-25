@@ -32,7 +32,7 @@ defmodule AlnaslWeb.SystemTest do
     test "says only those words: no names, no counts", %{conn: conn} do
       body = conn |> get(~p"/healthz") |> json_response(200)
       assert Map.keys(body) |> Enum.sort() == ~w(checks status version)
-      assert Map.keys(body["checks"]) |> Enum.sort() == ~w(backup bridge database)
+      assert Map.keys(body["checks"]) |> Enum.sort() == ~w(backup bridge clock database)
     end
 
     test "503 when the database is gone; the other checks never decide it", %{conn: conn} do

@@ -10,7 +10,7 @@ defmodule AlnaslWeb.TakeoverController do
   | `POST /takeover/join/:code` | the pairing code, once | `{uid, name, software}` in; `{key, hall, hall_id}` out |
   | `POST /takeover/lease` | key | `{action: claim\\|standby\\|take_over\\|release, epoch, queued, role}` |
   | `POST /takeover/events` | key | `{epoch, events: [...]}`, at most 500; `{acked}` out |
-  | `PUT /takeover/state` | key | `{epoch, state}`; at most 4 MB |
+  | `PUT /takeover/state` | key | `{epoch, state}`; at most 32 MB |
   | `GET /takeover/restore?epoch=&after=` | key | `{state, events, next}` |
 
   Everything but joining needs `Authorization: Bearer <key>`: 401 without
@@ -29,7 +29,7 @@ defmodule AlnaslWeb.TakeoverController do
 
   @box_limit 240
   @join_limit 10
-  @max_state_bytes 4_000_000
+  @max_state_bytes 32_000_000
 
   plug :cloud_only
   plug :authenticate when action in [:lease, :events, :state, :restore]

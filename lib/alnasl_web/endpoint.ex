@@ -67,9 +67,16 @@ defmodule AlnaslWeb.Endpoint do
   # a log that records each poll records little else (`log_level/1`).
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint], log: {__MODULE__, :log_level, []}
 
+  # A spare box's whole state arrives as one JSON body, up to 32 MB
+  # (`AlnaslWeb.TakeoverController`); Plug's own cap is one megabyte. Since
+  # Plug 1.21 `:length` is what a form may keep in memory and `:file_length`
+  # what an uploaded file may weigh: one number for both, as it was before.
+  @max_body 36_000_000
+
   plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:urlencoded, {:multipart, length: @max_body, file_length: @max_body}, :json],
     pass: ["*/*"],
+    length: @max_body,
     json_decoder: Phoenix.json_library()
 
   plug Plug.MethodOverride

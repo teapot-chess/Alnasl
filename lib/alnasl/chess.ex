@@ -71,6 +71,19 @@ defmodule Alnasl.Chess do
 
   def parse_fen(_not_text), do: {:error, "a FEN must be a string"}
 
+  @doc """
+  `parse_fen/1` for a position a game is to start from: one in which the side
+  to move could take the king is refused, since no move led there and none
+  can be played from it.
+  """
+  def parse_start(fen) do
+    with {:ok, pos} <- parse_fen(fen) do
+      if in_check?(pos, opposite(pos.turn)),
+        do: {:error, "the side to move could take the other king"},
+        else: {:ok, pos}
+    end
+  end
+
   defp fields(fen) do
     case String.split(fen) do
       [_p, _t, _c, _e] = four -> {:ok, four ++ ["0", "1"]}
@@ -266,9 +279,7 @@ defmodule Alnasl.Chess do
   def legal_moves(pos) do
     pos
     |> pseudo_legal()
-    |> Enum.filter(fn move ->
-      not in_check?(apply_move(pos, move), pos.turn)
-    end)
+    |> Enum.filter(&legal?(pos, &1))
   end
 
   defp pseudo_legal(pos), do: pseudo_legal_moves(pos)
@@ -289,7 +300,8 @@ defmodule Alnasl.Chess do
         do: move
   end
 
-  @doc "Does `move` (pseudo-legal in `pos`) leave the mover's own king safe?"
+  @doc "Does `move` (pseudo-legal in `pos`) leave the mover's own king safe? (A king is never taken.)"
+  def legal?(_pos, %{capture: :k}), do: false
   def legal?(pos, move), do: not in_check?(apply_move(pos, move), pos.turn)
 
   defp piece_moves(pos, i, :n), do: steps(pos, i, :n, @knight)

@@ -15,7 +15,7 @@ defmodule Alnasl.Settings do
 
   import Ecto.Query
 
-  alias Alnasl.Repo
+  alias Alnasl.{Cache, Repo}
   alias Alnasl.Settings.Setting
 
   @defaults %{
@@ -25,7 +25,7 @@ defmodule Alnasl.Settings do
     "auto_suggest" => false,
     "new_game_on_setup" => "unpaired",
     "clock_heartbeat_s" => 20,
-    "capture_cap_mb" => 500,
+    "capture_cap_mb" => 4096,
     # Setup > Advanced: the board debug log beside each board (`Alnasl.BoardLog`).
     "board_debug_log" => false,
     "tracker" => %{},
@@ -39,8 +39,29 @@ defmodule Alnasl.Settings do
 
   def subscribe, do: Phoenix.PubSub.subscribe(Alnasl.PubSub, @topic)
 
+  @doc "Clears the in-memory ETS settings cache (used for test isolation)."
+  def clear_cache, do: Cache.clear(Cache.settings_table())
+
   @doc "A setting, or its default."
   def get(key) when is_binary(key) do
+    if cache_active?() do
+      case :ets.lookup(Cache.settings_table(), key) do
+        [{^key, value}] ->
+          value
+
+        [] ->
+          value = fetch_db(key)
+          :ets.insert(Cache.settings_table(), {key, value})
+          value
+      end
+    else
+      fetch_db(key)
+    end
+  rescue
+    ArgumentError -> fetch_db(key)
+  end
+
+  defp fetch_db(key) do
     case Repo.get(Setting, key) do
       nil -> Map.get(@defaults, key)
       %Setting{value: json} -> Jason.decode!(json)
@@ -49,6 +70,32 @@ defmodule Alnasl.Settings do
 
   @doc "Several settings in one query, as a map."
   def get_many(keys) do
+    if cache_active?() do
+      table = Cache.settings_table()
+
+      {hits, misses} =
+        Enum.reduce(keys, {%{}, []}, fn key, {hits, misses} ->
+          case :ets.lookup(table, key) do
+            [{^key, value}] -> {Map.put(hits, key, value), misses}
+            [] -> {hits, [key | misses]}
+          end
+        end)
+
+      if misses == [] do
+        hits
+      else
+        fetched = fetch_many_db(misses)
+        for {k, v} <- fetched, do: :ets.insert(table, {k, v})
+        Map.merge(hits, fetched)
+      end
+    else
+      fetch_many_db(keys)
+    end
+  rescue
+    ArgumentError -> fetch_many_db(keys)
+  end
+
+  defp fetch_many_db(keys) do
     stored =
       Setting
       |> where([s], s.key in ^keys)
@@ -64,11 +111,37 @@ defmodule Alnasl.Settings do
       conflict_target: :key
     )
 
+    if cache_active?(), do: safe_ets_insert(key, value)
+    Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, {:setting, key})
+    :ok
+  end
+
+  @doc "Deletes a stored setting so it reverts to its default."
+  def delete(key) when is_binary(key) do
+    Repo.delete_all(from s in Setting, where: s.key == ^key)
+    if cache_active?(), do: safe_ets_delete(key)
     Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, {:setting, key})
     :ok
   end
 
   def put_many(map), do: Enum.each(map, fn {key, value} -> put(to_string(key), value) end)
+
+  # Skip global ETS when a test runs against an isolated dynamic Repo (e.g. MigrationTest).
+  defp cache_active? do
+    Repo.get_dynamic_repo() == Repo and :ets.whereis(Cache.settings_table()) != :undefined
+  end
+
+  defp safe_ets_insert(key, value) do
+    :ets.insert(Cache.settings_table(), {key, value})
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp safe_ets_delete(key) do
+    :ets.delete(Cache.settings_table(), key)
+  rescue
+    ArgumentError -> :ok
+  end
 
   # --- reading what was typed -------------------------------------------------
 

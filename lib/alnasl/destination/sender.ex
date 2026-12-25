@@ -3,11 +3,17 @@ defmodule Alnasl.Destination.Sender do
   The process that sends for one destination (`Alnasl.Destination`).
 
   It owns nothing that matters: what is waiting is in the database, and the
-  destination's `deliver/0` works from there. What this process adds is
+  destination's `deliver_each/1` works from there. What this process adds is
   patience - the pause after a failure that doubles up to a minute, the
   thirty seconds between tries when a credential is refused, the short wait
   that lets a burst of moves go out as one - and an honest account of how
   things stand: connected or not, the last success, the last error.
+
+  The pauses are kept **for each tournament**: one that is refused waits by
+  itself, and the moves of the others go out as they come. Only trouble with
+  the destination as a whole (`:all`: a crash, or "too many requests" where
+  that counts for the whole box) stops everything. How things stand is the
+  worst of the pauses there are, and `:pauses` in the status has each.
 
   Each delivery runs in a task, so the process can always answer how things
   stand, also while a request hangs on a dead line. One task at a time: a
@@ -18,6 +24,7 @@ defmodule Alnasl.Destination.Sender do
   use GenServer
 
   alias Alnasl.{Destination, Log, Settings}
+  alias Alnasl.Destination.Delivery
 
   @topic "outbox"
   @max_backoff 60_000
@@ -29,7 +36,10 @@ defmodule Alnasl.Destination.Sender do
     GenServer.start_link(__MODULE__, destination, name: name)
   end
 
-  @doc "`%{state, last_ok, last_error, next_try_at}` of the sender registered as `name`."
+  @doc """
+  `%{state, last_ok, last_error, next_try_at, pauses}` of the sender registered
+  as `name`. `pauses` is `%{tournament id | :all => %{state, reason, until}}`.
+  """
   def status(name) do
     case Process.whereis(name) do
       nil -> idle()
@@ -40,7 +50,7 @@ defmodule Alnasl.Destination.Sender do
     :exit, _reason -> idle()
   end
 
-  defp idle, do: %{state: :idle, last_ok: nil, last_error: nil, next_try_at: nil}
+  defp idle, do: %{state: :idle, last_ok: nil, last_error: nil, next_try_at: nil, pauses: %{}}
 
   # --- the process -------------------------------------------------------------
 
@@ -60,59 +70,57 @@ defmodule Alnasl.Destination.Sender do
        state: :idle,
        last_ok: nil,
        last_error: nil,
-       backoff: 1_000,
-       timer: nil,
        next_try_at: nil,
+       pauses: %{},
+       # The next look of its own accord, and the short wait that gathers.
+       timer: nil,
+       gather: nil,
        task: nil,
-       again?: false
+       # What came in while a batch was out: `nil`, `:deliver` or `:send_now`.
+       again: nil
      }}
   end
 
   @impl true
   def handle_call(:status, _from, s) do
-    {:reply, Map.take(s, [:state, :last_ok, :last_error, :next_try_at]), s}
+    {:reply, Map.take(s, [:state, :last_ok, :last_error, :next_try_at, :pauses]), s}
   end
 
   @impl true
   # "Send now", and a change of the settings: no pause, no gathering.
-  def handle_info(:send_now, s) do
-    s = cancel(s)
-    {:noreply, if(s.task == nil, do: start_batch(s), else: %{s | again?: true})}
-  end
+  def handle_info(:send_now, %{task: nil} = s), do: {:noreply, s |> forget_pauses() |> start()}
+  def handle_info(:send_now, s), do: {:noreply, %{s | again: :send_now}}
 
   def handle_info({:setting, key}, s) do
     if key in s.keys, do: handle_info(:send_now, s), else: {:noreply, s}
   end
 
-  # A wake-up while a retry is scheduled changes nothing: the pause stands.
-  def handle_info(:deliver, %{timer: timer} = s) when timer != nil, do: {:noreply, s}
+  # Already gathering: it goes with the rest.
+  def handle_info(:deliver, %{gather: gather} = s) when gather != nil, do: {:noreply, s}
 
   # A wake-up while a batch is out: look again when it is back.
   def handle_info(:deliver, %{task: task} = s) when task != nil,
-    do: {:noreply, %{s | again?: true}}
+    do: {:noreply, %{s | again: s.again || :deliver}}
 
+  # Whoever is waiting out a pause is left alone (`start/1`), and so is the
+  # whole destination when the pause is everybody's.
   def handle_info(:deliver, s) do
     case s.destination.coalesce_ms() do
-      0 -> {:noreply, start_batch(s)}
-      # Gather: whatever else changes before the timer fires goes with it.
-      wait -> {:noreply, %{s | timer: Process.send_after(self(), :retry, wait)}}
+      0 -> {:noreply, start(s)}
+      wait -> {:noreply, %{s | gather: Process.send_after(self(), :gathered, wait)}}
     end
   end
 
-  def handle_info(:retry, %{task: nil} = s),
-    do: {:noreply, start_batch(%{s | timer: nil, next_try_at: nil})}
+  def handle_info(:gathered, s), do: look(%{s | gather: nil})
+  def handle_info(:retry, s), do: look(%{s | timer: nil})
 
-  def handle_info(:retry, s), do: {:noreply, %{s | timer: nil, next_try_at: nil, again?: true}}
-
-  def handle_info({ref, {result, sent}}, %{task: ref} = s) do
+  def handle_info({ref, answers}, %{task: ref} = s) when is_list(answers) do
     Process.demonitor(ref, [:flush])
-    s = finish(%{s | task: nil}, result, sent)
-    if s.again? and s.timer == nil, do: send(self(), :deliver)
-    {:noreply, %{s | again?: false}}
+    {:noreply, s |> finish(answers) |> again()}
   end
 
   def handle_info({:DOWN, ref, :process, _pid, reason}, %{task: ref} = s) do
-    {:noreply, finish(%{s | task: nil}, {:retry, {:crash, inspect(reason)}, nil}, 0)}
+    {:noreply, s |> finish([{:all, {:retry, {:crash, inspect(reason)}, nil}, 0}]) |> again()}
   end
 
   def handle_info(_other, s), do: {:noreply, s}
@@ -132,81 +140,155 @@ defmodule Alnasl.Destination.Sender do
 
   def terminate(_reason, _state), do: :ok
 
-  defp cancel(%{timer: nil} = s), do: s
+  defp look(%{task: nil} = s), do: {:noreply, start(s)}
+  defp look(s), do: {:noreply, %{s | again: s.again || :deliver}}
 
-  defp cancel(%{timer: timer} = s) do
-    Process.cancel_timer(timer)
-    %{s | timer: nil, next_try_at: nil}
+  defp again(%{again: what} = s) do
+    if what, do: send(self(), what)
+    %{s | again: nil}
   end
 
-  defp start_batch(%{destination: destination} = s) do
-    # A spare box sends nothing: the results are the active box's to send
-    # (`Alnasl.Takeover`).
-    if Destination.enabled?(destination) and Alnasl.Takeover.driving?() do
-      task =
-        Task.Supervisor.async_nolink(Alnasl.TaskSupervisor, fn ->
-          try do
-            destination.deliver()
-          rescue
-            error -> {{:retry, {:crash, Exception.message(error)}, nil}, 0}
-          end
-        end)
+  # The pauses are over; what they were about is still said until it is
+  # answered, and a pause that comes again is as long as it had become.
+  defp forget_pauses(s) do
+    if function_exported?(s.destination, :forget_waits, 0), do: s.destination.forget_waits()
+    %{s | pauses: Map.new(s.pauses, fn {id, pause} -> {id, %{pause | until: nil}} end)}
+  end
 
-      %{s | task: task.ref}
-    else
+  defp start(%{destination: destination} = s) do
+    now = DateTime.utc_now()
+    waiting = for {id, %{until: until}} <- s.pauses, later?(until, now), do: id
+
+    cond do
+      :all in waiting ->
+        s
+
+      # A spare box sends nothing: the results are the active box's to send
+      # (`Alnasl.Takeover`).
+      Destination.enabled?(destination) and Alnasl.Takeover.driving?() ->
+        skip = MapSet.new(waiting)
+
+        task =
+          Task.Supervisor.async_nolink(Alnasl.TaskSupervisor, fn ->
+            try do
+              destination.deliver_each(skip)
+            rescue
+              error -> [{:all, {:retry, {:crash, Exception.message(error)}, nil}, 0}]
+            end
+          end)
+
+        # What this batch takes along needs no look of its own any more.
+        %{s | task: task.ref, gather: cancel(s.gather)}
+
       # Switched off: quiet, and no stale error left standing.
-      if s.state == :idle and s.last_error == nil,
-        do: s,
-        else: broadcast(%{s | state: :idle, last_error: nil, backoff: 1_000})
-    end
-  end
-
-  defp finish(s, result, sent) do
-    s = if sent > 0, do: online(%{s | last_ok: DateTime.utc_now(:second)}), else: s
-
-    case result do
-      :empty ->
+      s.state == :idle and s.last_error == nil ->
         s
 
-      :unconfigured ->
-        change(s, :idle, nil)
-
-      {:retry, reason, wait} ->
-        wait = wait || s.backoff
-        s = change(s, :offline, reason)
-        schedule(%{s | backoff: min(s.backoff * 2, @max_backoff)}, wait)
-
-      {:blocked, reason} ->
-        s |> change(:blocked, reason) |> schedule(@blocked_retry)
-
-      _more ->
-        # The batch limit was reached mid-queue: go on after a breath.
-        send(self(), :deliver)
-        s
+      true ->
+        s = %{s | timer: cancel(s.timer), pauses: %{}}
+        broadcast(%{s | state: :idle, last_error: nil, next_try_at: nil})
     end
   end
 
-  defp online(s) do
-    s = %{s | backoff: 1_000}
+  defp later?(nil, _now), do: false
+  defp later?(until, now), do: DateTime.after?(until, now)
 
-    if s.state == :connected do
-      s
-    else
-      if s.state in [:offline, :blocked], do: log(s, :info, "online", %{})
-      broadcast(%{s | state: :connected, last_error: nil})
-    end
+  defp cancel(nil), do: nil
+
+  defp cancel(timer) do
+    Process.cancel_timer(timer)
+    nil
   end
 
-  defp change(s, state, reason) do
-    if s.state != state do
+  defp finish(s, answers) do
+    now = DateTime.utc_now()
+    sent = answers |> Enum.map(&elem(&1, 2)) |> Enum.sum()
+
+    # Whoever was asked has a new answer; whoever was left alone keeps its
+    # pause. A pause that is over and whose tournament has nothing to send
+    # any more is over for good.
+    kept = Map.filter(s.pauses, fn {_id, %{until: until}} -> later?(until, now) end)
+
+    pauses =
+      for {id, result, _sent} <- answers, pause = pause(result, s.pauses[id], now), into: kept do
+        {id, pause}
+      end
+
+    if Enum.any?(answers, fn {_id, result, _sent} -> Delivery.rank(result) == 3 end),
+      do: send(self(), :deliver)
+
+    s
+    |> Map.merge(%{task: nil, pauses: pauses})
+    |> then(&if(sent > 0, do: %{&1 | last_ok: DateTime.utc_now(:second)}, else: &1))
+    |> say(sent)
+    |> wake(Delivery.shortest(answers), now)
+  end
+
+  defp pause({:retry, reason, wait}, before, now) do
+    backoff = (before && before.backoff) || 1_000
+
+    %{
+      state: :offline,
+      reason: reason,
+      until: DateTime.add(now, wait || backoff, :millisecond),
+      backoff: min(backoff * 2, @max_backoff)
+    }
+  end
+
+  defp pause({:blocked, reason}, _before, now) do
+    %{
+      state: :blocked,
+      reason: reason,
+      until: DateTime.add(now, @blocked_retry, :millisecond),
+      backoff: 1_000
+    }
+  end
+
+  defp pause(_other, _before, _now), do: nil
+
+  # How things stand: the worst pause there is; without one, connected as
+  # soon as something was taken.
+  defp say(s, sent) do
+    worst =
+      s.pauses
+      |> Map.values()
+      |> Enum.max_by(&{&1.state == :blocked, -DateTime.to_unix(&1.until, :millisecond)}, fn ->
+        nil
+      end)
+
+    {state, reason, next} =
+      cond do
+        worst -> {worst.state, worst.reason, worst.until}
+        sent > 0 -> {:connected, nil, nil}
+        s.state == :connected -> {:connected, nil, nil}
+        true -> {:idle, nil, nil}
+      end
+
+    if state != s.state do
       case state do
         :offline -> log(s, :warn, "offline", %{reason: inspect(reason)})
         :blocked -> log(s, :error, "blocked", %{reason: inspect(reason)})
-        _other -> :ok
+        :connected -> if s.state != :idle, do: log(s, :info, "online", %{})
+        :idle -> :ok
       end
     end
 
-    broadcast(%{s | state: state, last_error: reason})
+    said = %{s | state: state, last_error: reason, next_try_at: next}
+    if said == s, do: s, else: broadcast(said)
+  end
+
+  # One timer for whatever comes first: the end of a pause, or a move that
+  # the broadcast delay lets go.
+  defp wake(s, delay, now) do
+    waits =
+      for({_id, %{until: until}} <- s.pauses, do: DateTime.diff(until, now, :millisecond)) ++
+        List.wrap(delay)
+
+    timer =
+      if waits != [], do: Process.send_after(self(), :retry, max(Enum.min(waits), 0) + 1)
+
+    cancel(s.timer)
+    %{s | timer: timer}
   end
 
   # The results server keeps the log lines it always had; the others say
@@ -216,16 +298,6 @@ defmodule Alnasl.Destination.Sender do
 
   defp log(%{destination: destination}, level, what, data),
     do: Log.add(level, "destination." <> what, Map.put(data, :destination, destination.id()))
-
-  defp schedule(s, wait) do
-    timer = Process.send_after(self(), :retry, wait)
-
-    broadcast(%{
-      s
-      | timer: timer,
-        next_try_at: DateTime.add(DateTime.utc_now(), wait, :millisecond)
-    })
-  end
 
   defp broadcast(s) do
     Phoenix.PubSub.broadcast(Alnasl.PubSub, @topic, :outbox_changed)
