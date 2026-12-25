@@ -3907,13 +3907,13 @@ defmodule AlnaslWeb.SetupLive do
               </.form>
             </.panel>
 
-            <.panel :if={@box_admin?} id="setup-debug-log" title={gettext("Board debug log")}>
+            <.panel :if={@box_admin?} id="setup-debug-log" title={gettext("Full debug")}>
               <:actions>
-                <AlnaslWeb.Components.ManualLink.manual_link topic={:board_debug_log} />
+                <AlnaslWeb.Components.ManualLink.manual_link topic={:debug} />
               </:actions>
               <p class="note">
                 {gettext(
-                  "For whoever knows live boards and wants to see the works: beside the board, on its page, everything the board did lately - every square that changed, the move Alnasl made of it and on what grounds, the clock, why a result was suggested or set, and what each destination answered. Shown to whoever may arbitrate there, never to spectators. The last %{n} lines of each board are kept in memory, also while this is off, and are gone with a restart.",
+                  "For whoever knows live boards and wants to see the works. The menu gets a Debug page: what a board says beside what Alnasl makes of it, live, down to the bytes. Each board's own page gets its debug log: every square that changed, the move made of it and on what grounds, the clock, the result, and what each destination answered. Shown to whoever may arbitrate there, never to spectators. The last %{n} lines of that log are kept in memory, also while this is off, and are gone with a restart.",
                   n: Alnasl.BoardLog.keep()
                 )}
               </p>
@@ -3929,9 +3929,17 @@ defmodule AlnaslWeb.SetupLive do
                   field={@debug_form[:board_debug_log]}
                   id="debug-log-on"
                   type="checkbox"
-                  label={gettext("Show the board debug log beside each board")}
+                  label={gettext("Full debug")}
                 />
               </.form>
+              <.button
+                :if={@current_scope.debug?}
+                id="open-debug-page"
+                small
+                navigate={~p"/debug"}
+              >
+                {gettext("Open the Debug page")}
+              </.button>
             </.panel>
           </div>
         </div>

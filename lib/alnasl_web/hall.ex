@@ -220,7 +220,7 @@ defmodule AlnaslWeb.Hall do
         {:halt, redirect(socket, to: "/halls")}
 
       {:ok, scope} ->
-        scope = AlnaslWeb.Mode.mount(scope)
+        scope = %{AlnaslWeb.Mode.mount(scope) | debug?: Alnasl.BoardLog.enabled?()}
 
         # Every time on this page is on the hall's wall clock (`Alnasl.Zone`).
         AlnaslWeb.Words.put_zone(hall_zone(scope, socket))
@@ -380,6 +380,13 @@ defmodule AlnaslWeb.Hall do
 
   # Another browser of a box without accounts switched simple mode.
   defp info({:setting, "ui_mode"}, socket), do: {:cont, AlnaslWeb.Mode.follow(socket)}
+
+  # Full debug switched, here or in another browser: the Debug page comes
+  # into the menu, or leaves it.
+  defp info({:setting, "board_debug_log"}, socket) do
+    scope = %{socket.assigns.current_scope | debug?: Alnasl.BoardLog.enabled?()}
+    {:cont, assign(socket, current_scope: scope)}
+  end
 
   # A tournament, a code or a board's place changed: which boards are
   # outside, what is asked, what the badges say.

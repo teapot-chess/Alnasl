@@ -484,8 +484,8 @@ defmodule AlnaslWeb.BoardsLive do
        |> put_flash(
          :info,
          if(next,
-           do: gettext("Debug mode on: live telemetry and board workbench active."),
-           else: gettext("Debug mode off.")
+           do: gettext("Full debug is on: there is a Debug page in the menu."),
+           else: gettext("Full debug is off.")
          )
        )
        |> load()}
@@ -1463,7 +1463,7 @@ defmodule AlnaslWeb.BoardsLive do
           phx-click="toggle_debug"
         >
           <span class="debug-dot" aria-hidden="true"></span>
-          <span>{if @debug_on?, do: gettext("Debug: On"), else: gettext("Debug mode")}</span>
+          <span>{if @debug_on?, do: gettext("Full debug: on"), else: gettext("Full debug")}</span>
         </button>
       </:actions>
 
@@ -1980,6 +1980,11 @@ defmodule AlnaslWeb.BoardsLive do
                       {proc.pid} · {proc.memory_kb} KB · q:{proc.queue_len}
                     </span>
                     <span :if={!proc}>{gettext("stopped")}</span>
+                    <.link
+                      :if={@may_arbiter}
+                      id={"board-debug-open-#{s.id}"}
+                      navigate={~p"/debug/#{s.id}"}
+                    >{gettext("What it says")}</.link>
                   </div>
 
                   <div

@@ -130,6 +130,47 @@ defmodule Alnasl.Recorder do
   @doc "The capture file `name` of board `board_id`, if it is one of ours."
   def find(board_id, name), do: Enum.find(list(), &(&1.board_id == board_id and &1.name == name))
 
+  # Reading a recording closes its file, and the board goes on in the next.
+  # Files that follow each other this closely are one recording.
+  @same_recording_s 600
+
+  @doc """
+  The recording board `board_id` is in the middle of: its files, oldest
+  first, as far back as they follow each other without a gap of ten minutes,
+  8 MB at most. Closes the open file first, so the last word is in it.
+  """
+  def current(board_id) do
+    flush()
+
+    list()
+    |> Enum.filter(&(&1.board_id == board_id))
+    |> Enum.sort_by(&begun/1, :desc)
+    |> Enum.reduce_while([], fn
+      file, [] ->
+        {:cont, [file]}
+
+      file, [next | _] = files ->
+        size = Enum.sum_by(files, & &1.size) + file.size
+
+        if size <= 8_000_000 and elem(begun(next), 0) - file.modified <= @same_recording_s,
+          do: {:cont, [file | files]},
+          else: {:halt, files}
+    end)
+  end
+
+  # The name of a file is when it was begun, in UTC, and the how manieth of
+  # that second it is: `20261012-130512.jsonl`, `20261012-130512-1.jsonl`.
+  @named ~r/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)(?:-(\d+))?\.jsonl$/
+
+  defp begun(%{name: name, modified: modified}) do
+    with [_, y, m, d, h, min, s | nth] <- Regex.run(@named, name),
+         {:ok, at, 0} <- DateTime.from_iso8601("#{y}-#{m}-#{d}T#{h}:#{min}:#{s}Z") do
+      {DateTime.to_unix(at), nth |> List.first("0") |> String.to_integer()}
+    else
+      _other -> {modified, 0}
+    end
+  end
+
   @doc """
   Reads a capture: `{:ok, %{events, cfg, notes, lines, raw?}}` where `events`
   is `[{ms_since_first_line, driver_event}]`. See `Arkab.Capture.read/2`.

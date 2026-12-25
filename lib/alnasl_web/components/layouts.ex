@@ -389,7 +389,7 @@ defmodule AlnaslWeb.Layouts do
         )
 
     if simple? do
-      [{"play", gettext("Play"), core}]
+      [{"play", gettext("Play"), core ++ debug_item(scope)}]
     else
       tools =
         [
@@ -398,6 +398,7 @@ defmodule AlnaslWeb.Layouts do
           item(:log, ~p"/log", "log", gettext("Log")),
           item(:recordings, ~p"/recordings", "recordings", gettext("Recordings"))
         ] ++
+          debug_item(scope) ++
           spare_item() ++
           fair_play_item(scope) ++
           support_item(scope) ++
@@ -415,6 +416,16 @@ defmodule AlnaslWeb.Layouts do
       Alnasl.Accounts.login_required?() or
       match?(%{halls: [_, _ | _]}, scope)
   end
+
+  # Only with Full debug on, and for whoever may do something about it. Not
+  # `:debug`: the board's own page has a tab with that id.
+  defp debug_item(%{debug?: true} = scope) do
+    if Alnasl.Accounts.Scope.can?(scope, :arbiter),
+      do: [item(:full_debug, ~p"/debug", "debug", gettext("Debug"))],
+      else: []
+  end
+
+  defp debug_item(_scope), do: []
 
   # A box's line to its hall in the cloud and its spare (`Alnasl.Takeover`).
   # On a box only: the cloud keeps its side on each hall's Boxes tab.

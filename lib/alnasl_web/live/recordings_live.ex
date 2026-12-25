@@ -328,6 +328,15 @@ defmodule AlnaslWeb.RecordingsLive do
                   </.button>
 
                   <.button
+                    :if={@may_arbiter and @current_scope.debug?}
+                    id={"step-#{c.board_id}-#{Path.rootname(c.name)}"}
+                    small
+                    navigate={~p"/debug/#{c.board_id}/recording/#{c.name}"}
+                  >
+                    {gettext("Step through")}
+                  </.button>
+
+                  <.button
                     :if={@may_arbiter}
                     id={"fixture-#{c.board_id}-#{Path.rootname(c.name)}"}
                     small

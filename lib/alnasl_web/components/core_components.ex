@@ -48,6 +48,8 @@ defmodule AlnaslWeb.CoreComponents do
       ~s|<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>|,
     "log" =>
       ~s|<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>|,
+    "debug" =>
+      ~s|<path d="M8 4 4.5 7.5 8 11M4.5 7.5H20M16 13l3.5 3.5L16 20M19.5 16.5H4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>|,
     "setup" =>
       ~s|<path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/>|,
     "help" =>

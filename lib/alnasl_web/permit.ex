@@ -109,6 +109,22 @@ defmodule AlnaslWeb.Permit do
     },
     LogLive => %{"filter" => :viewer, "clear_filter" => :viewer},
     RecordingsLive => %{"refresh" => :viewer, "close_report" => :viewer},
+    # Arbiters only, the whole page, which it asks itself when it opens a
+    # board. What is not here changes something: a note, the switch.
+    AlnaslWeb.DebugLive => %{
+      "open" => :viewer,
+      "cat" => :viewer,
+      "raw" => :viewer,
+      "pause" => :viewer,
+      "pick" => :viewer,
+      "step" => :viewer
+    },
+    AlnaslWeb.DebugRecordingLive => %{
+      "cat" => :viewer,
+      "raw" => :viewer,
+      "pick" => :viewer,
+      "step" => :viewer
+    },
     PgnLive => %{
       "validate" => :viewer,
       "paste" => :viewer,

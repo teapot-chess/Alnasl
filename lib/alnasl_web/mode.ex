@@ -12,7 +12,8 @@ defmodule AlnaslWeb.Mode do
   the advanced Setup sections. Nothing is removed in simple mode; the pages are left out of
   the menu, and a link to one shows `AlnaslWeb.Layouts.full_mode_notice/1`
   with the switch instead of the page. docs/simple-mode.md says why each
-  page is on its side of the line.
+  page is on its side of the line. The Debug page has a switch of its own
+  (Full debug) and is in the menu of both while that is on.
 
   ## Where it is kept
 

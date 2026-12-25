@@ -75,6 +75,7 @@ defmodule Alnasl.BoardServer do
   use GenServer, restart: :transient
 
   alias Alnasl.{
+    BoardFeed,
     BoardLog,
     Chess,
     Clock,
@@ -311,7 +312,7 @@ defmodule Alnasl.BoardServer do
       |> Keyword.put(:clock_turned, clock_guess(state.board))
       |> Session.restore(plies)
 
-    Recorder.record(state.board.id, {:cfg, cfg(state.board, game)})
+    configured(state.board, game)
 
     dbg(
       state,
@@ -341,7 +342,7 @@ defmodule Alnasl.BoardServer do
   end
 
   defp load_game(state) do
-    Recorder.record(state.board.id, {:cfg, cfg(state.board, nil)})
+    configured(state.board, nil)
     dbg(state, :other, "game.unlinked")
 
     %{
@@ -429,6 +430,14 @@ defmodule Alnasl.BoardServer do
 
   defp with_draft(state), do: %{state | draft: nil}
 
+  # How the board stands from here on: a line in its recording, and in the
+  # debug page of whoever has it open.
+  defp configured(board, game) do
+    cfg = cfg(board, game)
+    Recorder.record(board.id, {:cfg, cfg})
+    BoardFeed.configured(board, cfg)
+  end
+
   defp cfg(board, game) do
     %{
       driver: board.driver,
@@ -447,12 +456,15 @@ defmodule Alnasl.BoardServer do
 
   @impl true
   def handle_info({:driver, _id, {:at, t, speed, next, event}}, state) do
+    BoardFeed.heard(state.board, event)
     state = %{state | time: {t, System.monotonic_time(:millisecond), speed, next}}
     {:noreply, driver_event(state, event, t)}
   end
 
-  def handle_info({:driver, _id, event}, state),
-    do: {:noreply, driver_event(state, event, now(state))}
+  def handle_info({:driver, _id, event}, state) do
+    BoardFeed.heard(state.board, event)
+    {:noreply, driver_event(state, event, now(state))}
+  end
 
   def handle_info(:tick, state) do
     Process.send_after(self(), :tick, @tick_ms)
@@ -1397,7 +1409,7 @@ defmodule Alnasl.BoardServer do
   defp flip(state, flipped?) do
     board = state.board |> Board.changeset(%{flipped: flipped?}) |> Alnasl.Repo.update!()
     Log.add(:info, "board.flipped", %{flipped: flipped?, auto: true}, ref(state))
-    Recorder.record(board.id, {:cfg, cfg(board, state.game)})
+    configured(board, state.game)
     %{state | board: board}
   end
 
@@ -1532,7 +1544,7 @@ defmodule Alnasl.BoardServer do
       |> Keyword.put(:late_start, false)
       |> Keyword.put(:clock_turned, clock_guess(state.board))
 
-    Recorder.record(state.board.id, {:cfg, cfg(state.board, game)})
+    configured(state.board, game)
 
     state = %{
       state
@@ -1618,6 +1630,7 @@ defmodule Alnasl.BoardServer do
 
   defp apply_events(state, events, t) do
     mark(state)
+    BoardFeed.made(state.board, events, state.session.tracker)
     wall = System.os_time(:millisecond)
 
     {state, queue} =
@@ -2064,7 +2077,7 @@ defmodule Alnasl.BoardServer do
   def handle_call({:flip, flipped?}, _from, state) do
     board = state.board |> Board.changeset(%{flipped: flipped?}) |> Alnasl.Repo.update!()
     Log.add(:info, "board.flipped", %{flipped: flipped?, auto: false}, ref(state))
-    Recorder.record(board.id, {:cfg, cfg(board, state.game)})
+    configured(board, state.game)
     {:reply, :ok, refeed(%{state | board: board})}
   end
 
@@ -2076,6 +2089,7 @@ defmodule Alnasl.BoardServer do
 
   def handle_call({:note, text}, _from, state) do
     Recorder.record(state.board.id, {:note, text})
+    BoardFeed.heard(state.board, {:note, text})
     {:reply, :ok, state}
   end
 
@@ -2381,7 +2395,7 @@ defmodule Alnasl.BoardServer do
       |> Keyword.put(:late_start, false)
       |> Keyword.put(:clock_turned, clock_guess(board))
 
-    Recorder.record(board.id, {:cfg, cfg(board, game)})
+    configured(board, game)
 
     state = %{
       state
@@ -2540,6 +2554,7 @@ defmodule Alnasl.BoardServer do
 
   defp apply_events_as_arbiter(state, events) do
     mark(state)
+    BoardFeed.made(state.board, events, state.session.tracker)
     wall = System.os_time(:millisecond)
 
     Enum.reduce(events, state, fn event, state ->

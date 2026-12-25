@@ -50,6 +50,7 @@ The rail and the page title say the same word.
 | `/setup/wizard` | Setup wizard | Installatiewizard |
 | `/log` | Log | Logboek |
 | `/recordings` | Recordings | Opnames |
+| `/debug` | Debug (the switch: Full debug) | Debug (de schakelaar: Volledige debug) |
 | `/help` | Help | Help |
 
 ## Names, not words
