@@ -21,6 +21,8 @@ defmodule Alnasl.Accounts.Scope do
   * `mode` - "simple" or "full": which pages the person sees, put here by
     `AlnaslWeb.Hall` (`AlnaslWeb.Mode`). `nil` outside the site's pages,
     where `AlnaslWeb.Mode` works it out when asked.
+  * `debug?` - Full debug is on (`Alnasl.BoardLog.enabled?/0`), put here by
+    `AlnaslWeb.Hall`: the Debug page is in the menu.
   """
 
   alias Alnasl.Halls.Hall
@@ -33,7 +35,8 @@ defmodule Alnasl.Accounts.Scope do
             hall: nil,
             fair_play_shared?: false,
             tour: nil,
-            mode: nil
+            mode: nil,
+            debug?: false
 
   @rank %{"viewer" => 1, "arbiter" => 2, "owner" => 3}
 

@@ -1961,7 +1961,7 @@ defmodule AlnaslWeb.GameLive do
           aria-pressed={to_string(@debug_on?)}
         >
           <span class="debug-dot" aria-hidden="true"></span>
-          {if @debug_on?, do: gettext("Debug: On"), else: gettext("Debug")}
+          {if @debug_on?, do: gettext("Full debug: on"), else: gettext("Full debug")}
         </.button>
 
         <.button
@@ -2553,6 +2553,9 @@ defmodule AlnaslWeb.GameLive do
               </span>
               <.button id="open-debug-tab" small type="button" phx-click="tab" phx-value-to="debug">
                 {gettext("Open Debug Workbench")}
+              </.button>
+              <.button id="open-debug-page" small navigate={~p"/debug/#{@board.id}"}>
+                {gettext("What it says")}
               </.button>
             </div>
 

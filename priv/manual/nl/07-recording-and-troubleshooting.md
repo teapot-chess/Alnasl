@@ -11,6 +11,7 @@ Met een opname kun je:
 - **Ze herhalen** via de tracker als proefrun. Er wordt niets bewaard of verstuurd. Je ziet welke zetten de tracker eruit haalt en waar hij de draad kwijtraakte.
 - **Ze exporteren als testfixture**, zodat een fout in de zaal een test aan een bureau wordt. Dit is voor wie Alnasl onderhoudt; ben jij dat niet, dan kun je het negeren.
 - **Ze downloaden.**
+- **Ze regel per regel doorlopen** als [Volledige debug](#full-debug) aan staat: de pagina Debug, over die opname.
 
 De pagina Opnames toont de borden van de zaal waar je naar kijkt; vink **Al mijn zalen** aan voor de andere. Ze toont vijftig bestanden per pagina, en met zoeken vind je een bord of een bestandsnaam.
 
@@ -18,9 +19,32 @@ De pagina Opnames toont de borden van de zaal waar je naar kijkt; vink **Al mijn
 
 Wat er gebeurd is, in zinnen, met filters: bord aangesloten, zetten hersteld, niet synchroon, hersteld door de arbiter, offline, terug. Alles wat je op de pagina van een bord doet, een herstel of een correctie, staat er met het tijdstip in. Het toont de regels van deze zaal (**Al mijn zalen** toont de rest), vijftig per pagina, en met het zoekvak vind je een woord erin. Opgetilde en teruggezette stukken ([Opgetild en teruggezet](04-following-games.md#lifted)) blijven weg tot je in de tweede filter **Opgetild en teruggezet** kiest, en alleen arbiters krijgen die keuze.
 
+## Volledige debug {#full-debug}
+
+Voor als een bord iets raars doet en "het doet iets raars" niet genoeg is. Zet **Volledige debug** aan op de pagina Borden, op de pagina van een bord of in **Instellingen > Geavanceerd**; tot dan staat het uit. Het werkt hetzelfde op een Raspberry Pi in de zaal en op het web, en er hoeft niets herstart te worden. Het menu krijgt een pagina **Debug**, en de pagina van elk bord krijgt haar [debuglog](#board-debug-log).
+
+Kies op de pagina Debug een bord. Er hoeft geen partij op te staan: elk aangesloten bord is goed. Twee kolommen lopen mee, het nieuwste onderaan:
+
+- **Wat het bord zegt**: "e2 is leeg.", "Op e4 staat: pion (wit).", de klok, wie het bord zegt te zijn.
+- **Wat Alnasl ervan maakt**, naast de aflezing waar het uit komt: de zet en hoelang het duurde voor hij geloofd werd, een correctie, een kleur die niet aan zet was, een klok die ingedrukt werd zonder zet.
+
+Wat misging op de lijn heeft een eigen regel: een antwoord met een fout controlegetal, een afgebroken antwoord, bytes die nergens bij horen, een bord dat niet antwoordde. De regel onder de lijst telt ze. Met een goede kabel blijven ze op nul; lopen ze op terwijl niemand het bord aanraakt, kijk dan naar de kabel, de adapter en de voeding voor je naar de software kijkt.
+
+Naast de lijst staan twee borden: wat het bord meldt, en wat Alnasl heeft. Velden waarop ze verschillen zijn gemarkeerd. Zolang er een stuk in de lucht hangt, is dat normaal.
+
+- De knoppen kiezen wat er in de lijst staat. **Vragen**, wat Alnasl aan het bord vraagt, staat eerst uit: op een lus zijn dat er verschillende per seconde.
+- **Ruw** voegt de bytes toe, zoals ze binnenkwamen en vertrokken. Kies een regel en hij wordt uit elkaar gehaald: welke byte wat zegt.
+- Klik op een regel om de borden te zien zoals ze toen stonden; Omhoog en Omlaag gaan naar de regel ervoor en erna. Klik er nog eens op om terug te gaan naar nu.
+- **Pauzeren** houdt de lijst stil en telt wat er intussen binnenkomt.
+- **Notitie toevoegen** schrijft een regel in de lijst en in de opname. "Pion opgetild en teruggezet" spaart achteraf veel gissen.
+- **Opname bewaren** downloadt in een bestand wat dit bord zei sinds het aangesloten werd, voor een bericht aan wie Alnasl onderhoudt.
+- **Terugkijken** loopt door diezelfde opname vanaf de eerste regel. Met een oudere kan het ook: **Doorlopen** op de pagina Opnames.
+
+De pagina kijkt alleen: ze verandert nooit een partij en stuurt het bord nooit iets. Een bord op een Arkab-bridge toont wat de bridge doorgeeft; de bytes staan in de opname op de computer van de bridge zelf. Zet Volledige debug weer uit als je klaar bent. Vergeten breekt niets, maar in een volle zaal is het werk waar niemand naar kijkt.
+
 ## Het debuglog van een bord {#board-debug-log}
 
-Voor wie live borden kent en wil zien hoe Alnasl tot iets kwam. Zet het aan in **Instellingen > Geavanceerd > Debuglog van het bord**; tot dan staat het uit. Vanaf dan heeft de pagina van een bord een paneel naast het bord (eronder op een smal scherm, het kleine scherm van het kastje inbegrepen) met de laatste 500 dingen die op dat bord gebeurden, nieuwste eerst, terwijl ze gebeuren:
+Voor wie live borden kent en wil zien hoe Alnasl tot iets kwam. Het komt mee met [Volledige debug](#full-debug). Vanaf dan heeft de pagina van een bord een paneel naast het bord (eronder op een smal scherm, het kleine scherm van het kastje inbegrepen) met de laatste 500 dingen die op dat bord gebeurden, nieuwste eerst, terwijl ze gebeuren:
 
 - **Aflezingen**: elk veld dat veranderde ("pion (wit) opgetild van e2", "pion (wit) neergezet op e4"), en of de aflezing gebruikt werd.
 - **Zetten**: de zet die ervan gemaakt werd en waarom: gezien, afgeleid uit de velden, geraden, verkeerd gelezen en rechtgezet, uit het geheugen van het bord, een teruggenomen zet.

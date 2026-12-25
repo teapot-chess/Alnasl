@@ -422,8 +422,8 @@ defmodule AlnaslWeb.BoardLogWords do
 
   defp use_note(_used), do: ""
 
-  # How the tracker knows a move: seen, or worked out, and how sure.
-  defp how(flags, read) do
+  @doc "How the tracker knows a move, from its flags: seen, or worked out, and how sure."
+  def how(flags, read) do
     cond do
       :guessed in flags ->
         gettext("Not seen: one of several lines of moves that fit the board was taken. Check it.")

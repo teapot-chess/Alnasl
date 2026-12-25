@@ -216,4 +216,47 @@ defmodule Alnasl.RecorderTest do
     assert {:error, :empty} = Recorder.read(Path.join(dir, "empty.jsonl"))
     assert {:error, :empty} = Recorder.dry_run(Path.join(dir, "empty.jsonl"), [])
   end
+
+  describe "the recording a board is in the middle of" do
+    setup do
+      board = 990_000 + System.unique_integer([:positive])
+      dir = Path.join(Alnasl.Paths.captures(), "board-#{board}")
+      File.mkdir_p!(dir)
+      on_exit(fn -> File.rm_rf!(dir) end)
+
+      # Begun when its name says, last written `minutes` later.
+      put = fn name, minutes ->
+        path = Path.join(dir, name)
+        File.write!(path, ~s({"t":1,"k":"note","s":"x"}\n))
+        [_, h, m, s] = Regex.run(~r/-(\d\d)(\d\d)(\d\d)/, name)
+        begun = DateTime.new!(~D[2026-10-12], Time.new!(int(h), int(m), int(s)))
+        File.touch!(path, DateTime.to_unix(begun) + minutes * 60)
+      end
+
+      {:ok, board: board, put: put}
+    end
+
+    defp int(text), do: String.to_integer(text)
+    defp names(board), do: board |> Recorder.current() |> Enum.map(& &1.name)
+
+    test "is every file since the last real gap, oldest first", %{board: board, put: put} do
+      put.("20261012-080000.jsonl", 30)
+      # An hour later, read twice while it went on, twice in one second.
+      put.("20261012-093000.jsonl", 20)
+      put.("20261012-095500.jsonl", 0)
+      put.("20261012-095500-1.jsonl", 0)
+      put.("20261012-095500-2.jsonl", 1)
+
+      assert names(board) == [
+               "20261012-093000.jsonl",
+               "20261012-095500.jsonl",
+               "20261012-095500-1.jsonl",
+               "20261012-095500-2.jsonl"
+             ]
+    end
+
+    test "is nothing for a board that never said anything", %{board: board} do
+      assert names(board) == []
+    end
+  end
 end

@@ -11,6 +11,7 @@ For a capture you can:
 - **Replay it** through the tracker as a dry run. Nothing is saved or sent. It shows what moves the tracker makes of it and where it lost the thread.
 - **Export it as a test fixture**, so a failure in a hall becomes a test at a desk. This is for whoever maintains Alnasl; if you are not that person, you can ignore it.
 - **Download it.**
+- **Step through it** with [Full debug](#full-debug) on: the Debug page over that recording, a line at a time.
 
 The Recordings page shows the boards of the hall you are looking at; tick **All my halls** for the others. It lists fifty files a page, and a search finds a board or a file name.
 
@@ -18,9 +19,32 @@ The Recordings page shows the boards of the hall you are looking at; tick **All 
 
 What happened, in sentences, with filters: board connected, moves recovered, out of sync, repaired by the arbiter, offline, back. Everything you do on a board's page, a repair or a correction, is in it with the time. It shows this hall's lines (**All my halls** shows the rest), fifty a page, and a search box finds a word in them. Pieces lifted and put back ([Lifted and put back](04-following-games.md#lifted)) are left out until you choose **Lifted and put back** in the second filter, and only arbiters are offered it.
 
+## Full debug {#full-debug}
+
+For when a board does something odd and "it does something odd" is not enough. Turn on **Full debug** on the Boards page, on a board's own page or in **Setup > Advanced**; it is off until then. It works the same on a Raspberry Pi in the hall and on the web, and needs no restart. The menu gets a **Debug** page, and each board's page gets its [debug log](#board-debug-log).
+
+On the Debug page, pick a board. It does not need a game: any board that is connected will do. Two columns run along with it, newest at the bottom:
+
+- **What the board says**: "e2 is empty.", "e4 has a white pawn.", the clock, who the board says it is.
+- **What Alnasl makes of it**, beside the reading it came from: the move and how long it took to be believed, a correction, a side that moved out of turn, a clock pressed without a move.
+
+What went wrong on the wire has a line of its own: an answer with a wrong checksum, an answer that was cut short, bytes that fit nowhere, a board that did not answer. The line under the list counts them. On a good cable they stay at zero; when they climb while nobody touches the board, look at the cable, the adapter and the power before you look at the software.
+
+Beside the list stand two boards: what the board reports, and what Alnasl has. Squares on which they differ are marked. That is normal for as long as a piece is in the air.
+
+- The chips choose what is listed. **Questions**, what Alnasl asks the board, is off to begin with: on a loop that is several a second.
+- **Raw** adds the bytes, as they came in and went out. Pick a line and it is taken apart: which byte says what.
+- Click a line to see the boards as they stood at that moment; Up and Down go to the line before and after. Click it again to go back to now.
+- **Pause** holds the list still and counts what comes in meanwhile.
+- **Add note** writes a line in the list and in the recording. "Lifted the pawn, put it back" saves a lot of guessing afterwards.
+- **Save recording** downloads what this board said since it was connected, in one file, for a message to whoever maintains Alnasl.
+- **Look back** goes through that same recording from its first line. The same works for an older one: **Step through** on the Recordings page.
+
+Looking is all the page does: it never changes a game and never sends the board anything. A board on an Arkab bridge shows what the bridge passes on; its bytes are in the recording on the bridge's own computer. Turn Full debug off again when you are done. Nothing breaks if you forget, but on a full hall it is work nobody is looking at.
+
 ## The board debug log {#board-debug-log}
 
-For whoever knows live boards and wants to see how Alnasl got where it is. Turn it on in **Setup > Advanced > Board debug log**; it is off until then. From then on a board's page has a panel beside the board (below it on a narrow screen, the box's own small screen included) with the last 500 things that happened on that board, newest first, as they happen:
+For whoever knows live boards and wants to see how Alnasl got where it is. It comes with [Full debug](#full-debug). From then on a board's page has a panel beside the board (below it on a narrow screen, the box's own small screen included) with the last 500 things that happened on that board, newest first, as they happen:
 
 - **Readings**: every square that changed ("white pawn lifted from e2", "white pawn set down on e4"), and whether the reading was used at all.
 - **Moves**: the move made of it and on what grounds: seen, worked out from the squares, guessed, read wrong and put right, taken from the board's memory, a takeback.

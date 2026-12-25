@@ -134,6 +134,7 @@ defmodule AlnaslWeb.HelpTest do
             {~p"/outbox", :outbox},
             {~p"/pgn", :pgn},
             {~p"/recordings", :recordings},
+            {~p"/debug", :debug},
             {~p"/log", :log},
             {~p"/halls", :halls},
             {~p"/setup", :setup},

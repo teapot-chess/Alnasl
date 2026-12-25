@@ -90,6 +90,22 @@ defmodule AlnaslWeb.FileController do
     end
   end
 
+  # What the board has said since it was connected, more or less, as one file
+  # ("Save recording" on the Debug page): `Alnasl.Recorder.current/1`.
+  # sobelow_skip ["Traversal.FileModule"]
+  def capture(conn, %{"board" => board, "name" => "current"}) do
+    with {board, ""} <- Integer.parse(board),
+         true <- capture_visible?(conn.assigns.current_scope, board),
+         [%{name: name} | _] = files <- Recorder.current(board) do
+      conn
+      |> put_resp_content_type("application/x-ndjson")
+      |> put_resp_header("content-disposition", ~s(attachment; filename="board-#{board}-#{name}"))
+      |> send_resp(200, Enum.map(files, &File.read!(&1.path)))
+    else
+      _missing -> send_resp(conn, 404, "no such capture")
+    end
+  end
+
   # sobelow_skip ["Traversal.SendFile"]
   def capture(conn, %{"board" => board, "name" => name}) do
     account = conn.assigns.current_scope

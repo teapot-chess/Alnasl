@@ -221,6 +221,10 @@ defmodule AlnaslWeb.Router do
       live "/pgn", PgnLive, :index
       live "/recordings", RecordingsLive, :index
       live "/log", LogLive, :index
+      live "/debug", DebugLive, :index
+      live "/debug/:board", DebugLive, :board
+      # An old recording, a line at a time; `current` is the one being made.
+      live "/debug/:board/recording/:name", DebugRecordingLive, :show
       live "/setup", SetupLive, :index
       live "/setup/:section", SetupLive, :section
       live "/spare", SpareLive, :index

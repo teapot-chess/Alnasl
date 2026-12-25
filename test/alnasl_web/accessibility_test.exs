@@ -199,9 +199,12 @@ defmodule AlnaslWeb.AccessibilityTest do
     {:ok, _} = Boards.attach_pgn(1, 2, hd(elem(Alnasl.Pgn.load("1. e4 e5 1/2-1/2"), 0)))
     FakeIngest.mode(:down)
     Recorder.flush()
+    Settings.put("board_debug_log", true)
+    on_exit(fn -> Settings.put("board_debug_log", false) end)
 
     for path <-
-          ~w(/ /round/1/board/1 /round/1/board/2 /round/1/board/4 /boards /outbox /pgn /recordings /log /setup /help) do
+          ~w(/ /round/1/board/1 /round/1/board/2 /round/1/board/4 /boards /outbox /pgn /recordings /log /setup /help) ++
+            ["/debug/#{board.id}", "/debug/#{board.id}/recording/current"] do
       for locale <- ~w(en nl) do
         Settings.put("locale", locale)
         html = conn |> get(path) |> html_response(200)

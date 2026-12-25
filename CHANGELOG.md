@@ -19,6 +19,13 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Finding out what a board is up to
+
+- [Feature] **Full debug: what the board says, beside what Alnasl makes of it.** One switch, on Boards, on a board's page or in Setup > Advanced, on a Pi as well as on the web. It puts a Debug page in the menu where a board, with a game on it or without, talks in one column ("e4 has a white pawn.") and Alnasl answers in the other ("1.e4, after 250 ms"). Next to it both positions, with the squares they do not agree on marked. The bytes are there for whoever asks for them, and taken apart one by one for whoever asks twice. Off, it does nothing at all.
+- [Feature] **A bad cable now says so itself.** Answers that came in damaged, cut short or not at all, and bytes that fit nowhere, have lines of their own on that page and are counted under it. Until now they were quietly thrown away, which is the right thing to do with them and no help at all. On a loop the damaged bytes themselves come with the next Arkab; until then such an answer is listed as no answer.
+- [Feature] **Recordings can be stepped through**, a line at a time and both ways, on the same page. "Save recording" there hands over everything the board said since it was plugged in as one file, with the notes you made along the way.
+- [Change] **"Board debug log" and "Debug mode" are now both called Full debug.** They were the same switch already; only the signs disagreed.
+
 ### Moves from the hall
 
 - [Fix] **Moves a bridge sends twice are not played twice.** After a restart a bridge sends again whatever it is not sure was taken. Alnasl then looked in its own recording for the moves it seemed to have missed, found the same readings there twice, and could take the way back to the earlier position for moves: a game that had ended at 5...Be7 went on with 6.Bb5 Na7. A recording that goes back to an earlier position is no longer read as a game that went on.
