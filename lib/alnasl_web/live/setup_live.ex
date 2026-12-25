@@ -3913,7 +3913,7 @@ defmodule AlnaslWeb.SetupLive do
               </:actions>
               <p class="note">
                 {gettext(
-                  "For whoever knows live boards and wants to see the works. The menu gets a Debug page: what a board says beside what Alnasl makes of it, live, down to the bytes. Each board's own page gets its debug log: every square that changed, the move made of it and on what grounds, the clock, the result, and what each destination answered. Shown to whoever may arbitrate there, never to spectators. The last %{n} lines of that log are kept in memory, also while this is off, and are gone with a restart.",
+                  "For whoever knows live boards and wants to see the works. It fills the Debug page in the menu: what a board says beside what Alnasl makes of it, live, down to the bytes. Each board's own page gets its debug log: every square that changed, the move made of it and on what grounds, the clock, the result, and what each destination answered. Shown to whoever may arbitrate there, never to spectators. The last %{n} lines of that log are kept in memory, also while this is off, and are gone with a restart.",
                   n: Alnasl.BoardLog.keep()
                 )}
               </p>

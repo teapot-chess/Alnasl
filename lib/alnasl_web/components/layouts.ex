@@ -417,15 +417,14 @@ defmodule AlnaslWeb.Layouts do
       match?(%{halls: [_, _ | _]}, scope)
   end
 
-  # Only with Full debug on, and for whoever may do something about it. Not
-  # `:debug`: the board's own page has a tab with that id.
-  defp debug_item(%{debug?: true} = scope) do
+  # For whoever may arbitrate, with Full debug on or off: the switch is on the
+  # page as well, and a page that has to be switched on before it can be found
+  # is not found. Not `:debug`: the board's own page has a tab with that id.
+  defp debug_item(scope) do
     if Alnasl.Accounts.Scope.can?(scope, :arbiter),
       do: [item(:full_debug, ~p"/debug", "debug", gettext("Debug"))],
       else: []
   end
-
-  defp debug_item(_scope), do: []
 
   # A box's line to its hall in the cloud and its spare (`Alnasl.Takeover`).
   # On a box only: the cloud keeps its side on each hall's Boxes tab.

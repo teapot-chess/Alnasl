@@ -21,7 +21,7 @@ Wat er gebeurd is, in zinnen, met filters: bord aangesloten, zetten hersteld, ni
 
 ## Volledige debug {#full-debug}
 
-Voor als een bord iets raars doet en "het doet iets raars" niet genoeg is. Zet **Volledige debug** aan op de pagina Borden, op de pagina van een bord of in **Instellingen > Geavanceerd**; tot dan staat het uit. Het werkt hetzelfde op een Raspberry Pi in de zaal en op het web, en er hoeft niets herstart te worden. Het menu krijgt een pagina **Debug**, en de pagina van elk bord krijgt haar [debuglog](#board-debug-log).
+Voor als een bord iets raars doet en "het doet iets raars" niet genoeg is. Open **Debug** in het menu en zet het daar aan; tot dan staat het uit. Dezelfde schakelaar staat op de pagina Borden, op de pagina van een bord en in **Instellingen > Geavanceerd**. Het werkt hetzelfde op een Raspberry Pi in de zaal en op het web, en er hoeft niets herstart te worden. De pagina Debug komt tot leven, en de pagina van elk bord krijgt haar [debuglog](#board-debug-log).
 
 Kies op de pagina Debug een bord. Er hoeft geen partij op te staan: elk aangesloten bord is goed. Twee kolommen lopen mee, het nieuwste onderaan:
 

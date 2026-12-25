@@ -22,7 +22,7 @@ defmodule Alnasl.Accounts.Scope do
     `AlnaslWeb.Hall` (`AlnaslWeb.Mode`). `nil` outside the site's pages,
     where `AlnaslWeb.Mode` works it out when asked.
   * `debug?` - Full debug is on (`Alnasl.BoardLog.enabled?/0`), put here by
-    `AlnaslWeb.Hall`: the Debug page is in the menu.
+    `AlnaslWeb.Hall`: recordings can be stepped through.
   """
 
   alias Alnasl.Halls.Hall
