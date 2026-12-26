@@ -155,17 +155,18 @@ defmodule AlnaslWeb.OlympiadWebTest do
 
   describe "SetupLive broadcast delay, RoundLive sector & bulk confirm, BoardsLive bulk pause, GameLive replace" do
     test "SetupLive sets broadcast delay via presets and custom input", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/setup/results")
-      assert has_element?(view, "#setup-broadcast-delay")
+      id = own().id
+      {:ok, view, _html} = live(conn, ~p"/setup/tournaments")
+      view |> element("#tournament-toggle-#{id}") |> render_click()
 
-      view |> element("#delay-preset-own-900") |> render_click()
-      assert Tournaments.get!(own().id).broadcast_delay_seconds == 900
+      view |> element("#delay-preset-#{id}-15") |> render_click()
+      assert Tournaments.get!(id).broadcast_delay_seconds == 900
 
       view
-      |> form("#broadcast-delay-form-own", delay: %{seconds: "120"})
+      |> form("#broadcast-delay-form-#{id}", delay: %{minutes: "2"})
       |> render_submit()
 
-      assert Tournaments.get!(own().id).broadcast_delay_seconds == 120
+      assert Tournaments.get!(id).broadcast_delay_seconds == 120
     end
 
     test "RoundLive sector filter, wall sector filter, and bulk confirm suggestions", %{

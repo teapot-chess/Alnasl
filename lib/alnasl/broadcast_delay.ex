@@ -19,15 +19,31 @@ defmodule Alnasl.BroadcastDelay do
   alias Alnasl.Games.Game
   alias Alnasl.Tournaments.Tournament
 
-  @presets [
-    {0, "Live (0s)"},
-    {300, "5 min (300s)"},
-    {900, "15 min (900s)"},
-    {1800, "30 min (1800s)"}
-  ]
+  @longest_seconds 86_400
 
-  @doc "Standard FIDE anti-cheating delay presets as `{seconds, label}` pairs."
-  def presets, do: @presets
+  @doc """
+  A delay as people say it, in minutes: `900` is `"15"`, `450` is `"7.5"`.
+  Kept in seconds, never shown in them: whoever types 15 means minutes.
+  """
+  def minutes(seconds) when is_integer(seconds) and rem(seconds, 60) == 0,
+    do: Integer.to_string(div(seconds, 60))
+
+  def minutes(seconds) when is_integer(seconds),
+    do: :erlang.float_to_binary(seconds / 60, [:compact, decimals: 2])
+
+  @doc """
+  What was typed as a delay in minutes, in whole seconds: `{:ok, seconds}`, or
+  `:error` for what is no number, is below 0 or is longer than a day.
+  """
+  def parse_minutes(text) do
+    with {minutes, ""} <-
+           text |> to_string() |> String.trim() |> String.replace(",", ".") |> Float.parse(),
+         true <- minutes >= 0 and minutes * 60 <= @longest_seconds do
+      {:ok, round(minutes * 60)}
+    else
+      _bad -> :error
+    end
+  end
 
   @doc "The tournament's configured delay in seconds (`0` when live or unknown)."
   def delay_seconds(%Tournament{broadcast_delay_seconds: s}) when is_integer(s) and s > 0, do: s

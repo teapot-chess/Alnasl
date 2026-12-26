@@ -19,6 +19,9 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+- [Fix] **The broadcast delay is set in one place: Setup > Tournaments, under the tournament it is for.** There was a second one on Publishing, which looked the same, said the same "set to 900 seconds", and only ever delayed the hall's own tournament. Whoever played a tournament from OpenPairings got a friendly message and a live broadcast. Publishing now has a link instead.
+- [Change] **The delay is in minutes**, and the message names the tournament and says that moves already online stay there. Typing 15 used to give fifteen seconds, which stops only a very slow cheat.
+
 ## [0.39.2] - 2026-12-25
 
 - [Fix] **No two boards called "Board 3".** A board nobody names is called after the lowest number that is free. It used to be one more than the number of boards, so after taking the first of three away the next one was the second "Board 3", which helps nobody who is looking for Board 3.

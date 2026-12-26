@@ -36,6 +36,25 @@ defmodule Alnasl.BroadcastDelayTest do
     end
   end
 
+  describe "minutes" do
+    test "are how a delay is typed and said, seconds how it is kept" do
+      for {text, seconds} <- [
+            {"15", 900},
+            {" 0 ", 0},
+            {"7.5", 450},
+            {"7,5", 450},
+            {"1440", 86_400}
+          ],
+          do: assert(BroadcastDelay.parse_minutes(text) == {:ok, seconds})
+
+      for text <- ["", "-1", "1440.1", "15 min", "x", nil],
+          do: assert(BroadcastDelay.parse_minutes(text) == :error)
+
+      for {seconds, said} <- [{0, "0"}, {900, "15"}, {450, "7.5"}, {100, "1.67"}],
+          do: assert(BroadcastDelay.minutes(seconds) == said)
+    end
+  end
+
   describe "pure filtering" do
     test "delay 0 keeps all moves, result and clock" do
       game =
