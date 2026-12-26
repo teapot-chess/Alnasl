@@ -199,25 +199,74 @@ defmodule AlnaslWeb.SeveralHallsTest do
     test "what is being typed stays when something else changes, and is what Save stores", %{
       conn: conn
     } do
-      {:ok, view, _} = live(conn, ~p"/setup/results")
-      view |> form("#broadcast-delay-form-own", delay: %{seconds: "450"}) |> render_change()
+      {view, id} = open_own(conn)
+      view |> form("#broadcast-delay-form-#{id}", delay: %{minutes: "7.5"}) |> render_change()
       own_put(slug: "another")
       send(view.pid, {:tournaments, :changed})
       _ = render(view)
-      assert has_element?(view, "#broadcast-delay-seconds-own[value='450']")
-      view |> form("#broadcast-delay-form-own") |> render_submit()
-      assert Tournaments.get!(own().id).broadcast_delay_seconds == 450
+      assert has_element?(view, "#broadcast-delay-minutes-#{id}[value='7.5']")
+      view |> form("#broadcast-delay-form-#{id}") |> render_submit()
+      assert Tournaments.get!(id).broadcast_delay_seconds == 450
+    end
+
+    test "is set in one place, for the tournament it stands under, and says which", %{conn: conn} do
+      linked = Repo.insert!(%Tournaments.Tournament{kind: "linked", name: "Club Open", round: 3})
+
+      {:ok, results, _} = live(conn, ~p"/setup/results")
+      refute has_element?(results, "[id^='delay-preset-'], [id^='broadcast-delay-']")
+      assert has_element?(results, "#setup-delay-moved a[href='/setup/tournaments']")
+
+      {:ok, view, _} = live(conn, ~p"/setup/tournaments")
+
+      unless has_element?(view, "#tournament-toggle-#{linked.id}"),
+        do: view |> element("#toggle-rest") |> render_click()
+
+      view |> element("#tournament-toggle-#{linked.id}") |> render_click()
+
+      assert view
+             |> element("#broadcast-delay-feed-#{linked.id}")
+             |> render() =~ "/broadcast/#{linked.id}/round/3/live.pgn"
+
+      said = view |> element("#delay-preset-#{linked.id}-15") |> render_click() |> said()
+      assert said =~ "Club Open is published 15 minutes behind"
+      assert said =~ "online already stay there"
+      assert has_element?(view, "#delay-preset-#{linked.id}-15[aria-pressed='true']")
+      assert Tournaments.get!(linked.id).broadcast_delay_seconds == 900
+      assert Tournaments.get!(own().id).broadcast_delay_seconds == 0
+    end
+
+    test "takes minutes: 15 is a quarter of an hour, not fifteen seconds", %{conn: conn} do
+      {view, id} = open_own(conn)
+      view |> form("#broadcast-delay-form-#{id}", delay: %{minutes: "15"}) |> render_submit()
+      assert Tournaments.get!(id).broadcast_delay_seconds == 900
+
+      for bad <- ["-1", "1441", "soon", ""] do
+        html =
+          view |> element("#broadcast-delay-form-#{id}") |> render_submit(delay: %{minutes: bad})
+
+        assert said(html) =~ "between 0 and 1440"
+      end
+
+      assert Tournaments.get!(id).broadcast_delay_seconds == 900
     end
 
     test "a shorter delay is asked about, a longer one is not", %{conn: conn} do
       own_put(broadcast_delay_seconds: 900)
-      {:ok, view, _} = live(conn, ~p"/setup/results")
-      assert has_element?(view, "#delay-preset-own-0[data-confirm*='cannot be taken back']")
-      assert has_element?(view, "#delay-preset-own-300[data-confirm]")
-      refute has_element?(view, "#delay-preset-own-1800[data-confirm]")
-      refute has_element?(view, "#broadcast-delay-save-own[data-confirm]")
-      view |> form("#broadcast-delay-form-own", delay: %{seconds: "0"}) |> render_change()
-      assert has_element?(view, "#broadcast-delay-save-own[data-confirm]")
+      {view, id} = open_own(conn)
+      assert has_element?(view, "#delay-preset-#{id}-0[data-confirm*='cannot be taken back']")
+      assert has_element?(view, "#delay-preset-#{id}-5[data-confirm*='to 5 minutes']")
+      refute has_element?(view, "#delay-preset-#{id}-30[data-confirm]")
+      refute has_element?(view, "#broadcast-delay-save-#{id}[data-confirm]")
+      view |> form("#broadcast-delay-form-#{id}", delay: %{minutes: "0"}) |> render_change()
+      assert has_element?(view, "#broadcast-delay-save-#{id}[data-confirm]")
+    end
+
+    # The hall's own tournament, open on the Tournaments page.
+    defp open_own(conn) do
+      id = own().id
+      {:ok, view, _} = live(conn, ~p"/setup/tournaments")
+      view |> element("#tournament-toggle-#{id}") |> render_click()
+      {view, id}
     end
   end
 

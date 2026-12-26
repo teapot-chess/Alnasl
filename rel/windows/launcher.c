@@ -117,6 +117,7 @@
 #define POLL_MS 250
 #define DEFAULT_PORT 4040
 #define MAXP 1024
+#define LOG_KEEP_BYTES (5 * 1024 * 1024)
 
 #define REPO_URL "https://github.com/teapot-chess/Alnasl"
 #define RUN_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
@@ -474,6 +475,41 @@ static DWORD WINAPI waiter(LPVOID unused)
     }
 }
 
+/* The log, opened at its end. It used to be emptied at every start, and the
+ * run somebody wants to read about is the one before they started it again.
+ * Past LOG_KEEP_BYTES the next start puts it aside as launcher.old.log,
+ * over the one that was there. */
+static HANDLE open_log(SECURITY_ATTRIBUTES *sa)
+{
+    WIN32_FILE_ATTRIBUTE_DATA had;
+    WCHAR old[MAXP];
+    HANDLE file;
+    SYSTEMTIME now;
+    char line[96];
+    DWORD wrote;
+    int n = lstrlenW(g_log) - 4; /* without ".log" */
+
+    if (n > 0 && n + 9 < MAXP && GetFileAttributesExW(g_log, GetFileExInfoStandard, &had) &&
+        (had.nFileSizeHigh > 0 || had.nFileSizeLow > LOG_KEEP_BYTES)) {
+        lstrcpynW(old, g_log, n + 1);
+        lstrcatW(old, L".old.log");
+        MoveFileExW(g_log, old, MOVEFILE_REPLACE_EXISTING);
+    }
+
+    /* Append only, so that everything that writes to it - this line, cmd and
+     * the server - writes at the end, wherever the end is by then. */
+    file = CreateFileW(g_log, FILE_GENERIC_WRITE & ~FILE_WRITE_DATA, FILE_SHARE_READ, sa,
+                       OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return file;
+
+    GetLocalTime(&now);
+    n = wsprintfA(line, "\r\n---- started %04d-%02d-%02d %02d:%02d:%02d ----\r\n", now.wYear,
+                  now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+    WriteFile(file, line, (DWORD)n, &wrote, NULL);
+    return file;
+}
+
 static void start_server(void)
 {
     WCHAR bat[MAXP], comspec[MAXP], cmdline[MAXP * 3], port[16];
@@ -515,8 +551,7 @@ static void start_server(void)
     sa.bInheritHandle = TRUE;
 
     if (g_log[0])
-        log = CreateFileW(g_log, GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS,
-                          FILE_ATTRIBUTE_NORMAL, NULL);
+        log = open_log(&sa);
     nul = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                       &sa, OPEN_EXISTING, 0, NULL);
 

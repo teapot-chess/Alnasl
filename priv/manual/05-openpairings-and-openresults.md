@@ -106,6 +106,16 @@ OpenResults is where spectators follow the games. To see what they see: on the L
 > [!NOTE] The public page may be behind on purpose
 > The results site can hold live boards back by a delay that its admin sets, so a move made a minute ago may not be there yet. That is not a fault, and nothing is missing.
 
+### Publishing with a delay {#broadcast-delay}
+
+Against cheating, a tournament can be published some minutes behind. In Alnasl, Setup, Tournaments, open the tournament and choose its "Broadcast delay". Each tournament has its own, and that is the only place where it is set.
+
+It holds back what Alnasl sends to the results site and to Lichess, and the PGN feed whose address stands under it. The screens of Alnasl and OpenPairings stay live, so look at the public page to see it work.
+
+Switched on in the middle of a game, it takes nothing back: moves that are online stay there, the page stands still, and then follows at the distance you chose. The clocks on the page are those of the move it shows, so they run behind as well.
+
+If the results site has a delay of its own, the longer of the two counts: 15 minutes here and 15 there are 15. That takes an OpenResults newer than 0.67.1; an older one adds them up, so there switch one of the two off.
+
 A game is only shown for a board of a published round. If the results site shows nothing, see [Recording, replay and troubleshooting](07-recording-and-troubleshooting.md).
 
 A board is announced to the results site as soon as it is linked to a game, before the first move, as a game not started yet. The live pages list the boards the hall reports, so spectators see the hall's boards and not every board of the round.

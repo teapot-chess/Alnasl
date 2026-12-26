@@ -850,8 +850,8 @@ defmodule AlnaslWeb.Words do
 
   defp log("tournament.broadcast_delay", d),
     do:
-      gettext("Broadcast delay set to %{n} seconds for %{tournament}.",
-        n: d["seconds"],
+      gettext("Broadcast delay set to %{n} minutes for %{tournament}.",
+        n: Alnasl.BroadcastDelay.minutes(d["seconds"] || 0),
         tournament: d["tournament"] || ""
       )
 

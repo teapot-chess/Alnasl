@@ -549,10 +549,42 @@ defmodule Alnasl.Outbox do
   # Each try is a line in the board's debug log (`Alnasl.BoardLog`), with
   # what the server answered.
   defp post(%Entry{} = entry, %Tournament{} = tournament) do
-    result = send_entry(entry, tournament, on_the_wire(entry.body), true)
+    result = send_entry(entry, tournament, entry |> played_when() |> on_the_wire(), true)
+    if match?({:sent, _}, result), do: BroadcastDelay.put_given(entry.game_id, entry.plies)
     debug_sent(entry, result)
     result
   end
+
+  # The row's body with what is known of the moves the results site has not
+  # been given yet: when each was played, and the clocks then. Without it the
+  # site dates them all by the moment they arrive, which after an hour offline
+  # is one moment for an hour of chess. Worked out here and not kept in the
+  # row, which holds the whole game each time as it is.
+  defp played_when(%Entry{body: json} = entry) do
+    from = if entry.replace, do: 0, else: BroadcastDelay.given(entry.game_id) || 0
+
+    with true <- entry.plies > from or finished?(entry),
+         %Game{} = game <- Repo.get(Game, entry.game_id),
+         {:ok, %{"moves" => moves} = body} <- Jason.decode(json),
+         now_ms = System.os_time(:millisecond),
+         plies =
+           game
+           |> BroadcastDelay.filter_state(0)
+           |> Map.fetch!(:plies)
+           |> Enum.take(length(moves)),
+         # The game went on, or was corrected, since the row was written.
+         true <- Enum.map(plies, & &1["san"]) == moves do
+      body
+      |> put_timeline(BroadcastDelay.timeline(game, plies, from, now_ms))
+      |> Map.merge(if(finished?(entry), do: BroadcastDelay.finished_age(game, now_ms), else: %{}))
+      |> Jason.encode!()
+    else
+      _nothing_to_add -> json
+    end
+  end
+
+  defp put_timeline(body, []), do: body
+  defp put_timeline(body, timeline), do: Map.put(body, "timeline", timeline)
 
   # Delayed broadcast delivery: filters moves/result/clock against
   # `now_ms - delay * 1000`. Keeps the row pending until all plies and any
@@ -561,13 +593,23 @@ defmodule Alnasl.Outbox do
     case entry.game_id && Repo.get(Game, entry.game_id) do
       %Game{} = game ->
         state = BroadcastDelay.filter_state(game, delay, now_ms)
-        body = BroadcastDelay.delayed_body(game, entry.replace, delay, now_ms)
+        still = standstill(entry, game, state)
+        body = still || BroadcastDelay.delayed_body(game, entry.replace, delay, now_ms)
+        # Of what it says, not of how long ago that was: an age changes every
+        # time, and would be sent every time.
         digest = BroadcastDelay.body_digest(body)
+        given = length(body["moves"])
+        wire = Jason.encode!(if still, do: body, else: dated(body, entry, game, state, now_ms))
+
+        said = fn ->
+          BroadcastDelay.put_sent_digest(game.id, digest)
+          BroadcastDelay.put_given(game.id, given)
+        end
 
         cond do
           state.next_mature_ms == nil ->
-            result = send_entry(entry, tournament, Jason.encode!(body), true)
-            if match?({:sent, _}, result), do: BroadcastDelay.put_sent_digest(game.id, digest)
+            result = send_entry(entry, tournament, wire, true)
+            if match?({:sent, _}, result), do: said.()
             debug_sent(entry, result)
             result
 
@@ -578,12 +620,12 @@ defmodule Alnasl.Outbox do
             {:delay, state.next_mature_ms}
 
           true ->
-            result = send_entry(entry, tournament, Jason.encode!(body), false)
+            result = send_entry(entry, tournament, wire, false)
             debug_sent(entry, result)
 
             case result do
               {:sent, updated} ->
-                BroadcastDelay.put_sent_digest(game.id, digest)
+                said.()
                 {:sent_partial, updated, state.next_mature_ms}
 
               other ->
@@ -602,6 +644,43 @@ defmodule Alnasl.Outbox do
           post(entry, tournament)
         end
     end
+  end
+
+  # `delayed_body/4` with when each move was played: of the moves in it, and
+  # of no other.
+  defp dated(body, entry, game, state, now_ms) do
+    from = if entry.replace, do: 0, else: BroadcastDelay.given(game.id) || 0
+
+    body
+    |> put_timeline(BroadcastDelay.timeline(game, state.plies, from, now_ms))
+    |> Map.merge(
+      if(state.status == "finished", do: BroadcastDelay.finished_age(game, now_ms), else: %{})
+    )
+  end
+
+  # The delay was switched on in the middle of the game: the site has more
+  # moves than may be seen from now on (`BroadcastDelay.standstill_body/2`).
+  # `nil` in every other case.
+  defp standstill(%Entry{replace: true}, _game, _state), do: nil
+  defp standstill(_entry, _game, %{next_mature_ms: nil}), do: nil
+
+  defp standstill(_entry, game, state) do
+    public = BroadcastDelay.given(game.id) || last_sent_plies(game.id)
+    visible = length(state.plies)
+
+    if public > visible and public <= visible + state.hidden_count,
+      do: BroadcastDelay.standstill_body(game, public)
+  end
+
+  # Before a restart of the box: the last row the site took says it.
+  defp last_sent_plies(game_id) do
+    Repo.one(
+      from e in Entry,
+        where: e.game_id == ^game_id and e.state == "sent",
+        order_by: [desc: e.id],
+        limit: 1,
+        select: e.plies
+    ) || 0
   end
 
   defp debug_sent(entry, result) do
@@ -705,8 +784,8 @@ defmodule Alnasl.Outbox do
   # with the row, and nothing with the other boards: draining the queue sets
   # this board aside for a while (`wait_for_page/2`) and goes on.
   # An announcement (`announce/1`: no moves, no correction) is not worth
-  # holding the tournament's queue for: the game's first move says it all
-  # again, by which time the round is out.
+  # holding the tournament's queue for, or being counted as waiting: it is
+  # put away and said again later (`announce_again/2`).
   defp conflict(%Entry{plies: 0, replace: false} = entry, "board_not_published", _body) do
     if finished?(entry),
       do: {:retry, {:http, 409, "board_not_published"}, nil},
@@ -830,7 +909,7 @@ defmodule Alnasl.Outbox do
   The tournaments in `skip` are left alone.
   """
   def deliver_each(limit, skip, now_ms \\ System.os_time(:millisecond)) do
-    waiting = pending_by_tournament()
+    waiting = Map.merge(unannounced_by_tournament(), pending_by_tournament())
     tournaments = Tournaments.list()
 
     tournaments
@@ -842,11 +921,111 @@ defmodule Alnasl.Outbox do
   end
 
   defp drain_tournament(tournament, limit, now_ms) do
-    if BroadcastDelay.delay_seconds(tournament) > 0 do
-      drain_delayed_tournament(tournament, limit, now_ms)
-    else
-      drain_live_tournament(tournament, limit, now_ms)
+    {result, sent} =
+      if BroadcastDelay.delay_seconds(tournament) > 0,
+        do: drain_delayed_tournament(tournament, limit, now_ms),
+        else: drain_live_tournament(tournament, limit, now_ms)
+
+    # Only when the queue itself went well, and never in its way.
+    case result do
+      :empty -> after_announcing(:empty, sent, announce_again(tournament, now_ms))
+      {:delay, _} -> after_announcing(result, sent, announce_again(tournament, now_ms))
+      _stopped -> {result, sent}
     end
+  end
+
+  defp after_announcing(result, sent, {again, nil}), do: {result, sent + again}
+
+  defp after_announcing(result, sent, {again, wait}) do
+    wait = with {:delay, before} <- result, do: min(before, wait), else: (_empty -> wait)
+    {{:delay, wait}, sent + again}
+  end
+
+  # --- announcements the results page was not ready for -------------------------
+  #
+  # The hall is usually set up before the round is online, so the site says
+  # "that board is not published" to every announcement there is. The round
+  # comes online as one: one board of it is tried, and the others only once
+  # that one is taken. Said to nobody and counted nowhere, since nothing is
+  # wrong and nobody can do anything about it.
+
+  # `{how many were taken, the wait until the next try or nil}`.
+  defp announce_again(tournament, now_ms) do
+    if Tournaments.openresults_configured?(tournament) do
+      tournament.id
+      |> unannounced()
+      |> Repo.all()
+      |> Enum.group_by(& &1.round)
+      |> Enum.reduce({0, nil}, fn {round, entries}, {sent, wait} ->
+        key = {:unannounced, tournament.id, round}
+
+        with :now <- wait_left(key, now_ms),
+             # Another board each time: the first may be one the arbiter hid.
+             {taken, :refused} <- announce_round(Enum.shuffle(entries), tournament) do
+          {sent + taken, min_wait(wait, wait_to_announce(key, now_ms))}
+        else
+          {taken, :done} ->
+            shown(key)
+            {sent + taken, wait}
+
+          left when is_integer(left) ->
+            {sent, min_wait(wait, left)}
+        end
+      end)
+    else
+      {0, nil}
+    end
+  end
+
+  defp announce_round(entries, tournament) do
+    Enum.reduce_while(entries, {0, :done}, fn entry, {taken, _so_far} ->
+      case post(entry, tournament) do
+        {:sent, _entry} -> {:cont, {taken + 1, :done}}
+        # Refused for good: it is not asked again (`unannounced/1`).
+        {:rejected, _entry} -> {:cont, {taken, :done}}
+        _not_yet -> {:halt, {taken, :refused}}
+      end
+    end)
+  end
+
+  defp wait_to_announce(key, now_ms) do
+    wait =
+      case waits(key) do
+        {_until, before} -> min(before * 2, @longest_wait)
+        nil -> @first_wait
+      end
+
+    remember(key, now_ms + wait, wait)
+    wait
+  end
+
+  # The games that were announced in vain and are still waiting for their
+  # first move, on the board they were announced for.
+  defp unannounced(tournament_id) do
+    from [e] in unannounced(),
+      where: e.tournament_id == ^tournament_id,
+      order_by: e.id
+  end
+
+  defp unannounced do
+    from e in Entry,
+      join: g in Game,
+      on: g.id == e.game_id,
+      left_join: newer in Entry,
+      on: newer.game_id == e.game_id and newer.id > e.id,
+      where:
+        e.state == "superseded" and e.error == "board_not_published" and e.plies == 0 and
+          is_nil(newer.id) and g.plies == "[]" and g.status != "finished" and not g.local and
+          not g.paused and g.round == e.round and g.board_no == e.board_no and
+          g.tournament_id == e.tournament_id
+  end
+
+  defp unannounced_by_tournament do
+    unannounced()
+    |> group_by([e], e.tournament_id)
+    |> select([e], {e.tournament_id, count(e.id)})
+    |> Repo.all()
+    |> Map.new()
   end
 
   defp drain_live_tournament(tournament, limit, now_ms) do

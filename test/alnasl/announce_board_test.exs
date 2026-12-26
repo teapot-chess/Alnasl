@@ -93,4 +93,82 @@ defmodule Alnasl.AnnounceBoardTest do
     assert entry.state == "superseded" and entry.error == "board_not_published"
     assert Outbox.step(Tournaments.get(open.id)) == :empty
   end
+
+  describe "an announcement for a round that is not online yet" do
+    setup %{open: open} do
+      test = self()
+      online = start_supervised!({Agent, fn -> false end})
+
+      Application.put_env(:alnasl, :req_options,
+        plug: fn conn ->
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          said = Jason.decode!(body)
+          send(test, {:said, said["board"], said["moves"]})
+
+          {status, answer} =
+            if Agent.get(online, & &1),
+              do: {200, ~s({"applied":true,"ply":0})},
+              else: {409, ~s({"error":"board_not_published"})}
+
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(status, answer)
+        end
+      )
+
+      on_exit(fn -> Application.delete_env(:alnasl, :req_options) end)
+
+      games = for no <- 1..2, do: Games.ensure(open.id, 1, no, %{})
+      Enum.each(games, &Outbox.announce/1)
+      {:ok, online: online, games: games, now: System.os_time(:millisecond)}
+    end
+
+    defp said(acc \\ []) do
+      receive do
+        {:said, board, _moves} -> said([board | acc])
+      after
+        0 -> Enum.sort(acc)
+      end
+    end
+
+    test "is said again until the round is there, a board at a time",
+         %{online: online, games: games, now: now} do
+      assert {{:delay, 1_000}, 0} = Outbox.deliver_batch(100, now)
+      # Both, and one of them again.
+      assert length(said()) == 3
+      # Nobody has to do anything about it: it is not counted as waiting.
+      assert Outbox.pending_count() == 0
+
+      # Not before its time, and then one request for the round; the wait grows.
+      assert {{:delay, 500}, 0} = Outbox.deliver_batch(100, now + 500)
+      assert said() == []
+      assert {{:delay, 2_000}, 0} = Outbox.deliver_batch(100, now + 1_000)
+      assert length(said()) == 1
+
+      Agent.update(online, fn _ -> true end)
+      assert {:empty, 2} = Outbox.deliver_batch(100, now + 3_000)
+      assert said() == [1, 2]
+      assert Enum.map(games, &hd(queued(&1)).state) == ["sent", "sent"]
+
+      assert {:empty, 0} = Outbox.deliver_batch(100, now + 100_000)
+      assert said() == []
+    end
+
+    test "is over when the game begins, or is not to be sent",
+         %{online: online, games: [first, second], now: now} do
+      Outbox.deliver_batch(100, now)
+      said()
+
+      {begun, false} =
+        Games.apply_event(first, {:moves, [%{san: "d4", flags: [], clock: nil}]}, 1_000)
+
+      Outbox.enqueue(begun, nil, false)
+      Games.pause(second, true)
+      Agent.update(online, fn _ -> true end)
+
+      assert {:empty, 1} = Outbox.deliver_batch(100, now + 60_000)
+      assert_received {:said, 1, ["d4"]}
+      assert said() == []
+    end
+  end
 end

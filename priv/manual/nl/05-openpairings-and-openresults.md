@@ -106,6 +106,16 @@ OpenResults is waar de toeschouwers de partijen volgen. Om te zien wat zij zien:
 > [!NOTE] De openbare pagina loopt misschien met opzet achter
 > De uitslagensite kan live borden achterhouden met een vertraging die haar beheerder instelt, dus een zet van een minuut geleden staat er misschien nog niet. Dat is geen fout, en er ontbreekt niets.
 
+### Met vertraging publiceren {#broadcast-delay}
+
+Tegen valsspelen kan een toernooi enkele minuten later gepubliceerd worden. Open in Alnasl bij Instellingen, Toernooien het toernooi en kies de "Uitzendvertraging". Elk toernooi heeft zijn eigen vertraging, en dat is de enige plaats waar je ze instelt.
+
+Ze houdt tegen wat Alnasl naar de uitslagensite en naar Lichess stuurt, en ook de PGN-feed waarvan het adres eronder staat. De schermen van Alnasl en OpenPairings blijven live, dus kijk op de openbare pagina om te zien of het werkt.
+
+Zet je ze midden in een partij aan, dan wordt er niets teruggenomen: zetten die online staan blijven staan, de pagina staat stil, en volgt daarna op de afstand die je koos. De klokken op de pagina zijn die van de zet die er staat, dus ze lopen evenveel achter.
+
+Heeft de uitslagensite zelf ook een vertraging, dan telt de langste van de twee: 15 minuten hier en 15 daar is 15. Dat vraagt een OpenResults nieuwer dan 0.67.1; een oudere telt ze op, zet er daar dus een van de twee uit.
+
 Een partij wordt enkel getoond voor een bord van een gepubliceerde ronde. Toont de uitslagensite niets, zie dan [Opnemen, herhalen en problemen oplossen](07-recording-and-troubleshooting.md).
 
 Een bord wordt bij de uitslagensite aangemeld zodra het aan een partij gekoppeld is, nog voor de eerste zet, als een partij die nog niet begonnen is. De live-pagina's tonen de borden die de zaal meldt, dus toeschouwers zien de borden van de zaal en niet elk bord van de ronde.
