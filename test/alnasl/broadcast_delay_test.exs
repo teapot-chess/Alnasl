@@ -15,8 +15,7 @@ defmodule Alnasl.BroadcastDelayTest do
         {g, _} =
           Games.apply_event(
             g,
-            {:moves,
-             [%{san: san, flags: [], clock: %{white_ms: 5_000_000, black_ms: 4_900_000}}]},
+            {:moves, [%{san: san, flags: [], clock: clock_at(at_ms)}]},
             at_ms
           )
 
@@ -35,6 +34,10 @@ defmodule Alnasl.BroadcastDelayTest do
       game
     end
   end
+
+  # A clock that tells which move it was read with: the seconds since the start.
+  defp clock_at(at_ms),
+    do: %{white_ms: 5_000_000 - (at_ms - @base_ms), black_ms: 4_900_000 - (at_ms - @base_ms)}
 
   describe "minutes" do
     test "are how a delay is typed and said, seconds how it is kept" do
@@ -158,13 +161,26 @@ defmodule Alnasl.BroadcastDelayTest do
       assert FakeIngest.requests() == []
       assert Outbox.pending_count() == 1
 
-      # At T+300s: move 1 matures -> sends ["e4"] without result or live clock, stays pending!
+      # At T+300s: move 1 matures -> sends ["e4"] without result, with the
+      # clocks as they stood after e4, and stays pending!
       assert {:delay, 60_000} = Outbox.drain(100, @base_ms + 300_000)
       assert [{200, body1}] = FakeIngest.requests()
       assert body1["moves"] == ~w(e4)
       refute Map.has_key?(body1, "result")
       refute Map.has_key?(body1, "status")
-      refute Map.has_key?(body1, "white_ms")
+      assert %{"white_ms" => 5_000_000, "black_ms" => 4_900_000, "running" => "black"} = body1
+      # The clock is five minutes old, and so is the page: it runs from now.
+      assert %{"clock_age_ms" => 0, "behind_ms" => 300_000} = body1
+
+      assert body1["timeline"] == [
+               %{
+                 "age_ms" => 300_000,
+                 "white_ms" => 5_000_000,
+                 "black_ms" => 4_900_000,
+                 "running" => "black"
+               }
+             ]
+
       assert Outbox.pending_count() == 1
 
       # Re-running at T+310s does NOT resend identical delayed payload.
@@ -176,6 +192,14 @@ defmodule Alnasl.BroadcastDelayTest do
       assert [{200, _}, {200, body2}] = FakeIngest.requests()
       assert body2["moves"] == ~w(e4 e5)
       refute Map.has_key?(body2, "result")
+      refute Map.has_key?(body2, "finished_age_ms")
+      # The game is over in the hall, and the page is not told: e5 was played,
+      # so White's clock runs.
+      assert %{"white_ms" => 4_940_000, "running" => "white"} = body2
+      # Only of the move the page did not have.
+      assert [%{"age_ms" => 300_000, "white_ms" => 4_940_000, "running" => "white"}] =
+               body2["timeline"]
+
       assert Outbox.pending_count() == 1
 
       # At T+420s: finished_at matures -> sends final result and marks entry sent.
@@ -184,8 +208,128 @@ defmodule Alnasl.BroadcastDelayTest do
       assert body3["moves"] == ~w(e4 e5)
       assert body3["status"] == "finished"
       assert body3["result"] == "1-0"
+      assert %{"running" => "none", "finished_age_ms" => 300_000} = body3
+      refute Map.has_key?(body3, "timeline")
       assert Outbox.pending_count() == 0
       assert Repo.one!(Entry).state == "sent"
+    end
+
+    test "nothing in a body tells of a move, a clock or a result that is withheld" do
+      moves = [{"e4", @base_ms}, {"e5", @base_ms + 60_000}, {"Nf3", @base_ms + 61_000}]
+      seen = make_game(own().id, 1, 1, Enum.take(moves, 1))
+      more = make_game(own().id, 1, 2, moves, @base_ms + 62_000)
+
+      # A game that stood still after e4, and one that raced on and ended:
+      # five minutes later the same is said of both.
+      now = @base_ms + 301_000
+
+      assert Map.delete(BroadcastDelay.delayed_body(seen, false, 300, now), "board") ==
+               Map.delete(BroadcastDelay.delayed_body(more, false, 300, now), "board")
+    end
+
+    test "a body that is a second older is not sent again" do
+      game = make_game(own().id, 1, 1, [{"e4", @base_ms}, {"e5", @base_ms + 60_000}])
+
+      [a, b] =
+        for later <- [301_000, 330_000],
+            do: BroadcastDelay.delayed_body(game, false, 300, @base_ms + later)
+
+      assert a != b
+      assert BroadcastDelay.body_digest(a) == BroadcastDelay.body_digest(b)
+
+      own_put(broadcast_delay_seconds: 300)
+      Outbox.enqueue(game, nil, false)
+
+      for later <- [300_000, 301_000, 315_000, 359_000],
+          do: assert({:delay, _wait} = Outbox.drain(100, @base_ms + later))
+
+      assert length(FakeIngest.requests()) == 1
+    end
+
+    test "moves without a clock or a time say what is known, and Black may begin" do
+      game = make_game(own().id, 1, 1, [{"e4", @base_ms}])
+
+      %{plies: [ply]} = BroadcastDelay.filter_state(game, 0)
+      assert %{"clock" => %{}, "at" => @base_ms} = ply
+      bare = Map.merge(ply, %{"clock" => nil, "at" => nil})
+      assert BroadcastDelay.timeline(game, [bare, ply], 0, @base_ms + 5) |> hd() == %{}
+
+      black = %{game | start_fen: "4k3/8/8/8/8/8/8/4K3 b - - 0 1"}
+      assert [%{"running" => "white"}] = BroadcastDelay.timeline(black, [ply], 0, @base_ms)
+    end
+
+    test "switched on in the middle of a game: the page stands still, its clock too" do
+      now = System.os_time(:millisecond)
+      moves = [{"e4", now - 900_000}, {"e5", now - 20_000}, {"Nf3", now - 10_000}]
+      game = make_game(own().id, 1, 1, moves)
+      Outbox.enqueue(game, %{white_ms: 1_000, black_ms: 1_000, running: :black}, false)
+      assert Outbox.drain(100, now) == :empty
+
+      own_put(broadcast_delay_seconds: 300)
+
+      {game, _} =
+        Games.apply_event(game, {:moves, [%{san: "Nc6", flags: [], clock: nil}]}, now)
+
+      Outbox.enqueue(game, nil, false)
+      assert {:delay, _wait} = Outbox.drain(100, now)
+
+      assert [_live, {200, still}] = FakeIngest.requests()
+      # What was online already, and nothing of Nc6.
+      assert still["moves"] == ~w(e4 e5 Nf3)
+      assert still["running"] == "none"
+      for key <- ~w(white_ms black_ms timeline behind_ms), do: refute(Map.has_key?(still, key))
+
+      # Once.
+      assert {:delay, _wait} = Outbox.drain(100, now + 1_000)
+      assert length(FakeIngest.requests()) == 2
+
+      # Caught up: the game goes on, with its clocks.
+      assert Outbox.drain(100, now + 300_000) == :empty
+      assert {200, %{"moves" => ~w(e4 e5 Nf3 Nc6)}} = List.last(FakeIngest.requests())
+    end
+  end
+
+  describe "without a delay" do
+    setup do
+      start_supervised!(FakeIngest)
+      FakeIngest.install()
+      on_exit(fn -> Application.delete_env(:alnasl, :req_options) end)
+      :ok
+    end
+
+    test "the moves the site was not given yet say when they were played" do
+      now = System.os_time(:millisecond)
+      # An hour offline: the queue has it all, and sends it at once.
+      game = make_game(own().id, 1, 1, [{"e4", now - 3_600_000}, {"e5", now - 1_800_000}])
+      Outbox.enqueue(game, nil, false)
+      assert Outbox.drain() == :empty
+
+      assert [{200, body}] = FakeIngest.requests()
+      assert [%{"age_ms" => hour, "running" => "black"}, %{"age_ms" => half}] = body["timeline"]
+      assert_in_delta hour, 3_600_000, 5_000
+      assert_in_delta half, 1_800_000, 5_000
+      refute Map.has_key?(body, "behind_ms")
+
+      # A clock that is only read again says nothing of moves.
+      Outbox.enqueue(game, %{white_ms: 1, black_ms: 2, running: :white}, false)
+      assert Outbox.drain() == :empty
+      refute Map.has_key?(FakeIngest.requests() |> List.last() |> elem(1), "timeline")
+
+      # The next move: its own entry, not the game's.
+      {game, _} = Games.apply_event(game, {:moves, [%{san: "Nf3", flags: [], clock: nil}]}, now)
+      Outbox.enqueue(game, nil, false)
+      assert Outbox.drain() == :empty
+
+      assert {200, %{"moves" => ~w(e4 e5 Nf3), "timeline" => [%{"age_ms" => _}]}} =
+               List.last(FakeIngest.requests())
+
+      # A correction: all of it again.
+      Outbox.enqueue(game, nil, true)
+      assert Outbox.drain() == :empty
+      assert length((FakeIngest.requests() |> List.last() |> elem(1))["timeline"]) == 3
+
+      # Nothing of it is kept in the rows.
+      refute Enum.any?(Repo.all(Entry), &(&1.body =~ "timeline"))
     end
 
     test "one immature game does not block another mature game in the same tournament" do

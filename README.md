@@ -733,7 +733,8 @@ fixtures/*.jsonl               captures exported as test fixtures
 themes/<id>/                   theme packs of your own, if you installed any (never created by the box)
 secret_key_base                the cookie-signing secret, made on first start (installed and prod)
 listen                         "lan" or "local": Setup's switch for the hall's network
-launcher.log                   Windows: what the program said when it last started
+launcher.log                   Windows: what the program said, each start under the one before
+launcher.old.log               the same, from before launcher.log grew past 5 MB
 run/launcher.token             the Details secret of a copy that no launcher started; removed on a clean stop
 tmp/                           Windows: what the runtime writes when it starts
 update/                        Linux, installed: where "Download and install" leaves its request

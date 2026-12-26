@@ -112,7 +112,9 @@ Tegen valsspelen kan een toernooi enkele minuten later gepubliceerd worden. Open
 
 Ze houdt tegen wat Alnasl naar de uitslagensite en naar Lichess stuurt, en ook de PGN-feed waarvan het adres eronder staat. De schermen van Alnasl en OpenPairings blijven live, dus kijk op de openbare pagina om te zien of het werkt.
 
-Zet je ze midden in een partij aan, dan wordt er niets teruggenomen: zetten die online staan blijven staan, de pagina staat stil, en volgt daarna op de afstand die je koos. Een vertraging die de uitslagensite zelf heeft ingesteld, komt erbovenop: 15 minuten hier en 15 daar is samen 30.
+Zet je ze midden in een partij aan, dan wordt er niets teruggenomen: zetten die online staan blijven staan, de pagina staat stil, en volgt daarna op de afstand die je koos. De klokken op de pagina zijn die van de zet die er staat, dus ze lopen evenveel achter.
+
+Heeft de uitslagensite zelf ook een vertraging, dan telt de langste van de twee: 15 minuten hier en 15 daar is 15. Dat vraagt een OpenResults nieuwer dan 0.67.1; een oudere telt ze op, zet er daar dus een van de twee uit.
 
 Een partij wordt enkel getoond voor een bord van een gepubliceerde ronde. Toont de uitslagensite niets, zie dan [Opnemen, herhalen en problemen oplossen](07-recording-and-troubleshooting.md).
 

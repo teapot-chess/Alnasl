@@ -112,7 +112,9 @@ Against cheating, a tournament can be published some minutes behind. In Alnasl, 
 
 It holds back what Alnasl sends to the results site and to Lichess, and the PGN feed whose address stands under it. The screens of Alnasl and OpenPairings stay live, so look at the public page to see it work.
 
-Switched on in the middle of a game, it takes nothing back: moves that are online stay there, the page stands still, and then follows at the distance you chose. A delay the results site has set itself comes on top: 15 minutes here and 15 there make 30.
+Switched on in the middle of a game, it takes nothing back: moves that are online stay there, the page stands still, and then follows at the distance you chose. The clocks on the page are those of the move it shows, so they run behind as well.
+
+If the results site has a delay of its own, the longer of the two counts: 15 minutes here and 15 there are 15. That takes an OpenResults newer than 0.67.1; an older one adds them up, so there switch one of the two off.
 
 A game is only shown for a board of a published round. If the results site shows nothing, see [Recording, replay and troubleshooting](07-recording-and-troubleshooting.md).
 

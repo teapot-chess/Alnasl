@@ -21,6 +21,11 @@ section, word for word. See [docs/releasing.md](docs/releasing.md).
 
 - [Fix] **The broadcast delay is set in one place: Setup > Tournaments, under the tournament it is for.** There was a second one on Publishing, which looked the same, said the same "set to 900 seconds", and only ever delayed the hall's own tournament. Whoever played a tournament from OpenPairings got a friendly message and a live broadcast. Publishing now has a link instead.
 - [Change] **The delay is in minutes**, and the message names the tournament and says that moves already online stay there. Typing 15 used to give fifteen seconds, which stops only a very slow cheat.
+- [Fix] **Clocks survive the broadcast delay.** With a delay on, moves went out without any clock, so the results page showed none. Now every move goes with the clocks as they stood when it was played, and with how long ago that was. Of what is still held back, a move, a result or a clock, nothing is said, not even that it exists. **Needs an OpenResults with this change**; an older one shows the clocks as well, but still counts its own delay on top.
+- [Fix] **Two delays no longer add up.** Fifteen minutes in the hall and fifteen on the results site made thirty. The site is now told when each move was played and counts from there, so the longer of the two is what the public gets. Moves that waited in the queue, for a line that was down for instance, are dated the same way instead of all having been played the second the line came back.
+- [Fix] **A delay switched on in the middle of a game stops the clock on the page as well.** The moves stood still and the clock ran on by itself, towards a flag that nobody saw fall.
+- [Fix] **Boards are listed as soon as the round is online.** A linked board is announced to the results site before its first move, once, and usually before the round was published there: the site said no and Alnasl never asked again. It asks again now, one request for the round, at most once a minute.
+- [Fix] **`launcher.log` is no longer emptied at every start (Windows).** The first thing anybody does when Alnasl stops is start it again, which threw away the only account of why it stopped. Each start now goes under the one before; past 5 MB the next start moves the file to `launcher.old.log`.
 
 ## [0.39.2] - 2026-12-25
 

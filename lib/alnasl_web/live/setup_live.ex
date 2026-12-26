@@ -2211,7 +2211,7 @@ defmodule AlnaslWeb.SetupLive do
 
       <p class="note">
         {gettext(
-          "What the public sees of this tournament runs this far behind: the results site, Lichess and the PGN feed. The screens of Alnasl and OpenPairings stay live. A delay the results site has set itself comes on top."
+          "What the public sees of this tournament runs this far behind: the results site, Lichess and the PGN feed. The screens of Alnasl and OpenPairings stay live. If the results site has a delay of its own, the longer of the two counts."
         )}
       </p>
       <p id={"broadcast-delay-feed-#{@tournament.id}"} class="note mono">

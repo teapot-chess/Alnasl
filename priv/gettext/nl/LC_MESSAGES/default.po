@@ -14848,5 +14848,5 @@ msgstr "De uitzendvertraging stel je in per toernooi, op zijn eigen regel bij"
 
 #: lib/alnasl_web/live/setup_live.ex:2213
 #, elixir-autogen, elixir-format
-msgid "What the public sees of this tournament runs this far behind: the results site, Lichess and the PGN feed. The screens of Alnasl and OpenPairings stay live. A delay the results site has set itself comes on top."
-msgstr "Wat het publiek van dit toernooi ziet, loopt zoveel achter: de uitslagensite, Lichess en de PGN-feed. De schermen van Alnasl en OpenPairings blijven live. Een vertraging die de uitslagensite zelf heeft ingesteld, komt erbovenop."
+msgid "What the public sees of this tournament runs this far behind: the results site, Lichess and the PGN feed. The screens of Alnasl and OpenPairings stay live. If the results site has a delay of its own, the longer of the two counts."
+msgstr "Wat het publiek van dit toernooi ziet, loopt zoveel achter: de uitslagensite, Lichess en de PGN-feed. De schermen van Alnasl en OpenPairings blijven live. Heeft de uitslagensite zelf een vertraging, dan telt de langste van de twee."

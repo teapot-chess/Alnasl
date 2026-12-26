@@ -10,7 +10,9 @@ defmodule Alnasl.BroadcastDelay do
   - Game results and `"finished"` status are hidden (status reported as `"playing"`
     in filtered state, `"live"` in `Alnasl.Games.Game`) until all moves and
     `finished_at` are `<= cutoff_ms`.
-  - Live clock readings beyond the cutoff are omitted.
+  - A clock reading goes with its move: what is sent are the clocks as they
+    stood when the newest move that may be seen was played. The clocks of now
+    are not: they would tell of the moves that may not.
 
   Arbiter UIs and `Alnasl.Destination.OpenPairings` remain real-time.
   """
@@ -170,11 +172,18 @@ defmodule Alnasl.BroadcastDelay do
   @doc """
   Builds an OpenResults live-boards payload for `game` filtered by `delay_seconds`.
 
-  Conforms strictly to `live-board.request.schema.json`:
   - `moves` contains only mature moves (`"at" <= cutoff_ms`).
   - `status` and `result` are omitted until `finished_at <= cutoff_ms`.
-  - Live clock fields (`white_ms`, `black_ms`, `running`, `clock_age_ms`) are
-    omitted while a delay is active so live clock ticks cannot leak move timing.
+  - `white_ms` and `black_ms` are the clocks as they stood when the last of
+    those moves was played, `running` the side to move since, and
+    `clock_age_ms` how long ago that move left the delay - so a clock runs on
+    the page as it ran in the hall, that much later. Nothing of a later
+    reading, not even that there was one.
+  - `behind_ms` is the delay itself, so a results site with a delay of its own
+    does not count it twice.
+
+  The ages change by the second and say nothing new: `body_digest/1` leaves
+  them out. `Alnasl.Outbox` adds the `timeline` (`timeline/3`).
   """
   def delayed_body(
         %Game{} = game,
@@ -195,7 +204,77 @@ defmodule Alnasl.BroadcastDelay do
         body
       end
     end)
+    |> Map.merge(clocks_then(state, game, delay_seconds, now_ms))
     |> then(&if(replace?, do: Map.put(&1, "replace", true), else: &1))
+  end
+
+  # The clocks after the last move that may be seen.
+  defp clocks_then(%{plies: []}, _game, _delay_seconds, _now_ms), do: %{}
+
+  defp clocks_then(%{plies: plies} = state, game, delay_seconds, now_ms) do
+    last = List.last(plies)
+    delay_ms = max(delay_seconds, 0) * 1_000
+
+    case clocks_of(last) do
+      none when none == %{} ->
+        %{}
+
+      clocks ->
+        running =
+          if state.status == "finished", do: "none", else: to_move(game, length(plies))
+
+        clocks
+        |> Map.merge(%{"running" => running, "behind_ms" => delay_ms})
+        |> put_age("clock_age_ms", last["at"], now_ms - delay_ms)
+    end
+  end
+
+  @doc """
+  What is known of the moves from number `from` on (0 is the first), oldest
+  first, an entry a move: how long ago it was played and the clocks as they
+  stood then (`timeline` in OpenResults' docs/live-boards-api.md). `plies` are
+  the moves as stored, and only those that may be sent.
+  """
+  def timeline(%Game{} = game, plies, from, now_ms) do
+    plies
+    |> Enum.with_index(1)
+    |> Enum.drop(from)
+    |> Enum.map(fn {ply, number} ->
+      case clocks_of(ply) do
+        none when none == %{} -> none
+        clocks -> Map.put(clocks, "running", to_move(game, number))
+      end
+      |> put_age("age_ms", ply["at"], now_ms)
+    end)
+  end
+
+  @doc "How long ago the game ended, for a body that says it did."
+  def finished_age(%Game{} = game, now_ms) do
+    case finished_at_ms(game) do
+      nil -> %{}
+      at -> put_age(%{}, "finished_age_ms", at, now_ms)
+    end
+  end
+
+  # A server takes up to a day (`Alnasl.Outbox.on_the_wire/2`).
+  @longest_age_ms 86_400_000
+
+  defp put_age(map, key, at, now_ms) when is_integer(at),
+    do: Map.put(map, key, (now_ms - at) |> max(0) |> min(@longest_age_ms))
+
+  defp put_age(map, _key, _unknown, _now_ms), do: map
+
+  defp clocks_of(%{"clock" => %{} = clock}) do
+    for key <- ["white_ms", "black_ms"], is_integer(clock[key]), into: %{}, do: {key, clock[key]}
+  end
+
+  defp clocks_of(_ply), do: %{}
+
+  # Whose clock runs after that many moves: the side to move, which is not
+  # White on an even number when the game began with Black to move.
+  defp to_move(game, played) do
+    first = (game.start_fen || Chess.start_fen()) |> String.split() |> Enum.at(1)
+    if first == "b" == (rem(played, 2) == 1), do: "white", else: "black"
   end
 
   @doc "PGN of a single game filtered by `delay_seconds`."
@@ -242,17 +321,51 @@ defmodule Alnasl.BroadcastDelay do
     ArgumentError -> :ok
   end
 
+  @doc """
+  How many moves of the game the results site has been given since the box
+  started, `nil` when none: which moves still need their `timeline`.
+  """
+  def given(game_id) when is_integer(game_id) do
+    case :ets.lookup(Cache.broadcast_sent_table(), {:given, game_id}) do
+      [{_key, plies}] -> plies
+      _none -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
   @doc false
-  def clear_sent_digest(game_id) when is_integer(game_id) do
-    :ets.delete(Cache.broadcast_sent_table(), game_id)
+  def put_given(game_id, plies) when is_integer(game_id) and is_integer(plies) do
+    :ets.insert(Cache.broadcast_sent_table(), {{:given, game_id}, plies})
     :ok
   rescue
     ArgumentError -> :ok
   end
 
+  @doc """
+  What is said when the delay is switched on over a game that is public
+  already: the first `public` moves, which are online, and that no clock runs.
+  The page stands still until the delay has caught up with it, and its clock
+  should not go on alone towards a flag that never fell.
+  """
+  def standstill_body(%Game{} = game, public) do
+    %{
+      "round" => game.round,
+      "board" => game.board_no,
+      "moves" => game |> filter_state(0) |> Map.fetch!(:sans) |> Enum.take(public),
+      "start_fen" => game.start_fen || Chess.start_fen(),
+      "running" => "none"
+    }
+  end
+
+  # What a body says, whatever the hour: an age that is a second older is not
+  # news, and sending it every time would never stop.
+  @ages ~w(clock_age_ms finished_age_ms timeline)
+
   @doc false
   def body_digest(body) when is_map(body) do
-    :sha256 |> :crypto.hash(Jason.encode!(body)) |> Base.encode16(case: :lower)
+    said = body |> Map.drop(@ages) |> Jason.encode!()
+    :sha256 |> :crypto.hash(said) |> Base.encode16(case: :lower)
   end
 
   defp finished_at_ms(%Game{finished_at: %DateTime{} = dt}),
