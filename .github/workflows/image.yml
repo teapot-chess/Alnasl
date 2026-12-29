@@ -1,0 +1,140 @@
+name: Image
+
+# Builds the hosted edition as a container image, for x86_64 and for arm64, each
+# on its own kind of machine, and starts it the way a server does.
+#
+# A trial only: it uploads nothing. The image is thrown away with the machine.
+#
+# Alnasl's source is private, and this repository is not (see release.yml): the
+# token is only seen by the steps that fetch something, nothing is cached, and
+# what the build says stays off the log.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "What to build: a branch, tag or commit of the source"
+        type: string
+        default: main
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: image-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    env:
+      IMAGE: localhost/alnasl:trial
+    steps:
+      # Not actions/checkout: it prints the title of the commit it fetched.
+      - name: Fetch the source
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.SOURCE_TOKEN }}@github.com/teapot-chess/.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/teapot-chess/
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git fetch -q --depth 1 https://github.com/teapot-chess/alnasl-next.git "$REF"
+          git checkout -q FETCH_HEAD
+          rm -f .git/FETCH_HEAD
+          echo "VERSION=$(grep -m1 'version:' mix.exs | cut -d'"' -f2)" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+
+      # The board driver is private too. The build reads the token from a file
+      # that is mounted while it runs, so that it is in no layer.
+      - name: Build the image
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          set -euo pipefail
+          conf="$RUNNER_TEMP/gitconfig"
+          trap 'rm -f "$conf"' EXIT
+          (umask 077 && printf '[url "https://x-access-token:%s@github.com/teapot-chess/"]\n\tinsteadOf = https://github.com/teapot-chess/\n' "$SOURCE_TOKEN" > "$conf")
+          sudo podman --version
+          if sudo podman build --volume "$conf:/etc/gitconfig:ro" --build-arg BUILD_REF="$SHA" \
+              -f Containerfile -t "$IMAGE" . > "$RUNNER_TEMP/build.log" 2>&1; then
+            echo "built $VERSION ($SHA) for ${{ matrix.arch }}"
+          else
+            grep -E '^\*\* |error:|Error:|::error::|└─' "$RUNNER_TEMP/build.log" | head -40 || true
+            echo "::error::the image was not built"
+            exit 1
+          fi
+
+      - name: Check that no source and no token is in it
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/no_source.exs" <<'EOS'
+          files =
+            Path.wildcard("/app/lib/{alnasl,arkab}*")
+            |> Enum.filter(&File.dir?/1)
+            |> Enum.flat_map(&Path.wildcard(&1 <> "/**/*"))
+
+          beams = Enum.filter(files, &String.ends_with?(&1, ".beam"))
+
+          # The database's migrations are run from their source.
+          source =
+            Enum.filter(files, fn file ->
+              Path.extname(file) in ~w(.ex .exs .heex .erl .hrl .jsonl) and
+                not String.contains?(file, "/priv/repo/migrations/")
+            end)
+
+          readable =
+            Enum.filter(beams, fn beam ->
+              {:ok, _module, chunks} = :beam_lib.all_chunks(File.read!(beam))
+              Enum.any?(chunks, fn {id, _data} -> id in [~c"Dbgi", ~c"Abst", ~c"Docs"] end)
+            end)
+
+          IO.puts("#{length(beams)} compiled files, #{length(source)} source files, #{length(readable)} files with debug data or docs")
+          if beams == [] or source != [] or readable != [], do: System.halt(1)
+          EOS
+          chmod 644 "$RUNNER_TEMP/no_source.exs"
+          sudo podman run --rm --read-only --tmpfs /tmp -v "$RUNNER_TEMP/no_source.exs:/check.exs:ro" "$IMAGE" \
+            /app/bin/alnasl eval 'Code.eval_file("/check.exs")' ||
+            { echo "::error::the image holds source, or data it can be read from"; exit 1; }
+
+          sudo podman save "$IMAGE" -o "$RUNNER_TEMP/image.tar"
+          found=$(sudo tar -xOf "$RUNNER_TEMP/image.tar" | grep -acE 'x-access-token:[A-Za-z0-9_]' || true)
+          [ "$found" = 0 ] || { echo "::error::a token is in the image"; exit 1; }
+          echo "no token in it; $(sudo du -m "$RUNNER_TEMP/image.tar" | cut -f1) MB"
+
+      # As on the server: nothing of it can be written but the data directory
+      # and /tmp, 400 MB of memory, one core.
+      - name: Start it the way a server does
+        run: |
+          set -euo pipefail
+          data="$RUNNER_TEMP/data"
+          sudo install -d -o 989 -g 989 "$data"
+          start() {
+            sudo podman run -d --name alnasl --read-only --tmpfs /tmp --memory=400m --memory-swap=400m --cpus=1 \
+              -e ALNASL_DATA=/var/lib/alnasl -e ALNASL_NO_LOCAL_BOARDS=true -v "$data:/var/lib/alnasl" "$IMAGE" >/dev/null
+          }
+          answers() {
+            for _ in $(seq 1 60); do
+              if sudo podman exec alnasl curl -fsS --max-time 5 http://127.0.0.1:4006/healthz > "$RUNNER_TEMP/health" 2>/dev/null; then return 0; fi
+              sleep 2
+            done
+            sudo podman logs --tail 30 alnasl; echo "::error::it does not answer"; return 1
+          }
+          start; answers; cat "$RUNNER_TEMP/health"; echo
+          sleep 30
+          echo "memory with nothing to do: $(sudo podman stats --no-stream --format '{{.MemUsage}}' alnasl)"
+          sudo test -s "$data/alnasl.db" || { echo "::error::no database in the data directory"; exit 1; }
+
+          # And once more on the same data, as after an update.
+          sudo podman rm -f -t 20 alnasl >/dev/null
+          start; answers; echo "and again on the data it left"
+          sudo podman rm -f -t 20 alnasl >/dev/null
