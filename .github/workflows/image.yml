@@ -56,7 +56,7 @@ jobs:
           repo=repos/teapot-chess/alnasl-next
           sha=$(gh api "$repo/commits/${REF}" --jq .sha) ||
             { echo "::error::cannot read '${REF}': a wrong name, or SOURCE_TOKEN has run out"; exit 1; }
-          version=$(gh api "$repo/contents/mix.exs?ref=${sha}" --jq .content | base64 -d | grep -m1 'version:' | cut -d'"' -f2)
+          version=$(gh api "$repo/contents/mix.exs?ref=${sha}" --jq .content | base64 -d | awk -F'"' '/version:/ && !v {v = $2} END {print v}')
           printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::no version in mix.exs"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
