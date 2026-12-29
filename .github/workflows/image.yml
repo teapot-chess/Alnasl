@@ -3,7 +3,9 @@ name: Image
 # Builds the hosted edition as a container image, for x86_64 and for arm64, each
 # on its own kind of machine, and starts it the way a server does.
 #
-# A trial only: it uploads nothing. The image is thrown away with the machine.
+# With `upload` ticked it goes to the private package ghcr.io/teapot-chess/alnasl,
+# under its version, for both kinds of machine at once. Otherwise it is a trial:
+# the image is thrown away with the machine.
 #
 # Alnasl's source is private, and this repository is not (see release.yml): the
 # token is only seen by the steps that fetch something, nothing is cached, and
@@ -16,6 +18,10 @@ on:
         description: "What to build: a branch, tag or commit of the source"
         type: string
         default: main
+      upload:
+        description: "Upload it to the private package (off: a trial that uploads nothing)"
+        type: boolean
+        default: false
 
 concurrency:
   group: image
@@ -24,11 +30,76 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PACKAGE: ghcr.io/teapot-chess/alnasl
+
 jobs:
+  # One commit for both machines, and whether it may be uploaded.
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      sha: ${{ steps.src.outputs.sha }}
+      version: ${{ steps.src.outputs.version }}
+    steps:
+      - name: Which commit
+        id: src
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          REF: ${{ inputs.ref }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          repo=repos/teapot-chess/alnasl-next
+          sha=$(gh api "$repo/commits/${REF}" --jq .sha) ||
+            { echo "::error::cannot read '${REF}': a wrong name, or SOURCE_TOKEN has run out"; exit 1; }
+          version=$(gh api "$repo/contents/mix.exs?ref=${sha}" --jq .content | base64 -d | grep -m1 'version:' | cut -d'"' -f2)
+          printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::no version in mix.exs"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$UPLOAD" = true ] && [ "$(gh api "$repo/compare/main...${sha}" --jq .ahead_by)" != 0 ]; then
+            echo "::error::only a commit on the source's main is uploaded"
+            exit 1
+          fi
+
+      # The image is the whole program: not for a package anybody can read. And
+      # a version that is there stays what it is.
+      - name: Whether it may be uploaded
+        if: inputs.upload
+        env:
+          VERSION: ${{ steps.src.outputs.version }}
+          GITHUB_USER: ${{ github.actor }}
+          PASSWORD: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags() { curl -s -o "$1" -w '%{http_code}' -H "Authorization: Bearer $2" "https://ghcr.io/v2/teapot-chess/alnasl/tags/list?n=1000"; }
+          token() { jq -r '.token // "none"'; }
+          url="https://ghcr.io/token?service=ghcr.io&scope=repository:teapot-chess/alnasl:pull"
+          anyone=$(tags /dev/null "$(curl -s "$url" | token)")
+          case "$anyone" in
+            401 | 403) ;;
+            *) echo "::error::the package looks public ($anyone)"; exit 1 ;;
+          esac
+          mine=$(curl -s -u "$GITHUB_USER:$PASSWORD" "$url" | token)
+          code=$(tags "$RUNNER_TEMP/tags" "$mine")
+          [ "$code" = 200 ] || { echo "::error::this repository cannot read the package ($code)"; exit 1; }
+          if jq -e --arg v "$VERSION" '.tags | index($v)' "$RUNNER_TEMP/tags" >/dev/null; then
+            echo "::error::$VERSION is there already"
+            exit 1
+          fi
+          echo "the package is private, and has no $VERSION yet"
+
   image:
     name: image-${{ matrix.arch }}
+    needs: plan
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +108,8 @@ jobs:
           - {arch: arm64, runner: ubuntu-24.04-arm}
     env:
       IMAGE: localhost/alnasl:trial
+      VERSION: ${{ needs.plan.outputs.version }}
+      SHA: ${{ needs.plan.outputs.sha }}
     steps:
       # Not actions/checkout: it prints the title of the commit it fetched.
       - name: Fetch the source
@@ -44,15 +117,12 @@ jobs:
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.SOURCE_TOKEN }}@github.com/teapot-chess/.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/teapot-chess/
-          REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
           git init -q .
-          git fetch -q --depth 1 https://github.com/teapot-chess/alnasl-next.git "$REF"
+          git fetch -q --depth 1 https://github.com/teapot-chess/alnasl-next.git "$SHA"
           git checkout -q FETCH_HEAD
           rm -f .git/FETCH_HEAD
-          echo "VERSION=$(grep -m1 'version:' mix.exs | cut -d'"' -f2)" >> "$GITHUB_ENV"
-          echo "SHA=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
 
       # The board driver is private too. The build reads the token from a file
       # that is mounted while it runs, so that it is in no layer.
@@ -65,9 +135,10 @@ jobs:
           trap 'rm -f "$conf"' EXIT
           (umask 077 && printf '[url "https://x-access-token:%s@github.com/teapot-chess/"]\n\tinsteadOf = https://github.com/teapot-chess/\n' "$SOURCE_TOKEN" > "$conf")
           sudo podman --version
-          if sudo podman build --volume "$conf:/etc/gitconfig:ro" --build-arg BUILD_REF="$SHA" \
+          if sudo podman build --volume "$conf:/etc/gitconfig:ro" --build-arg BUILD_REF="${SHA:0:12}" \
+              --label org.opencontainers.image.version="$VERSION" --label org.opencontainers.image.revision="${SHA:0:12}" \
               -f Containerfile -t "$IMAGE" . > "$RUNNER_TEMP/build.log" 2>&1; then
-            echo "built $VERSION ($SHA) for ${{ matrix.arch }}"
+            echo "built $VERSION (${SHA:0:12}) for ${{ matrix.arch }}"
           else
             grep -E '^\*\* |error:|Error:|::error::|└─' "$RUNNER_TEMP/build.log" | head -40 || true
             echo "::error::the image was not built"
@@ -138,3 +209,42 @@ jobs:
           sudo podman rm -f -t 20 alnasl >/dev/null
           start; answers; echo "and again on the data it left"
           sudo podman rm -f -t 20 alnasl >/dev/null
+
+      - name: Upload it for this kind of machine
+        if: inputs.upload
+        env:
+          GITHUB_USER: ${{ github.actor }}
+          PASSWORD: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PASSWORD" | sudo podman login ghcr.io -u "$GITHUB_USER" --password-stdin
+          sudo podman push -q "$IMAGE" "docker://$PACKAGE:$VERSION-${{ matrix.arch }}"
+          sudo podman logout ghcr.io
+          echo "uploaded $VERSION-${{ matrix.arch }}"
+
+  # One name for both: a server gets the one for its own processor. Only when
+  # both were built, started and uploaded.
+  together:
+    name: Put both under one version
+    needs: [plan, image]
+    if: inputs.upload
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      SHA: ${{ needs.plan.outputs.sha }}
+    steps:
+      - name: Name it
+        env:
+          GITHUB_USER: ${{ github.actor }}
+          PASSWORD: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PASSWORD" | podman login ghcr.io -u "$GITHUB_USER" --password-stdin
+          podman manifest create alnasl "docker://$PACKAGE:$VERSION-amd64" "docker://$PACKAGE:$VERSION-arm64" >/dev/null
+          podman manifest push --all alnasl "docker://$PACKAGE:${SHA:0:12}" >/dev/null
+          podman manifest push --all alnasl "docker://$PACKAGE:$VERSION" >/dev/null
+          skopeo inspect --raw "docker://$PACKAGE:$VERSION" | jq -r '.manifests[] | "\(.platform.os)/\(.platform.architecture) \(.digest)"'
+          podman logout ghcr.io
+          echo "$PACKAGE:$VERSION is there"
